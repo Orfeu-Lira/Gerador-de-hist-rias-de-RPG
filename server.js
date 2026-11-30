@@ -1165,11 +1165,12 @@ app.post('/api/solo/campanhas',asyncHandler(async(req,res)=>{
  if(!GENEROS.includes(genero)||!TONS.includes(tom)||typeof titulo!=='string'||!titulo.trim()||titulo.length>140||
     typeof ideia!=='string'||ideia.length>3000||(origemId!==null&&origemId!==undefined&&!soloId(origemId)))
   return res.status(400).json({erro:'Preencha o título, gênero, tom e uma premissa válida.'});
- const personagemId=req.body?.personagemId==null?null:soloId(req.body.personagemId),progressao=req.body?.progressao??'xp',modoRecursos=req.body?.modoRecursos??'mana';
+ const personagemId=req.body?.personagemId==null?null:soloId(req.body.personagemId),progressao=req.body?.progressao??'xp',modoRecursos=genero==='D&D clássico'?'padrao':(req.body?.modoRecursos??'mana');
  if(!['padrao','mana'].includes(modoRecursos))return res.status(400).json({erro:'Modo de recursos inválido.'});
  if((req.body?.personagemId!=null&&!personagemId)||!['xp','marcos','nenhuma'].includes(progressao))return res.status(400).json({erro:'Progressão inválida.'});
  const personagem=personagemId?(await query('SELECT id,nome,dados,xp,aquisicoes_rpg FROM public.personagens_dnd WHERE id=$1 AND usuario_id=$2',[personagemId,u.id])).rows[0]:null;
  if(personagemId&&!personagem)return res.status(404).json({erro:'Personagem não encontrado.'});
+ if(genero==='D&D clássico'&&personagem?.dados?.edicao!=='2024')return res.status(400).json({erro:'D&D clássico requer uma ficha D&D 2024.'});
  const recursosIniciais=recursosRpg.estado(personagem,{},modoRecursos);
  let aventuraId=null,base='';
  if(origemId!==null&&origemId!==undefined){
@@ -1184,7 +1185,7 @@ app.post('/api/solo/campanhas',asyncHandler(async(req,res)=>{
  let quota=null;
  try{quota=await soloCota(u);}catch(e){return res.status(e.status||500).json({erro:e.message});}
  try{
-  const resposta=await narrarSolo({genero,tom,premissa,resumo:'',historico:[],acao:'',tipo:'inicio',inicio:true,recursos:recursosIniciais});
+  const resposta=await narrarSolo({genero,tom,premissa,resumo:'',historico:[],acao:'',tipo:'inicio',inicio:true,recursos:recursosIniciais,ficha:personagem?.dados,modoRecursos});
   const aliados=companheirosSolo.aplicar({},resposta.efeitos,{turno:0,tipo:'inicio',teste:Boolean(resposta.teste),dnd:personagem?.dados?.edicao==='2024',mana:modoRecursos==='mana'});
   const {pool}=require('./postgres'),client=await pool.connect();
   let campanha;
@@ -1221,6 +1222,7 @@ app.post('/api/solo/campanhas/:id/turnos',asyncHandler(async(req,res)=>{
  try{
   const personagem=c.personagem_id?(await query('SELECT id,nome,dados,xp,aquisicoes_rpg FROM public.personagens_dnd WHERE id=$1 AND usuario_id=$2',[c.personagem_id,u.id])).rows[0]:null;
   const recursos=recursosRpg.estado(personagem,c.recursos,c.modo_recursos);
+  if(!rolando&&c.genero==='D&D clássico'&&c.modo_recursos==='padrao'){const p=await query("SELECT teste FROM public.mesa_solo_mensagens WHERE campanha_id=$1 AND papel='mestre' AND numero=$2",[id,c.turno_atual]);if(p.rows[0]?.teste){const e=Error('Conclua a rolagem solicitada antes de outra ação.');e.status=409;throw e;}}
   const uso=recursosRpg.preparar(recursos,req.body?.uso,tipo);
   if(uso)textoAcao='[Recurso escolhido e validado pelo servidor: '+JSON.stringify(uso)+']\n'+textoAcao;
   if(rolando){
@@ -1239,7 +1241,7 @@ app.post('/api/solo/campanhas/:id/turnos',asyncHandler(async(req,res)=>{
    const extraLados=Number(teste.extraLados??4);
    const calculo=calcularDadosRpg({
       tipo,lados:faces,quantidade:quant,modificador:mod,extraQuantidade,extraLados,
-      critico:teste.critico===true,vantagem:teste.vantagem||'normal'
+      critico:teste.critico===true,vantagem:teste.vantagem||'normal',alvo:teste.dificuldade
    },facesDado=>crypto.randomInt(1,facesDado+1));
    const dificuldade=Number.isInteger(teste.dificuldade)&&!['dano','cura'].includes(tipo)?teste.dificuldade:null;
    let passou=dificuldade===null?null:calculo.total>=dificuldade;
@@ -1263,14 +1265,14 @@ app.post('/api/solo/campanhas/:id/turnos',asyncHandler(async(req,res)=>{
   quota=await soloCota(u);
   const h=await query('SELECT papel,tipo,texto FROM public.mesa_solo_mensagens WHERE campanha_id=$1 ORDER BY numero DESC,CASE WHEN papel=\'mestre\' THEN 0 ELSE 1 END ASC LIMIT 16',[id]);
   const historico=h.rows.reverse();
-  const resposta=await narrarSolo({genero:c.genero,tom:c.tom,premissa:c.premissa,resumo:c.resumo,historico,acao:textoAcao,tipo:rolando?'rolagem':tipo,inicio:false,recursos,uso,companheiros:companheirosSolo.estado(c.recursos)});
+  const resposta=await narrarSolo({genero:c.genero,tom:c.tom,premissa:c.premissa,resumo:c.resumo,historico,acao:textoAcao,tipo:rolando?'rolagem':tipo,inicio:false,recursos,uso,companheiros:companheirosSolo.estado(c.recursos),ficha:personagem?.dados,modoRecursos:c.modo_recursos,rolagem});
   const {pool}=require('./postgres'),client=await pool.connect();
   try{
    await client.query('BEGIN');
    const gravado=await client.query('UPDATE public.mesa_solo_campanhas SET turno_atual=turno_atual+1,resumo=$3,processando=false,atualizado_em=now() WHERE id=$1 AND usuario_id=$2 AND processando=true AND turno_atual=$4 RETURNING turno_atual',[id,u.id,resposta.resumo,c.turno_atual]);
    if(!gravado.rowCount)throw Error('Campanha foi modificada durante a narração.');
    const n=gravado.rows[0].turno_atual;
-   await client.query("INSERT INTO public.mesa_solo_mensagens(campanha_id,numero,papel,tipo,texto,teste) VALUES($1,$2,'jogador',$6,$3,NULL),($1,$2,'mestre',$6,$4,$5::jsonb)",[id,n,textoAcao,resposta.narracao,JSON.stringify(resposta.teste),tipo==='ajuste'?'ajuste':'acao']);
+   await client.query("INSERT INTO public.mesa_solo_mensagens(campanha_id,numero,papel,tipo,texto,teste) VALUES($1,$2,'jogador',$6,$3,$7::jsonb),($1,$2,'mestre',$6,$4,$5::jsonb)",[id,n,textoAcao,resposta.narracao,JSON.stringify(resposta.teste),tipo==='ajuste'?'ajuste':'acao',JSON.stringify(rolagem?{rolagem}:null)]);
    let xp=null;const categoria=xpMesa.sugestao(resposta.conquista,tipo,rolagem,resposta.teste);
    if(c.personagem_id&&c.progressao==='xp'&&categoria)xp=await xpMesa.conceder(client,{personagemId:c.personagem_id,usuarioId:u.id,origem:'solo',campanhaId:id,chave:String(n),categoria});
    let resultado=null,xpAtual=null,fichaSolo=null;
@@ -1327,7 +1329,7 @@ app.post('/api/solo/campanhas/:id/recompensa-nivel',asyncHandler(async(req,res)=
 }));
 app.post('/api/solo/campanhas/:id/mana',asyncHandler(async(req,res)=>{
  const u=await soloRequerConta(req,res);if(!u)return;const id=soloId(req.params.id);if(!id)return res.status(400).json({erro:'Campanha inválida.'});
- const r=await query("UPDATE public.mesa_solo_campanhas SET modo_recursos='mana' WHERE id=$1 AND usuario_id=$2 AND personagem_id IS NOT NULL AND modo_recursos='padrao' AND NOT processando RETURNING id",[id,u.id]);
+ const r=await query("UPDATE public.mesa_solo_campanhas SET modo_recursos='mana' WHERE id=$1 AND usuario_id=$2 AND personagem_id IS NOT NULL AND modo_recursos='padrao' AND genero<>'D&D clássico' AND NOT processando RETURNING id",[id,u.id]);
  if(!r.rowCount)return res.status(409).json({erro:'Não foi possível ativar mana nesta campanha.'});res.json({ok:true});
 }));
 app.post('/api/solo/campanhas/:id/personagem',asyncHandler(async(req,res)=>{

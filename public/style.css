@@ -1368,3 +1368,22 @@ body[data-mesa-tema=escuro]:not(.mesa-alto-contraste) :is(.solo-mensagem,.folha,
 @keyframes mesa-icone {
   50% { transform: translateY(-3px) rotate(5deg); }
 }
+
+#solo-jogo{max-width:none;width:100%;height:max(540px,calc(100dvh - 56px))}
+#solo-jogo #solo-acao{min-height:76px;max-height:180px}
+#solo-jogo .solo-mensagem p{font-size:1rem;overflow-wrap:anywhere}
+.solo-resultado-final{display:grid;justify-items:center;gap:8px;text-align:center;border:2px solid currentColor;border-radius:12px;padding:14px;margin:10px 0}
+.solo-dado-total{display:grid;place-items:center;min-width:94px;min-height:94px;padding:10px;clip-path:polygon(50% 0,95% 25%,95% 75%,50% 100%,5% 75%,5% 25%);background:#173e36;color:#fff;font-size:clamp(2rem,5vw,3rem);font-weight:900}
+#mesa-libras-atalho{position:fixed;right:16px;top:45%;z-index:950;min-height:48px;min-width:48px;border:2px solid white;border-radius:10px;background:#1351b4;color:white;font-weight:700;padding:8px}
+#mesa-libras-dialog{width:min(600px,calc(100% - 24px));max-height:90dvh;overflow:auto;background:white;color:#151515;padding:18px;border:2px solid #1351b4;border-radius:12px}
+#mesa-libras-dialog::backdrop{background:#0009}#mesa-libras-dialog iframe{display:block;width:100%;height:410px;border:1px solid #333;margin:12px 0}
+body.mesa-alto-contraste{color-scheme:dark;background:#000!important;color:#fff!important}
+body.mesa-alto-contraste :is(main,header,nav,aside,footer,article,section,dialog,.folha,.solo-mensagem,.solo-hud,.solo-aliados,.solo-teste,.solo-resultado-final,.solo-compositor,.mesa-acessibilidade-painel,.solo-status-inline,.solo-mensagens){background:#000!important;color:#fff!important;border-color:#fff!important;box-shadow:none!important}
+body.mesa-alto-contraste :is(h1,h2,h3,h4,p,li,label,span,strong,small,summary,legend){color:#fff!important;text-shadow:none!important}
+body.mesa-alto-contraste :is(button,input,textarea,select){background:#000!important;color:#fff!important;border:2px solid #fff!important}
+body.mesa-alto-contraste a{color:#ffed00!important;text-decoration:underline!important}
+body.mesa-alto-contraste :is(a,button,input,textarea,select,summary,[tabindex]):focus-visible{outline:3px solid #ffed00!important;outline-offset:3px}
+body.mesa-alto-contraste :is(.solo-dado-total,.mesa-dado-palco){background:#000!important;color:#fff!important;border:2px solid #fff}
+body.mesa-alto-contraste .mesa-dado-face{fill:#000;stroke:#fff}body.mesa-alto-contraste .mesa-dado-numero{fill:#fff}body.mesa-alto-contraste progress{accent-color:#fff}
+@media(max-width:850px){#solo-jogo{height:max(500px,calc(100dvh - 115px - env(safe-area-inset-bottom,0px)))}#solo-jogo #solo-acao{min-height:64px}#mesa-libras-atalho{top:38%;right:5px;padding:6px}#mesa-libras-atalho span{display:none}}
+@media(max-height:550px){#solo-jogo{height:auto;min-height:0}.solo-conversa{height:max(260px,58dvh);flex:none}}
