@@ -714,7 +714,7 @@ $('solo-aventura').onchange=()=>{
 };
 function soloSincronizarDnd(){const dnd=$('solo-genero').value==='D&D clássico';$('solo-dnd-guia').hidden=!dnd;const modo=$('solo-modo-recursos');if(dnd)modo.value='padrao';modo.disabled=dnd;}
 $('solo-genero').addEventListener('change',soloSincronizarDnd);
-let soloResumoXP=null,soloResumoEstado=null,soloResumoModo='xp',soloAvatarUrl=null,soloAvatarPedido=null,soloAvatarVersao=0;
+let soloGeneroAtual='',soloResumoXP=null,soloResumoEstado=null,soloResumoModo='xp',soloAvatarUrl=null,soloAvatarPedido=null,soloAvatarVersao=0;
 function pintarXP(alvo,xp,modo='xp'){
  alvo.replaceChildren();if(!xp){alvo.append(el('p','Vincule uma ficha para registrar experiência.','suave'));return;}
  alvo.append(el('strong',xp.personagem+' · '+(xp.nivel===null?'Perfil narrativo':'Nível '+xp.nivel)),el('p',xp.total.toLocaleString('pt-BR')+' XP'+(xp.proximo===null?'':' / '+xp.proximo.toLocaleString('pt-BR')+' XP')));
@@ -794,7 +794,7 @@ function soloRecursos(r,art){
  if(r.xpAtual){soloResumoXP=r.xpAtual;pintarXP($('solo-xp'),r.xpAtual,soloResumoModo);}
  soloResumoEstado=r.recursos;soloFichaDados=r.fichaSolo??null;soloAtualizarResumo();
  const e=r.recursos,alvo=$('solo-recursos'),sel=$('solo-uso');alvo.hidden=!e;$('solo-uso-campo').hidden=!e;alvo.replaceChildren();sel.replaceChildren(new Option('Ação livre',''));if(!e){soloPintarColecao();soloAtualizarCompositor();if(art&&r.eventosRecursos?.length)for(const ev of r.eventosRecursos)art.append(el('p',ev,'mesa-xp-recompensa'));return;}
- barraRecurso(alvo,'PV',e.pv,e.pvMax,'mesa-pv');if(e.manaMax)barraRecurso(alvo,'Mana',e.mana,e.manaMax,'mesa-mana');else{const ativar=el('button','Ativar mana (regra alternativa)','guia-abrir');ativar.type='button';ativar.onclick=async()=>{if(soloOcupado||!soloCampanhaId||!confirm('Ativar mana nesta campanha? Esta escolha é permanente e não faz parte das regras padrão de D&D.'))return;const id=soloCampanhaId;ativar.disabled=true;try{await api('/api/solo/campanhas/'+id+'/mana','POST',{});await soloAbrir(id);}catch(err){soloEstado(err.message,true);}finally{ativar.disabled=false;}};alvo.append(ativar);}if(!e.dnd)alvo.append(el('p','Nível narrativo Mesa: '+e.nivel,'suave'));
+ barraRecurso(alvo,'PV',e.pv,e.pvMax,'mesa-pv');if(e.manaMax)barraRecurso(alvo,'Mana',e.mana,e.manaMax,'mesa-mana');else if(soloGeneroAtual!=='D&D clássico'){const ativar=el('button','Ativar mana (regra alternativa)','guia-abrir');ativar.type='button';ativar.onclick=async()=>{if(soloOcupado||!soloCampanhaId||!confirm('Ativar mana nesta campanha? Esta escolha é permanente e não faz parte das regras padrão de D&D.'))return;const id=soloCampanhaId;ativar.disabled=true;try{await api('/api/solo/campanhas/'+id+'/mana','POST',{});await soloAbrir(id);}catch(err){soloEstado(err.message,true);}finally{ativar.disabled=false;}};alvo.append(ativar);}if(!e.dnd)alvo.append(el('p','Nível narrativo Mesa: '+e.nivel,'suave'));
  if(e.pv===0)alvo.append(el('p','Sem PV: escolha pedir socorro ou descansar.','erro'));sel.add(new Option('Pedir socorro / descansar','socorro'));
  for(const [tipo,lista] of [['item',e.itens],['habilidade',e.habilidades]])for(const x of lista){if(tipo==='habilidade'&&e.grimorio&&x.tipo==='Magia'&&!soloFichaDados?.feiticos.some(h=>h.id===x.id&&!h.grimorio))continue;const custo=tipo==='habilidade'&&e.manaMax?dominioHabilidade(x).custo:0;const o=new Option(x.nome+(tipo==='item'?' · ×'+x.quantidade:' · '+dominioHabilidade(x).grau+(custo?' · '+custo+' mana':''))+(e.nivel<x.nivelMin?' · requer nível '+x.nivelMin:''),tipo+':'+x.id);o.disabled=e.pv===0||e.nivel<x.nivelMin||(tipo==='item'&&x.quantidade<1)||custo>e.mana;sel.add(o);}
  if(e.grimorio){const g=e.grimorio;for(const m of g.conhecidas.filter(m=>g.preparadas.includes(m.id)))for(let c=m.circulo;c<=g.max.length;c++){const o=new Option(m.nome+' · '+c+'º círculo'+(g.modo==='mana'?' · '+c+' MP':' · '+(g.max[c-1]-g.gastos[c-1])+' espaços'),'magia:'+m.id+':'+c);o.disabled=e.pv===0||(g.modo==='mana'?e.mana<c:g.gastos[c-1]>=g.max[c-1]);sel.add(o);}}
@@ -810,7 +810,7 @@ $('solo-resgate-confirmar').onclick=async()=>{const id=soloCampanhaId;if(!id||so
 function soloVinculoOpcoes(){const sel=$('solo-xp-ficha'),antes=sel.value;sel.replaceChildren(new Option('Escolha uma ficha',''));for(const p of soloPersonagens)sel.add(new Option(p.nome,String(p.id)));if([...sel.options].some(o=>o.value===antes))sel.value=antes;else if(soloPersonagens.length===1)sel.value=String(soloPersonagens[0].id);$('solo-xp-confirmar').disabled=!soloPersonagens.length;$('solo-xp-vinculo-status').textContent=soloPersonagens.length?'':'Nenhuma ficha encontrada. Crie e salve uma em Personagens e retorne à campanha.';}
 async function soloVinculoAtualizar(){const id=soloCampanhaId;try{const p=await api('/api/personagens');if(String(id)!==String(soloCampanhaId))return;soloPersonagens=p;soloVinculoOpcoes();}catch(e){$('solo-xp-vinculo-status').textContent=e.message;}}
 function soloPintarRetro(r){soloRetroDados=r.retroXP;const box=$('solo-xp-retro'),b=$('solo-xp-resgatar'),p=$('solo-xp-retro-status');box.hidden=!r.campanha.personagem_id||r.campanha.progressao!=='xp'||!r.retroXP?.ate;if(box.hidden)return;const d=r.retroXP;p.textContent=d.cursor+'/'+d.ate+' turnos revisados · '+d.total+' XP recuperados';b.disabled=soloRetroOcupado||d.cursor>=d.ate;b.textContent=d.cursor>=d.ate?'Revisão concluída':d.cursor?'Continuar revisão':'Revisar eventos anteriores';}
-function soloXPInicio(r){soloPintarResgate(r);soloPintarAliados(r.companheiros||[]);soloFichaAba='inventario';soloResumoModo=r.campanha.progressao;soloResumoXP=r.xp;soloRecursos(r);soloCarregarAvatar(r.campanha.personagem_id,r.xp?.personagem);pintarXP($('solo-xp'),r.xp,r.campanha.progressao);soloVinculoOpcoes();$('solo-xp-vincular').hidden=Boolean(r.campanha.personagem_id);if(!r.campanha.personagem_id)soloVinculoAtualizar();soloPintarRetro(r);}
+function soloXPInicio(r){soloGeneroAtual=r.campanha.genero||$('solo-genero').value;soloPintarResgate(r);soloPintarAliados(r.companheiros||[]);soloFichaAba='inventario';soloResumoModo=r.campanha.progressao;soloResumoXP=r.xp;soloRecursos(r);soloCarregarAvatar(r.campanha.personagem_id,r.xp?.personagem);pintarXP($('solo-xp'),r.xp,r.campanha.progressao);soloVinculoOpcoes();$('solo-xp-vincular').hidden=Boolean(r.campanha.personagem_id);if(!r.campanha.personagem_id)soloVinculoAtualizar();soloPintarRetro(r);}
 $('solo-xp-atualizar-fichas').onclick=soloVinculoAtualizar;
 $('solo-xp-confirmar').onclick=async()=>{const id=soloCampanhaId,p=$('solo-xp-ficha').value;if(!id||soloOcupado)return;if(!p){$('solo-xp-vinculo-status').textContent='Selecione uma ficha.';return;}const b=$('solo-xp-confirmar');b.disabled=true;try{await api('/api/solo/campanhas/'+id+'/personagem','POST',{personagemId:Number(p),ativarXP:soloResumoModo==='xp'||confirm('Ativar XP automático e permitir revisão retroativa nesta campanha?')});await soloAbrir(id);soloFichaAba='revisao';soloPintarColecao();soloFecharPaineis();$('solo-personagem-dialog').showModal();}catch(e){$('solo-xp-vinculo-status').textContent=e.message;}finally{b.disabled=false;}};
 $('solo-xp-resgatar').onclick=async()=>{const id=soloCampanhaId;if(!id||soloOcupado||soloRetroOcupado||soloResgateOcupado)return;soloRetroOcupado=true;const b=$('solo-xp-resgatar'),p=$('solo-xp-retro-status');b.disabled=true;try{let d;do{p.textContent='Mestre IA revisando eventos anteriores…';d=await api('/api/solo/campanhas/'+id+'/xp-retroativo','POST',{});if(String(id)!==String(soloCampanhaId))return;p.textContent=d.cursor+'/'+d.ate+' turnos revisados · '+d.total+' XP recuperados';}while(!d.concluido&&$('solo-personagem-dialog').open);soloRetroOcupado=false;if(String(id)===String(soloCampanhaId)&&mesaTelaVisivel==='solo'&&$('solo-personagem-dialog').open){await soloAbrir(id);soloFichaAba='revisao';soloPintarColecao();soloFecharPaineis();$('solo-personagem-dialog').showModal();}}catch(e){p.textContent=e.message+' A revisão pode ser retomada.';}finally{soloRetroOcupado=false;if(String(id)===String(soloCampanhaId)&&!b.textContent.includes('concluída'))b.disabled=false;}};
@@ -860,7 +860,7 @@ function soloAdicionarTeste(art,teste,numero){
    const r=await api('/api/solo/campanhas/'+soloCampanhaId+'/turnos','POST',{tipo:'rolagem',numero});
    const v=r.rolagem;
    if(!acessibilidadeMovimentoReduzido())await new Promise(resolve=>setTimeout(resolve,Math.max(0,950-(performance.now()-inicioAnim))));
-   animacao.concluir(v.valores);soloResultadoVisual(palco,v);
+   animacao.concluir(v.valores,v.total);soloResultadoVisual(palco,v);
    const detalhe=v.comparacao
      ?'2d20 ['+v.comparacao.primeiro+', '+v.comparacao.segundo+'] → '+v.comparacao.escolhido
      :'['+v.valores.join(' + ')+']';
@@ -1097,12 +1097,12 @@ function iniciarAnimacaoDado(alvo,lados,quantidade=1){
  }else numero.textContent='…';
  const limpar=()=>{if(interval!==null){clearInterval(interval);interval=null;}if(timeout!==null){clearTimeout(timeout);timeout=null;}};
  const api={
-  concluir(valores){
+  concluir(valores,total=null){
    if(alvo._mesaAnimacao!==api)return;
    limpar();dado.classList.remove('girando');dado.classList.add('concluido');
    const lista=Array.isArray(valores)?valores:[valores];
-   const primeira=Number(lista[0]);numero.textContent=Number.isFinite(primeira)?String(primeira):'?';
-   legenda.textContent=quantidade+'d'+lados+' · '+(lista.length>1?lista.join(' + '):'Resultado: '+primeira);
+   const primeira=Number(lista[0]),exibido=total===null?primeira:Number(total);numero.textContent=Number.isFinite(exibido)?String(exibido):'?';
+   legenda.textContent=total===null?quantidade+'d'+lados+' · '+(lista.length>1?lista.join(' + '):'Resultado: '+primeira):'Total com bônus: '+total+' · dados: '+lista.join(' + ');
    container.setAttribute('aria-label',legenda.textContent);
   },
   cancelar(){
