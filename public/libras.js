@@ -1,0 +1,1 @@
+'use strict';document.getElementById('preparar').addEventListener('click',()=>{const p=document.getElementById('trecho');p.textContent=document.getElementById('texto').value.trim();p.focus();});
