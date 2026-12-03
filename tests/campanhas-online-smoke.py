@@ -39,6 +39,7 @@ def testar(browser, largura, altura, mobile):
 
     conversa = {m["id"]: [] for m in todas+[outra]}
     voz = {}
+    painel_mestre = dict(revisao=0,notas="",encontro=dict(rodada=1,atual=None,combatentes=[]))
     historicos = {"11": [evento(i, str(i)+" "+HIST) for i in range(1, 9)], "12": [], "13": [evento(1, "Fim da aventura.")], "14": []}
 
     def rodada():
@@ -84,7 +85,16 @@ def testar(browser, largura, altura, mobile):
                               eventos=[e for e in historicos[id] if int(e["id"])>depois], origem={}, discordVoz=voz.get(id),
                               conversa=[c for c in conversa[id] if int(c["id"])>int(parse_qs(u.query).get("conversaDepois",[0])[0])])
                 else:
-                    op=pedacos[1]; body=json.loads(route.request.post_data); mutacoes.append((id,op,body))
+                    op=pedacos[1]
+                    if op=="painel-mestre":
+                        assert id=="14", "Somente a campanha com mestre humano pode consultar o painel no teste"
+                        if method=="PATCH":
+                            body=json.loads(route.request.post_data)
+                            if body["revisao"]!=painel_mestre["revisao"]:
+                                return route.fulfill(status=409,json={"erro":"Painel alterado em outra aba."})
+                            painel_mestre.update(body,revisao=body["revisao"]+1)
+                        return route.fulfill(json=painel_mestre)
+                    body=json.loads(route.request.post_data); mutacoes.append((id,op,body))
                     resp={"ok":True}
                     if op=="membros" and body["acao"]=="aceitar": m["estado"]="ativo"
                     if op=="discord-voz":
@@ -138,6 +148,7 @@ def testar(browser, largura, altura, mobile):
     lobby.get_by_role("button",name="Aceitar convite").click()
     expect(page.locator("#campanha-sala-titulo")).to_have_text("Vigília dos Corvos")
     expect(page.locator("#campanha-narracao")).to_be_disabled()
+    expect(page.locator("#campanha-mestre-aba")).to_be_hidden()
     page.locator("[data-campanha-aba=mesa]").click()
     expect(page.locator("#discord-voz-config")).to_be_hidden()
     page.locator("[data-campanha-aba=narrativa]").click()
@@ -150,6 +161,7 @@ def testar(browser, largura, altura, mobile):
     lobby.locator("article").filter(has_text="A torre sem lua").get_by_role("button",name="Abrir mesa").click()
     expect(page.locator("#campanha-historico .mesa-chat-bolha")).to_have_count(8)
     expect(page.locator("#campanha-hud")).to_contain_text("Sentinela")
+    expect(page.locator("#campanha-mestre-aba")).to_be_hidden()
     expect(page.locator("#campanha-config")).to_be_hidden()
     expect(page.locator("#campanha-ia-status")).to_contain_text("Sua vez")
     expect(page.locator("#campanha-narrar-ia")).to_be_hidden()
@@ -231,6 +243,33 @@ def testar(browser, largura, altura, mobile):
     page.locator("#campanhas-criar button[type=submit]").click()
     expect(page.locator("#campanha-sala-titulo")).to_have_text("Mesa nova")
     expect(page.locator("#campanha-historico-vazio")).to_be_visible()
+    page.locator("#campanha-mestre-aba").click()
+    expect(page.locator("#campanha-mestre-painel")).to_be_visible()
+    expect(page.locator("#campanha-mestre-status")).to_have_text("Painel pronto.")
+    expect(page.locator("#campanha-mestre-participantes #campanha-membros")).to_be_visible()
+    page.locator("#campanha-mestre-notas").fill("Pista privada atrás da porta.")
+    for nome, ini in [("Guardião", "9"), ("Batedora", "16")]:
+        page.locator("#campanha-mestre-nome").fill(nome)
+        page.locator("#campanha-mestre-valor").fill(ini)
+        page.locator("#campanha-mestre-adicionar button").click()
+    expect(page.locator("#campanha-mestre-lista li").first).to_contain_text("16 · Batedora")
+    page.get_by_role("spinbutton", name="PV de Batedora").fill("21")
+    page.get_by_role("spinbutton", name="PV de Batedora").press("Tab")
+    page.get_by_role("textbox", name="Condições de Batedora").fill("Caída")
+    for _ in range(3):
+        page.locator("#campanha-mestre-proximo").click()
+    expect(page.locator("#campanha-mestre-turno")).to_have_text("Rodada 2 · Vez de Batedora")
+    page.locator("#campanha-mestre-salvar").click()
+    expect(page.locator("#campanha-mestre-status")).to_have_text("Painel salvo.")
+    assert painel_mestre["encontro"]["combatentes"][1]["pv"] == 21
+    page.locator("#campanha-mestre-recarregar").click()
+    expect(page.locator("#campanha-mestre-notas")).to_have_value("Pista privada atrás da porta.")
+    expect(page.get_by_role("textbox", name="Condições de Batedora")).to_have_value("Caída")
+    page.locator("#campanha-mestre-narrar").click()
+    expect(page.locator("#campanha-tipo")).to_have_value("narracao")
+    expect(page.locator("#campanha-texto")).to_be_focused()
+    expect(page.locator("#campanha-texto")).to_have_value("")
+    assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
     assert not erros, erros
     page.close()
 

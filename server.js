@@ -1,3 +1,4 @@
+const painelMestre=require('./campanha-mestre');
 const discordVoz=require('./discord-voz');
 const campanhaConversa=require('./campanha-conversa');
 // Mesa — backend Express preparado para Vercel com PostgreSQL/Supabase.
@@ -594,6 +595,9 @@ app.get('/api/comunidade/campanhas/:id',asyncHandler(async(req,res)=>{
  return {dados:{...(conversa?{conversa:conversaDaMesa}:{}),discordVoz:s.encerrada?null:(s.discord_voz??null),titulo:s.titulo,descricao:s.descricao,minha:s.minha,encerrada:s.encerrada,membros:membros.rows,eventos:depois?eventos.rows:eventos.rows.reverse(),modoMestre:s.modo_mestre,modoRecursos:s.modo_recursos,origem:s.minha&&s.modo_mestre==='humano'?s.origem_historia:{titulo:s.origem_historia?.titulo,trilha:s.origem_historia?.trilha},iaIniciada:s.ia_iniciada,iaOcupada:grupoRpg.ocupado(s),pendentes,rodada:rodada?rodadaPublica(rodada,u):null,grupo,compartilhar:!!minhaFicha?.compartilhar_ficha,opcoes:grupoRpg.opcoes(minhaFicha,minhaFicha?.recursos,s.modo_recursos),grimorio:minhaFicha?recursosRpg.estado(minhaFicha,minhaFicha.recursos,s.modo_recursos).grimorio:null}};
  });
 }));
+const rotasPainelMestre=painelMestre.rotas(comCampanha);
+app.get('/api/comunidade/campanhas/:id/painel-mestre',asyncHandler(rotasPainelMestre.ler));
+app.patch('/api/comunidade/campanhas/:id/painel-mestre',asyncHandler(rotasPainelMestre.editar));
 app.patch('/api/comunidade/campanhas/:id/discord-voz',asyncHandler(discordVoz.rota(comCampanha)));
 app.post('/api/comunidade/campanhas/:id/conversa',asyncHandler(async(req,res)=>{
  const d=campanhaConversa.mensagem(req.body);if(!d)return res.status(400).json({erro:'Escreva uma mensagem de até 1.200 caracteres.'});
@@ -869,7 +873,7 @@ app.get('/api/conta/meus-dados',asyncHandler(async(req,res)=>{
   query('SELECT m.id,m.campanha_id,m.numero,m.papel,m.tipo,m.texto,m.teste,m.criado_em FROM public.mesa_solo_mensagens m JOIN public.mesa_solo_campanhas c ON c.id=m.campanha_id WHERE c.usuario_id=$1 ORDER BY m.id DESC LIMIT 1000',[u.id]),
   query('SELECT id,assunto,mensagem,resposta,status,criado_em,atualizado_em FROM public.mesa_chamados WHERE usuario_id=$1 ORDER BY id DESC LIMIT 1000',[u.id]),
   query('SELECT id,texto,criado_em,lida_em FROM public.mesa_mensagens_privadas WHERE remetente=$1 ORDER BY id DESC LIMIT 1000',[u.id]),
-  query('SELECT c.id,c.titulo,c.descricao,c.encerrada,m.estado,c.mestre=$1 AS mestre FROM public.mesa_campanha_membros m JOIN public.mesa_campanhas_online c ON c.id=m.campanha_id WHERE m.usuario_id=$1 ORDER BY c.id DESC LIMIT 1000',[u.id]),
+  query("SELECT c.id,c.titulo,c.descricao,c.encerrada,m.estado,c.mestre=$1 AS mestre,CASE WHEN c.mestre=$1 AND c.modo_mestre='humano' THEN c.painel_mestre END AS painel_mestre FROM public.mesa_campanha_membros m JOIN public.mesa_campanhas_online c ON c.id=m.campanha_id WHERE m.usuario_id=$1 ORDER BY c.id DESC LIMIT 1000",[u.id]),
   query('SELECT id,campanha_id,tipo,texto,efeito,cor,criado_em FROM public.mesa_campanha_eventos WHERE autor=$1 ORDER BY id DESC LIMIT 1000',[u.id]),
   query('SELECT id,campanha_id,texto,criado_em FROM public.mesa_campanha_conversa WHERE autor=$1 ORDER BY id DESC LIMIT 1000',[u.id]),
   query('SELECT id,motivo,detalhes,estado,criado_em,revisado_em FROM public.mesa_denuncias WHERE autor=$1 ORDER BY id DESC LIMIT 1000',[u.id])
