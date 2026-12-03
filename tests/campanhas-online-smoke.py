@@ -93,6 +93,9 @@ def testar(browser, largura, altura, mobile):
                               conversa=[c for c in conversa[id] if int(c["id"])>int(parse_qs(u.query).get("conversaDepois",[0])[0])])
                 else:
                     op=pedacos[1]
+                    if op=="pistas":
+                        assert id=="14" and method=="GET"
+                        return route.fulfill(json=dict(revisao=0,cartas=[],mestre=m["minha"],arquivada=False))
                     if op=="sessao":
                         assert id=="14" and m["minha"] and method=="PATCH"
                         body=json.loads(route.request.post_data); k=pedacos[2]; publi=sessoes[id]
@@ -264,9 +267,19 @@ def testar(browser, largura, altura, mobile):
     expect(page.locator("#campanha-historico-vazio")).to_be_visible()
     page.locator("#campanha-mestre-aba").click()
     expect(page.locator("#campanha-mestre-painel")).to_be_visible()
+    expect(page.locator("#campanha-mestre-titulo")).to_be_focused()
     expect(page.locator("#campanha-mestre-status")).to_have_text("Painel pronto.")
     expect(page.locator("#campanha-mestre-participantes #campanha-membros")).to_be_visible()
+    expect(page.locator("[data-mestre-area=sessao]")).to_have_attribute("aria-pressed","true")
+    expect(page.locator("#campanha-mestre-notas")).to_be_hidden()
+    expect(page.locator("#campanha-mestre-proximo")).to_be_hidden()
+    if largura==390 and os.getenv("MESTRE_LAYOUT_SCREENSHOTS"):
+        page.screenshot(path=os.getenv("MESTRE_LAYOUT_SCREENSHOTS")+"-sessao.png",full_page=False)
+    page.locator("[data-mestre-area=bastidores]").click()
     page.locator("#campanha-mestre-notas").fill("Pista privada atrás da porta.")
+    expect(page.locator("#campanha-mestre-salvamento")).to_have_attribute("data-sujo","true")
+    page.locator("[data-mestre-area=iniciativa]").click()
+    expect(page.locator("#campanha-mestre-vazio")).to_be_visible()
     for nome, ini in [("Guardião", "9"), ("Batedora", "16")]:
         page.locator("#campanha-mestre-nome").fill(nome)
         page.locator("#campanha-mestre-valor").fill(ini)
@@ -278,12 +291,28 @@ def testar(browser, largura, altura, mobile):
     for _ in range(3):
         page.locator("#campanha-mestre-proximo").click()
     expect(page.locator("#campanha-mestre-turno")).to_have_text("Rodada 2 · Vez de Batedora")
+    expect(page.locator("#campanha-mestre-vazio")).to_be_hidden()
+    expect(page.locator("#campanha-mestre-lista li[aria-current=step]")).to_contain_text("Batedora")
+    assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+    if largura in (390,1280) and os.getenv("MESTRE_LAYOUT_SCREENSHOTS"):
+        page.locator("#mestre-area-iniciativa").scroll_into_view_if_needed()
+        page.screenshot(path=os.getenv("MESTRE_LAYOUT_SCREENSHOTS")+"-iniciativa-"+str(largura)+".png")
     page.locator("#campanha-mestre-salvar").click()
     expect(page.locator("#campanha-mestre-status")).to_have_text("Painel salvo.")
+    expect(page.locator("#campanha-mestre-salvamento")).to_have_attribute("data-sujo","false")
+    assert painel_mestre["notas"]=="Pista privada atrás da porta."
     assert painel_mestre["encontro"]["combatentes"][1]["pv"] == 21
     page.locator("#campanha-mestre-recarregar").click()
+    page.locator("[data-mestre-area=bastidores]").click()
+    expect(page.locator("#campanha-mestre-notas")).to_be_visible()
     expect(page.locator("#campanha-mestre-notas")).to_have_value("Pista privada atrás da porta.")
+    page.locator("[data-mestre-area=iniciativa]").click()
     expect(page.get_by_role("textbox", name="Condições de Batedora")).to_have_value("Caída")
+    page.locator("[data-mestre-area=sessao]").click()
+    expect(page.locator('#campanha-mestre-painel a[href="/?tela=improviso"]')).to_be_visible()
+    page.locator("#pistas-mestre-atalho").click()
+    expect(page.locator("#pistas-titulo")).to_be_visible()
+    page.locator("#campanha-mestre-aba").click()
     page.locator("#campanha-mestre-narrar").click()
     expect(page.locator("#campanha-tipo")).to_have_value("narracao")
     expect(page.locator("#campanha-texto")).to_be_focused()
@@ -302,6 +331,7 @@ def testar(browser, largura, altura, mobile):
     expect(page.locator("#campanha-trilha")).to_be_visible()
     page.locator("[data-campanha-aba=narrativa]").click()
     page.locator("[data-sessao-atalho=mestre]").click()
+    page.locator("[data-mestre-area=sessao]").click()
     page.locator("#sessao-editor summary").click()
     page.locator("#sessao-ed-titulo").fill("A Cripta do Rei")
     page.locator("#sessao-ed-texto").fill("O portão se abriu.")

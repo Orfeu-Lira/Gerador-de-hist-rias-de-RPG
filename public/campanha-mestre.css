@@ -1,20 +1,63 @@
-#v-campanhas .campanha-tem-mestre { grid-template-columns:repeat(6,minmax(0,1fr)); }
-#v-campanhas #campanha-mestre-painel { display:grid; gap:12px; }
-#campanha-mestre-painel p { margin:0; }
-#campanha-mestre-painel .campanha-mestre-grade { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.3fr); gap:12px; }
-#campanha-mestre-painel .campanha-mestre-card { min-width:0; border:1px solid currentColor; border-radius:12px; padding:12px; }
-body:not(.mesa-alto-contraste) #campanha-mestre-painel .campanha-mestre-card { border-color:var(--console-line); background:#102722; }
-#campanha-mestre-painel .campanha-mestre-adicionar, #campanha-mestre-painel .campanha-mestre-acoes { display:flex; flex-wrap:wrap; gap:7px; align-items:end; }
-#campanha-mestre-painel .campanha-mestre-adicionar>div:first-child { flex:2 1 125px; min-width:0; }
-#campanha-mestre-painel .campanha-mestre-adicionar>div:nth-child(2) { flex:1 1 80px; min-width:0; }
-#campanha-mestre-painel textarea { font-size:16px; }
-#campanha-mestre-painel label { display:block; }
-#campanha-mestre-lista { display:grid; gap:7px; padding:0; list-style:none; }
-#campanha-mestre-painel .campanha-mestre-combatente { border:1px solid currentColor; border-radius:8px; padding:7px; display:grid; grid-template-columns:minmax(55px,1fr) minmax(70px,2fr) auto; gap:5px; align-items:center; }
-.campanha-mestre-combatente strong { grid-column:1/-1; overflow-wrap:anywhere; }
-#campanha-mestre-painel .campanha-mestre-combatente[data-atual=true] { border:2px solid currentColor; }
-#campanha-mestre-painel .campanha-mestre-combatente[data-atual=true] strong::before { content:'▶ '; }
-@media(max-width:850px) {
- #v-campanhas .campanha-tem-mestre { grid-template-columns:repeat(3,minmax(0,1fr)); }
- #campanha-mestre-painel .campanha-mestre-grade { grid-template-columns:minmax(0,1fr); }
+#v-campanhas .campanha-tem-mestre { grid-template-columns:repeat(4,minmax(0,1fr)); }
+#v-campanhas #campanha-mestre-painel { display:grid; gap:12px; min-width:0; scroll-margin-block-start:65px; }
+#campanha-mestre-painel :is(h2,h3,h4,p) { margin:0; overflow-wrap:anywhere; }
+#campanha-mestre-painel :is(button,summary,a.mestre-atalho) { min-height:44px; max-width:100%; overflow-wrap:anywhere; }
+.mestre-capa {
+ display:flex; align-items:center; gap:clamp(9px,2vw,18px); min-width:0; padding:clamp(12px,3vw,24px);
+ border:1px solid currentColor; border-radius:15px;
 }
+.mestre-marca { display:grid; place-items:center; flex:none; width:clamp(34px,8vw,56px); aspect-ratio:1; border:1px solid currentColor; border-radius:12px; font-size:1.45rem; }
+.mestre-capa h2 { padding-block:.15rem; }
+#v-campanhas #campanha-mestre-painel .mestre-seletor {
+ display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px;
+ width:100%; margin:0; padding:0; background:none; border:0; position:static;
+}
+#v-campanhas #campanha-mestre-painel .mestre-seletor button { font-size:.88rem; min-width:0; padding:5px 2px; }
+#campanha-mestre-painel .mestre-seletor [aria-pressed=true] { border:2px solid currentColor; box-shadow:inset 0 -3px currentColor; font-weight:800; }
+.mestre-salvamento { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:7px 12px; padding:8px; border:1px solid currentColor; border-radius:11px; }
+.mestre-salvamento[data-sujo=true] { border-style:solid; border-inline-start-width:4px; }
+#campanha-mestre-status { font-size:.87rem; }
+#campanha-mestre-status:empty { display:none; }
+#campanha-mestre-painel .campanha-mestre-acoes { display:flex; gap:7px; flex-wrap:wrap; }
+#campanha-mestre-painel .campanha-mestre-acoes button { padding:5px 9px; font-size:.88rem; }
+.mestre-area { display:grid; gap:10px; min-width:0; }
+.mestre-cabecalho p { padding-top:.25rem; }
+.mestre-atalhos { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,165px),1fr)); gap:8px; }
+#campanha-mestre-painel .mestre-atalho {
+ display:flex; flex-direction:column; align-items:flex-start; justify-content:center; gap:2px;
+ min-width:0; border:1px solid currentColor; border-radius:10px; margin:0; padding:9px 11px; color:inherit; text-align:start;
+}
+#campanha-mestre-painel .mestre-atalho small { font-size:.78rem; font-weight:400; }
+#campanha-mestre-painel .campanha-mestre-card { min-width:0; border:1px solid currentColor; border-radius:12px; padding:12px; }
+#campanha-mestre-painel .sessao-editor { margin-block:0; }
+#campanha-mestre-painel :is(form,.mestre-participantes) :is(label,p,.suave) { color:inherit; }
+#campanha-mestre-painel label { display:block; font-weight:650; color:inherit; }
+#campanha-mestre-painel :is(input,textarea,select) { font-size:16px; width:100%; min-width:0; }
+#campanha-mestre-painel .mestre-label-notas { font-size:1.05rem; }
+#mestre-notas-ajuda { padding-block:.25rem .7rem; }
+#campanha-mestre-notas { resize:vertical; min-height:9rem; }
+#campanha-historia-base-texto > * { margin-block:.55rem; }
+.mestre-encontro { display:grid; gap:10px; align-items:start; }
+.mestre-turno { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; border-bottom:1px solid currentColor; padding-bottom:9px; }
+#campanha-mestre-turno { padding-top:3px; font-weight:750; }
+#campanha-mestre-painel .mestre-vazio { padding-top:10px; }
+#campanha-mestre-painel .campanha-mestre-adicionar { display:grid; grid-template-columns:minmax(0,1fr) minmax(70px,.55fr); gap:8px; margin-top:10px; }
+#campanha-mestre-painel .campanha-mestre-adicionar>button { grid-column:1/-1; justify-self:start; }
+#campanha-mestre-lista { display:grid; gap:7px; padding:0; list-style:none; margin-block:.6rem 0; }
+#campanha-mestre-painel .campanha-mestre-combatente {
+ border:1px solid currentColor; border-radius:10px; padding:7px;
+ display:grid; grid-template-columns:minmax(57px,.55fr) minmax(80px,1fr) auto; gap:6px; align-items:end;
+}
+.campanha-mestre-combatente strong { grid-column:1/-1; overflow-wrap:anywhere; }
+#campanha-mestre-painel .campanha-mestre-combatente label { min-width:0; font-size:.8rem; }
+#campanha-mestre-painel .campanha-mestre-combatente button { padding-inline:6px; font-size:.8rem; }
+#campanha-mestre-painel .campanha-mestre-combatente[data-atual=true] { border:2px solid currentColor; }
+#campanha-mestre-painel .campanha-mestre-combatente[data-atual=true] strong::before { content:'▶︎ '; }
+body:not(.mesa-alto-contraste) #campanha-mestre-painel :is(.mestre-capa,.mestre-turno,.mestre-salvamento,.campanha-mestre-card,.campanha-mestre-combatente) { border-color:var(--console-line); }
+body:not(.mesa-alto-contraste) #campanha-mestre-painel :is(.campanha-mestre-card,.mestre-salvamento) { background:#102722; }
+body:not(.mesa-alto-contraste) #campanha-mestre-painel .mestre-capa { background:radial-gradient(ellipse at top right,#326354,transparent 68%),#102722; }
+body:not(.mesa-alto-contraste) #campanha-mestre-painel :is(.mestre-marca,.mestre-seletor button,.mestre-atalho,button:not(.principal)) { color:var(--console-copy); background:#193b32; border:1px solid var(--console-line); border-radius:8px; }
+body:not(.mesa-alto-contraste) #campanha-mestre-painel :is(.mestre-seletor [aria-pressed=true],.campanha-mestre-combatente[data-atual=true]) { background:#315d4d; border-color:#bd9a62; }
+body:not(.mesa-alto-contraste) #campanha-mestre-painel .mestre-salvamento[data-sujo=true] { border-color:#d4b273; }
+@media(min-width:900px) { .mestre-encontro { grid-template-columns:minmax(0,2fr) minmax(0,1fr); } }
+@media(max-width:850px) { #v-campanhas .campanha-tem-mestre { grid-template-columns:repeat(3,minmax(0,1fr)); } }

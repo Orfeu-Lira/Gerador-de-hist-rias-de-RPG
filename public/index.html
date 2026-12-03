@@ -21,7 +21,7 @@
 <link rel="stylesheet" href="./mesa-social.css?v=1">
 <link rel="stylesheet" href="./campanha-conversa.css?v=1">
 <link rel="stylesheet" href="./discord-voz.css?v=1">
-<link rel="stylesheet" href="./campanha-mestre.css?v=1">
+<link rel="stylesheet" href="./campanha-mestre.css?v=2">
 <link rel="stylesheet" href="./mesa-player-musica.css?v=2">
 <link rel="stylesheet" href="./mesa-refino.css?v=1">
 <link rel="stylesheet" href="./mesa-improviso.css?v=1">
@@ -684,9 +684,26 @@
       <div id="pistas-grade" class="pistas-grade"></div>
     </section>
     <section id="campanha-mestre-painel" class="folha campanha-painel" aria-labelledby="campanha-mestre-titulo" hidden>
-     <header class="campanha-barra"><div><span class="sobretitulo">BASTIDORES</span><h2 id="campanha-mestre-titulo">Painel do mestre</h2></div><button id="campanha-mestre-narrar" type="button">Escrever narração</button></header>
-     <button id="pistas-mestre-atalho" type="button">Abrir Quadro de Pistas</button> <a class="improviso-atalho" href="/?tela=improviso" target="_blank" rel="noopener">Kit de Improviso (nova aba) ↗</a>
-     <p class="suave">Notas, história-base e iniciativa ficam nos bastidores. Só os campos abaixo são publicados para esta mesa.</p>
+     <header class="mestre-capa">
+      <span class="mestre-marca" aria-hidden="true">◇</span>
+      <div><span class="sobretitulo">CAMPANHA ONLINE</span><h2 id="campanha-mestre-titulo" tabindex="-1">Painel do mestre</h2><p>Conduza a sessão. O que ainda é segredo fica nos bastidores.</p></div>
+     </header>
+     <nav class="mestre-seletor" aria-label="Áreas do painel do mestre">
+      <button type="button" data-mestre-area="sessao" aria-controls="mestre-area-sessao" aria-pressed="true">Sessão</button>
+      <button type="button" data-mestre-area="bastidores" aria-controls="mestre-area-bastidores" aria-pressed="false">Bastidores</button>
+      <button type="button" data-mestre-area="iniciativa" aria-controls="mestre-area-iniciativa" aria-pressed="false">Iniciativa</button>
+     </nav>
+     <div class="mestre-salvamento" id="campanha-mestre-salvamento" data-sujo="false">
+      <p id="campanha-mestre-status" role="status"></p>
+      <div class="campanha-mestre-acoes"><button id="campanha-mestre-salvar" class="principal" type="button" disabled>Salvar painel</button><button id="campanha-mestre-recarregar" type="button">Recarregar salvo</button></div>
+     </div>
+     <section id="mestre-area-sessao" class="mestre-area" aria-labelledby="mestre-sessao-titulo">
+      <div class="mestre-cabecalho"><h3 id="mestre-sessao-titulo">Conduzir a sessão</h3><p>Narre para o grupo, revele descobertas e apresente a próxima cena.</p></div>
+      <div class="mestre-atalhos">
+       <button id="campanha-mestre-narrar" class="mestre-atalho" type="button"><strong>Escrever narração</strong><small>Abrir o compositor</small></button>
+       <button id="pistas-mestre-atalho" class="mestre-atalho" type="button"><strong>Quadro de Pistas</strong><small>Preparar e revelar pistas</small></button>
+       <a class="mestre-atalho improviso-atalho" href="/?tela=improviso" target="_blank" rel="noopener"><strong>Kit de Improviso ↗</strong><small>Abrir em nova aba</small></a>
+      </div>
      <details class="sessao-editor" id="sessao-editor">
       <summary>Cenas e recapitulação</summary>
       <p class="suave">Publique só o que o grupo pode saber. Estes cartões não entram nas notas privadas nem no histórico de ações.</p>
@@ -710,16 +727,31 @@
        </form>
       </div>
      </details>
-     <details id="campanha-historia-base" hidden><summary>História do Gerador (somente mestre humano)</summary><div id="campanha-historia-base-texto"></div></details>
-     <div id="campanha-mestre-participantes"></div>
-     <div class="campanha-mestre-grade">
-      <section class="campanha-mestre-card"><h3>Notas privadas</h3><label for="campanha-mestre-notas">Preparação, pistas e lembretes</label><textarea id="campanha-mestre-notas" rows="6" maxlength="5000" disabled></textarea></section>
-      <section class="campanha-mestre-card" aria-labelledby="campanha-mestre-iniciativa"><div class="campanha-barra"><h3 id="campanha-mestre-iniciativa">Iniciativa</h3><span id="campanha-mestre-turno" role="status"></span></div>
-       <form class="campanha-mestre-adicionar" id="campanha-mestre-adicionar"><div><label for="campanha-mestre-nome">Combatente</label><input id="campanha-mestre-nome" required maxlength="70" placeholder="Nome ou NPC"></div><div><label for="campanha-mestre-valor">Iniciativa</label><input id="campanha-mestre-valor" type="number" min="-99" max="999" value="0" required></div><button type="submit" disabled>Adicionar</button></form>
-       <ol id="campanha-mestre-lista"></ol><button id="campanha-mestre-proximo" type="button" disabled>Próximo turno</button>
+
+      <section class="campanha-mestre-card mestre-participantes" aria-label="Participantes da sessão"><div id="campanha-mestre-participantes"></div></section>
+     </section>
+     <section id="mestre-area-bastidores" class="mestre-area" aria-labelledby="mestre-bastidores-titulo" hidden>
+      <div class="mestre-cabecalho"><h3 id="mestre-bastidores-titulo">Preparação privada</h3><p>Só você vê suas anotações e a história-base.</p></div>
+      <section class="campanha-mestre-card">
+       <label class="mestre-label-notas" for="campanha-mestre-notas">Notas privadas</label><p id="mestre-notas-ajuda">Planeje encontros, guarde pistas e anote lembretes. Use Salvar painel para guardar suas alterações.</p>
+       <textarea id="campanha-mestre-notas" rows="7" maxlength="5000" aria-describedby="mestre-notas-ajuda" disabled></textarea>
       </section>
-     </div>
-     <div class="campanha-barra"><div class="campanha-mestre-acoes"><button id="campanha-mestre-salvar" class="principal" type="button" disabled>Salvar painel</button><button id="campanha-mestre-recarregar" type="button">Recarregar salvo</button></div><p id="campanha-mestre-status" role="status" class="campanha-estado"></p></div>
+      <details id="campanha-historia-base" class="campanha-mestre-card" hidden><summary>História do Gerador</summary><div id="campanha-historia-base-texto"></div></details>
+     </section>
+     <section id="mestre-area-iniciativa" class="mestre-area" aria-labelledby="campanha-mestre-iniciativa" hidden>
+      <div class="mestre-cabecalho"><h3 id="campanha-mestre-iniciativa">Ordem de iniciativa</h3><p>Controle os turnos, PV e condições sem alterar as fichas.</p></div>
+      <div class="mestre-encontro">
+       <section class="campanha-mestre-card" aria-label="Ordem e turno atual">
+        <div class="mestre-turno"><div><span class="sobretitulo">TURNO ATUAL</span><p id="campanha-mestre-turno" role="status"></p></div><button id="campanha-mestre-proximo" class="principal" type="button" disabled>Próximo turno</button></div>
+        <p id="campanha-mestre-vazio" class="mestre-vazio" hidden>Adicione um combatente para começar.</p>
+        <ol id="campanha-mestre-lista"></ol>
+       </section>
+       <section class="campanha-mestre-card" aria-label="Adicionar combatente">
+        <h4>Adicionar à iniciativa</h4>
+        <form class="campanha-mestre-adicionar" id="campanha-mestre-adicionar"><div><label for="campanha-mestre-nome">Combatente</label><input id="campanha-mestre-nome" required maxlength="70" placeholder="Nome ou NPC"></div><div><label for="campanha-mestre-valor">Iniciativa</label><input id="campanha-mestre-valor" type="number" min="-99" max="999" value="0" required></div><button type="submit" disabled>Adicionar</button></form>
+       </section>
+      </div>
+     </section>
     </section>
     <section id="campanha-chat" class="folha campanha-painel" aria-labelledby="campanha-chat-titulo" hidden>
       <header class="campanha-barra"><h2 id="campanha-chat-titulo" tabindex="-1">Chat da mesa</h2><button id="campanha-chat-fim" type="button" hidden>↓ Ir para o fim</button></header>
@@ -1023,7 +1055,7 @@
   </form>
   <p id="pistas-editor-status" class="campanha-estado" role="status"></p>
 </dialog>
-<dialog id="campanha-ficha-dialog" class="solo-dialog"><div class="solo-dialog-topo"><h2>Criar ficha para a mesa</h2><button id="campanha-ficha-fechar" type="button" aria-label="Fechar">×</button></div><form id="campanha-ficha-nova" class="formulario"><label for="campanha-ficha-nome">Nome</label><input id="campanha-ficha-nome" required maxlength="100"><label for="campanha-ficha-classe">Classe D&D</label><select id="campanha-ficha-classe"></select><label for="campanha-ficha-especie">Espécie</label><input id="campanha-ficha-especie" maxlength="70"><label for="campanha-ficha-antecedente">Antecedente</label><input id="campanha-ficha-antecedente" maxlength="70"><label for="campanha-ficha-cenario">Cenário</label><select id="campanha-ficha-cenario"><option>Fantasia épica</option><option>Fantasia sombria</option></select><div id="campanha-ficha-previa"></div><p class="suave">A ficha inicial usa as sugestões de atributos e equipamentos do Mesa para a classe escolhida. Revise os itens com o mestre; personalize depois em Personagens. Outros sistemas podem usar o editor completo.</p><label><input id="campanha-ficha-publica" type="checkbox"> Compartilhar ficha nesta mesa</label><button class="principal" type="submit">Criar e vincular</button><button id="campanha-ficha-editor" type="button">Abrir editor completo de fichas</button></form></dialog><script src="./solo-recomendacoes.js?v=1"></script><script src="./campanha-conversa.js?v=1"></script><script src="./discord-voz.js?v=1"></script><script src="./campanha-mestre.js?v=1"></script><script src="./mesa-player-youtube.js?v=1"></script><script src="./mesa-improviso.js?v=1"></script><script src="./campanha-sessao.js?v=1"></script><script src="./campanha-pistas.js?v=1"></script><script src="./app.js?v=pistas72"></script>
+<dialog id="campanha-ficha-dialog" class="solo-dialog"><div class="solo-dialog-topo"><h2>Criar ficha para a mesa</h2><button id="campanha-ficha-fechar" type="button" aria-label="Fechar">×</button></div><form id="campanha-ficha-nova" class="formulario"><label for="campanha-ficha-nome">Nome</label><input id="campanha-ficha-nome" required maxlength="100"><label for="campanha-ficha-classe">Classe D&D</label><select id="campanha-ficha-classe"></select><label for="campanha-ficha-especie">Espécie</label><input id="campanha-ficha-especie" maxlength="70"><label for="campanha-ficha-antecedente">Antecedente</label><input id="campanha-ficha-antecedente" maxlength="70"><label for="campanha-ficha-cenario">Cenário</label><select id="campanha-ficha-cenario"><option>Fantasia épica</option><option>Fantasia sombria</option></select><div id="campanha-ficha-previa"></div><p class="suave">A ficha inicial usa as sugestões de atributos e equipamentos do Mesa para a classe escolhida. Revise os itens com o mestre; personalize depois em Personagens. Outros sistemas podem usar o editor completo.</p><label><input id="campanha-ficha-publica" type="checkbox"> Compartilhar ficha nesta mesa</label><button class="principal" type="submit">Criar e vincular</button><button id="campanha-ficha-editor" type="button">Abrir editor completo de fichas</button></form></dialog><script src="./solo-recomendacoes.js?v=1"></script><script src="./campanha-conversa.js?v=1"></script><script src="./discord-voz.js?v=1"></script><script src="./campanha-mestre.js?v=2"></script><script src="./mesa-player-youtube.js?v=1"></script><script src="./mesa-improviso.js?v=1"></script><script src="./campanha-sessao.js?v=1"></script><script src="./campanha-pistas.js?v=1"></script><script src="./app.js?v=pistas72"></script>
 
 </body>
 </html>
