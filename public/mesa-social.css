@@ -1,0 +1,118 @@
+/* Salão da comunidade: escopo exclusivo das páginas sociais e avisos. */
+:is(#v-amigos,#v-mensagens,#v-compartilhadas) {
+  width:100%; max-width:1120px; margin-inline:auto; min-width:0;
+}
+:is(#v-amigos,#v-compartilhadas):not([hidden]) {
+  display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; align-items:start;
+}
+:is(#v-amigos,#v-compartilhadas)>:is(.pagina-intro,[role=status]) { grid-column:1/-1; }
+:is(#v-amigos,#v-mensagens,#v-compartilhadas) .pagina-intro {
+  margin:0 0 4px; padding-block:clamp(14px,2vw,24px);
+  padding-inline:clamp(14px,3vw,28px); border:1px solid; border-radius:16px; box-shadow:none;
+}
+#v-mensagens .pagina-intro { margin-bottom:14px; }
+:is(#v-amigos,#v-mensagens,#v-compartilhadas) .pagina-intro p { margin:.3em 0 0; line-height:1.5; }
+:is(#v-amigos,#v-mensagens,#v-compartilhadas) .folha { margin:0; min-width:0; box-shadow:none; border-radius:14px; padding:clamp(12px,2vw,20px); }
+:is(#v-amigos,#v-mensagens,#v-compartilhadas) :is(h2,h3) { margin:0 0 8px; line-height:1.25; overflow-wrap:anywhere; }
+:is(#v-amigos,#v-compartilhadas) .folha h2:not(:first-child) { margin-top:18px; }
+:is(#v-amigos,#v-mensagens,#v-compartilhadas) .formulario { min-width:0; gap:8px; }
+:is(#v-amigos,#v-mensagens,#v-compartilhadas) :is(input:not([type=checkbox]),select,textarea) { max-width:100%; min-width:0; font-size:16px; }
+:is(#v-amigos,#v-mensagens,#v-compartilhadas,#notificacoes-painel) :is(button, summary) { min-height:44px; }
+:is(#v-amigos,#v-mensagens,#v-compartilhadas,#notificacoes-painel) :is(button,summary,input,select,textarea,[tabindex="0"]):focus-visible {
+  outline:2px solid currentColor; outline-offset:2px;
+}
+:is(#amigos-status,#mensagens-status,#fichas-compartilhadas-status):empty { display:none; }
+:is(#amigos-status,#mensagens-status,#fichas-compartilhadas-status) { margin:0; overflow-wrap:anywhere; }
+
+#amigos-identidade-detalhes summary { padding:7px 0; }
+#amigos-identidade-detalhes label:has(input[type=checkbox]) { padding-block:5px; }
+#v-amigos #amigos-busca { grid-template-columns:minmax(0,1fr) auto; align-items:end; }
+#v-amigos #amigos-busca label { grid-column:1/-1; }
+#v-amigos #amigos-busca input { min-height:44px; }
+:is(#v-amigos,#v-compartilhadas) .mesa-amigo-linha {
+  margin:0 0 7px; border:1px solid; border-radius:10px; padding:8px 10px; min-width:0; gap:6px 12px;
+}
+:is(#v-amigos,#v-compartilhadas) .mesa-amigo-linha:last-child { border-bottom:1px solid; }
+:is(#v-amigos,#v-compartilhadas) .mesa-amigo-linha strong { flex:1 1 110px; min-width:0; overflow-wrap:anywhere; }
+#v-amigos .mesa-amigo-acoes { gap:5px; }
+#v-amigos .mesa-amigo-acoes button { padding:6px 9px; }
+:is(#amigos-recebidas,#amigos-enviadas,#amigos-lista,#amigos-bloqueados,#amigos-resultados,#fichas-enviadas,#fichas-recebidas) {
+  display:grid; gap:5px; min-width:0;
+}
+:is(#amigos-recebidas,#amigos-enviadas,#amigos-lista,#amigos-bloqueados,#amigos-resultados,#fichas-enviadas,#fichas-recebidas)>p {
+  margin:0; border-inline-start:2px solid currentColor; padding:9px 10px; border-radius:4px; font-size:.89rem; overflow-wrap:anywhere;
+}
+#v-compartilhadas #fichas-recebidas { grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr)); }
+#v-compartilhadas #fichas-recebidas article { border:1px solid; border-radius:10px; padding:12px; }
+#v-compartilhadas #fichas-recebidas article p { margin:3px 0; overflow-wrap:anywhere; }
+:is(#amigos-atualizar,#fichas-compartilhadas-atualizar) { justify-self:start; margin-top:12px; }
+
+#v-mensagens .mesa-chat-layout { grid-template-columns:minmax(160px,255px) minmax(0,1fr); gap:14px; }
+#v-mensagens .mesa-chat-conversa { gap:8px; }
+#v-mensagens .mesa-chat-amigos { gap:8px; }
+#mensagens-amigos { min-width:0; padding:3px; }
+#v-mensagens .mesa-chat-amigo { border:1px solid; border-radius:9px; padding:7px 11px; }
+#v-mensagens .mesa-chat-amigo[aria-pressed=true] { font-weight:800; box-shadow:inset 3px 0 currentColor; }
+#v-mensagens #mensagens-historico { height:clamp(250px,53dvh,550px); min-height:250px; overscroll-behavior-y:contain; }
+#v-mensagens #mensagens-historico:empty { display:none; }
+#v-mensagens .mesa-chat-bolha { flex:none; max-width:min(91%,75ch); min-width:0; }
+#v-mensagens .mesa-chat-bolha:not(.minha) { border-start-start-radius:4px; }
+#v-mensagens .mesa-chat-bolha.minha { border-start-end-radius:4px; }
+#v-mensagens .mesa-chat-bolha button.link { min-height:44px; }
+#v-mensagens #mensagens-form { grid-template-columns:minmax(0,1fr) auto; align-items:end; }
+#v-mensagens #mensagens-form label { grid-column:1/-1; }
+#v-mensagens #mensagens-texto { resize:vertical; min-height:68px; }
+#v-mensagens :is(#mensagens-antigas,#mensagens-atualizar) { justify-self:start; }
+
+body:not(.mesa-alto-contraste) :is(#v-amigos,#v-mensagens,#v-compartilhadas) {
+  --social-fundo:#122b26;
+  --social-card:#19382f;
+  --social-borda:#927a51;
+}
+body:not(.mesa-alto-contraste) :is(#v-amigos,#v-mensagens,#v-compartilhadas) .pagina-intro {
+  color:var(--console-copy); background:radial-gradient(ellipse at 90% 0,#365947,#18342d 65%); border-color:var(--social-borda);
+}
+body:not(.mesa-alto-contraste) :is(#v-amigos,#v-mensagens,#v-compartilhadas) :is(.folha,.mesa-amigo-linha,.mesa-chat-amigo,#mensagens-historico,article.folha) {
+  background:var(--social-fundo); color:var(--console-copy); border-color:var(--social-borda);
+}
+body:not(.mesa-alto-contraste) :is(#v-amigos,#v-mensagens,#v-compartilhadas) :is(.mesa-amigo-linha,.mesa-chat-amigo,article.folha) { background:var(--social-card); }
+body:not(.mesa-alto-contraste) :is(#v-amigos,#v-mensagens,#v-compartilhadas) .folha :is(h2,h3,summary) { color:var(--console-ice); }
+body:not(.mesa-alto-contraste) :is(#v-amigos,#v-mensagens,#v-compartilhadas) .folha .suave { color:var(--console-muted); }
+body:not(.mesa-alto-contraste) :is(#v-amigos,#v-mensagens,#v-compartilhadas) .formulario :is(input:not([type=checkbox]),select,textarea) {
+  color:var(--console-copy); background:#0d241f; border-color:var(--social-borda);
+}
+body:not(.mesa-alto-contraste) :is(#v-amigos,#v-mensagens,#v-compartilhadas) .formulario :is(input,textarea)::placeholder { color:var(--console-muted); }
+body:not(.mesa-alto-contraste) #v-mensagens .mesa-chat-amigo[aria-pressed=true] { background:#2c5946; color:#ffe6ad; border-color:#c5a46e; }
+body:not(.mesa-alto-contraste) #v-mensagens .mesa-chat-bolha:not(.minha) {
+  background:#f5ecda; color:#3b2d21; border-color:#b79f70;
+}
+body[data-mesa-tema=escuro]:not(.mesa-alto-contraste) #v-mensagens .mesa-chat-bolha:not(.minha) {
+  background:#25352f; color:var(--console-copy); border-color:#a68f64;
+}
+body:not(.mesa-alto-contraste) #v-mensagens .mesa-chat-bolha.minha { background:#285542; color:#fff0d1; border-color:#a58a5d; }
+body.mesa-alto-contraste #v-mensagens .mesa-chat-amigo[aria-pressed=true] { color:#fff; background:#073e2a; border-color:#000; }
+
+#notificacoes-painel { max-height:min(76dvh,660px); overscroll-behavior-y:contain; }
+#notificacoes-painel .notificacoes-cabecalho button { min-width:44px; }
+#notificacoes-painel .notificacoes-item { border-radius:12px; }
+#notificacoes-painel .notificacoes-item.nao-lida { border-inline-start-width:4px; }
+body.mesa-alto-contraste #notificacoes-painel :is(.notificacoes-item,.notificacoes-item strong,.notificacoes-item p,.notificacoes-legenda,.notificacoes-painel .suave) {
+  color:#000; background:#fff;
+}
+body.mesa-alto-contraste #notificacoes-painel .notificacoes-item.nao-lida { border-inline-start-color:#000; }
+
+@media(max-width:780px) {
+  :is(#v-amigos,#v-compartilhadas):not([hidden]), #v-mensagens .mesa-chat-layout { grid-template-columns:minmax(0,1fr); gap:10px; }
+  #v-mensagens #mensagens-amigos { display:flex; overflow:auto; max-height:145px; }
+  #v-mensagens .mesa-chat-amigo { flex:0 0 auto; max-width:min(250px,85%); white-space:normal; }
+  #v-mensagens .mesa-chat-amigo[aria-pressed=true] { box-shadow:inset 0 -3px currentColor; }
+  #v-mensagens #mensagens-historico { height:clamp(250px,49dvh,460px); }
+}
+@media(max-width:460px) {
+  #v-amigos #amigos-busca, #v-mensagens #mensagens-form { grid-template-columns:minmax(0,1fr); }
+  #v-mensagens #mensagens-form button { justify-self:end; }
+}
+body.mesa-alto-contraste #notificacoes-painel { color:#000; background:#fff; border:2px solid #000; box-shadow:none; }
+body.mesa-alto-contraste #notificacoes-painel :is(h2,.sobretitulo,.suave) { color:#000; }
+body.mesa-alto-contraste #notificacoes-painel button { color:#000; background:#fff; border:2px solid #000; }
+body.mesa-alto-contraste #notificacoes-painel .notificacoes-item { border-color:#000; }

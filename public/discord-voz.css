@@ -1,0 +1,15 @@
+/* A voz continua no Discord. O link se mantém visível nas abas da sala. */
+.discord-voz-link {
+  display:inline-flex; align-items:center; justify-content:center; min-height:44px;
+  padding:5px 11px; border:1px solid currentColor; border-radius:9px; font-weight:700;
+  font-size:.85rem; line-height:1.2; text-align:center; text-decoration:none;
+}
+body:not(.mesa-alto-contraste) .discord-voz-link {color:#fff2d7;background:#34315e;border-color:#9d99c8;}
+body:not(.mesa-alto-contraste) .discord-voz-link:hover {background:#424072;}
+.discord-voz-link:focus-visible {outline:2px solid currentColor;outline-offset:2px;}
+#discord-voz-config {border-top:1px solid #9d946f88; margin-top:14px; padding-top:12px;}
+#discord-voz-config h3 {margin:0 0 5px;}
+.discord-voz-instrucoes {max-width:66ch;margin:0 0 8px;font-size:.875rem;}
+.discord-voz-acoes {display:flex;flex-wrap:wrap;align-items:center;gap:6px;}
+.discord-voz-status {margin:0;font-size:.85rem;}
+.discord-voz-status:empty {display:none;}

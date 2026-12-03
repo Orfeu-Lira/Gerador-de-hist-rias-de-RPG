@@ -37,6 +37,8 @@ def testar(browser, largura, altura, mobile):
         return dict(id=str(i), texto=texto, tipo=tipo, criado_em=NOW, apelido="Mestre IA" if tipo=="narracao" else "orfeu",
                     narrador_ia=tipo=="narracao", efeito="nenhum", resultados=[])
 
+    conversa = {m["id"]: [] for m in todas+[outra]}
+    voz = {}
     historicos = {"11": [evento(i, str(i)+" "+HIST) for i in range(1, 9)], "12": [], "13": [evento(1, "Fim da aventura.")], "14": []}
 
     def rodada():
@@ -79,11 +81,18 @@ def testar(browser, largura, altura, mobile):
                     resp = dict(m, modoMestre=m["modo_mestre"], modoRecursos="mana" if id=="11" else "padrao",
                               membros=membros, grupo=[ficha] if id=="11" else [], iaOcupada=False, iaIniciada=estado["iniciar"],
                               rodada=rodada() if id=="11" else None, compartilhar=False,
-                              eventos=[e for e in historicos[id] if int(e["id"])>depois], origem={})
+                              eventos=[e for e in historicos[id] if int(e["id"])>depois], origem={}, discordVoz=voz.get(id),
+                              conversa=[c for c in conversa[id] if int(c["id"])>int(parse_qs(u.query).get("conversaDepois",[0])[0])])
                 else:
                     op=pedacos[1]; body=json.loads(route.request.post_data); mutacoes.append((id,op,body))
                     resp={"ok":True}
                     if op=="membros" and body["acao"]=="aceitar": m["estado"]="ativo"
+                    if op=="discord-voz":
+                        assert method=="PATCH" and id=="11" and body["link"]=="https://discord.gg/Link-de-teste"
+                        voz[id]=body["link"];resp={"link":voz[id]}
+                    if op=="conversa":
+                        assert id=="11" and body["texto"]=="Volto em cinco minutos."
+                        conversa[id].append(dict(id=str(len(conversa[id])+1), texto=body["texto"], criado_em=NOW, apelido="orfeu", minha=True))
                     if op=="eventos":
                         novo=len(historicos[id])+1
                         if id=="11" and not estado["tente"]:
@@ -121,11 +130,17 @@ def testar(browser, largura, altura, mobile):
     expect(page.locator("#campanha-historico")).to_contain_text("Fim da aventura.")
     expect(page.locator("#campanha-evento")).to_be_hidden()
     expect(page.locator("#campanha-dados-livres")).to_be_hidden()
+    page.locator("#campanha-chat-aba").click()
+    expect(page.locator("#campanha-chat-form")).to_be_hidden()
+    expect(page.locator("#campanha-chat-leitura")).to_be_visible()
     page.locator("#campanha-voltar").click()
     page.locator("[data-campanha-filtro=convites]").click()
     lobby.get_by_role("button",name="Aceitar convite").click()
     expect(page.locator("#campanha-sala-titulo")).to_have_text("Vigília dos Corvos")
     expect(page.locator("#campanha-narracao")).to_be_disabled()
+    page.locator("[data-campanha-aba=mesa]").click()
+    expect(page.locator("#discord-voz-config")).to_be_hidden()
+    page.locator("[data-campanha-aba=narrativa]").click()
     expect(page.locator("#campanha-rolar")).to_be_hidden()
     page.locator("#campanha-dados-livres summary").click()
     page.locator("#campanha-rolar").click()
@@ -147,6 +162,10 @@ def testar(browser, largura, altura, mobile):
     page.locator("[data-campanha-aba=mesa]").click()
     expect(page.locator("#campanha-narrativa-painel")).to_be_hidden()
     expect(page.locator("#campanha-config")).to_be_visible()
+    expect(page.locator("#discord-voz-config")).to_be_visible()
+    page.locator("#discord-voz-endereco").fill("https://discord.gg/Link-de-teste")
+    page.locator("#discord-voz-config button[type=submit]").click()
+    expect(page.locator(".discord-voz-status")).to_have_text("Link de voz salvo.")
     page.locator("#campanha-amigo").select_option("luz")
     page.locator("#campanha-convidar button[type=submit]").click()
     expect(page.locator("#campanha-status")).to_contain_text("Operação concluída")
@@ -173,6 +192,22 @@ def testar(browser, largura, altura, mobile):
     submit.click()
     expect(page.locator("#campanha-ia-status")).to_contain_text("Aguardando: lyra.")
     expect(page.locator("#campanha-evento")).to_be_hidden()
+    expect(page.locator("#campanha-rodada-titulo")).to_contain_text("1/2")
+    assert not [x for x in mutacoes if x[1]=="narrar"]
+    conversa["11"].append(dict(id="1",texto="Pausa rápida?",criado_em=NOW,apelido="lyra",minha=False))
+    expect(page.locator("#campanha-chat-aba")).to_have_text("Chat da mesa · 1", timeout=10000)
+    page.locator("#mesa-comunicacao-abrir").click()
+    expect(page.locator("#mesa-comunicacao-dialog")).to_be_visible()
+    expect(page.locator("#discord-voz-atalho a")).to_have_attribute("href","https://discord.gg/Link-de-teste")
+    page.locator("#mesa-comunicacao-mesa").click()
+    expect(page.locator("#campanha-chat-log")).to_contain_text("Pausa rápida?")
+    expect(page.locator("#campanha-chat-aba")).to_have_text("Chat da mesa")
+    page.locator("#campanha-chat-texto").fill("Volto em cinco minutos.")
+    page.locator("#campanha-chat-form button").click()
+    expect(page.locator("#campanha-chat-log")).to_contain_text("Volto em cinco minutos.")
+    assert len([x for x in mutacoes if x[1]=="conversa"])==1
+    expect(historico).not_to_contain_text("Volto em cinco minutos.")
+    page.locator("[data-campanha-aba=narrativa]").click()
     expect(page.locator("#campanha-rodada-titulo")).to_contain_text("1/2")
     assert not [x for x in mutacoes if x[1]=="narrar"]
     envios=[x[2] for x in mutacoes if x[0]=="11" and x[1]=="eventos"]

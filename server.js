@@ -1,3 +1,5 @@
+const discordVoz=require('./discord-voz');
+const campanhaConversa=require('./campanha-conversa');
 // Mesa — backend Express preparado para Vercel com PostgreSQL/Supabase.
 const crypto = require('crypto');
 const comunidadeUtil=require('./comunidade-util');
@@ -577,15 +579,29 @@ async function campanhaRodada(client,s){
 function rodadaPublica(r,u){return {...r.estado,chave:String(r.eventos.at(-1)?.id||'0'),souUltimo:String(r.eventos.at(-1)?.autor||'')===String(u.id),jogadores:r.estado.jogadores.map(j=>({apelido:j.apelido,eu:j.usuario===String(u.id),disponivel:j.disponivel,precisa:j.precisa,feito:j.feito,passou:j.passou,teste:j.usuario===String(u.id)?j.teste:null}))};}
 
 app.get('/api/comunidade/campanhas/:id',asyncHandler(async(req,res)=>{
+ const conversa=req.query.conversa==='1',conversaDepois=req.query.conversaDepois??null;
+ if(conversa&&conversaDepois!==null&&(typeof conversaDepois!=='string'||!campanhaConversa.CURSOR.test(conversaDepois)))return res.status(400).json({erro:'Cursor da conversa inválido.'});
  const depois=req.query.depois;if(depois!==undefined&&!/^(0|[1-9][0-9]{0,17})$/.test(String(depois)))return res.status(400).json({erro:'Cursor inválido.'});
  await comCampanha(req,res,async(client,s,u,bloqueado)=>{
- if(s.estado!=='ativo'||bloqueado)return campanhaErro('Acesso à campanha indisponível.');
+ if(!campanhaConversa.podeAcessar(s,bloqueado))return campanhaErro('Acesso à campanha indisponível.');
  const membros=await client.query(`SELECT p.apelido,m.estado,m.usuario_id=$2 AS eu,m.usuario_id=$3 AS mestre,f.nome AS personagem,CASE WHEN m.usuario_id=$2 THEN m.personagem_id::text ELSE NULL END AS personagem_id FROM public.mesa_campanha_membros m JOIN public.mesa_perfis p ON p.usuario_id=m.usuario_id LEFT JOIN public.personagens_dnd f ON f.id=m.personagem_id AND f.usuario_id=m.usuario_id WHERE m.campanha_id=$1 AND (m.estado='ativo' OR $4::boolean) ORDER BY mestre DESC,p.apelido`,[s.id,u.id,s.mestre,s.minha]);
  const eventos=await client.query(`SELECT e.id::text AS id,e.tipo,e.texto,e.efeito,e.cor,e.criado_em,CASE WHEN e.narrador_ia THEN 'Mestre IA' ELSE p.apelido END AS apelido,e.narrador_ia,e.resultados,e.personagem_nome,CASE WHEN e.pratica IS NULL THEN NULL ELSE jsonb_build_object('nome',e.pratica->>'nome','status',e.pratica->>'status') END AS pratica FROM public.mesa_campanha_eventos e JOIN public.mesa_perfis p ON p.usuario_id=e.autor WHERE e.campanha_id=$1 AND ($2::bigint IS NULL OR e.id>$2::bigint) ORDER BY e.id ${depois?'ASC':'DESC'} LIMIT 80`,[s.id,depois??null]);
  const fichas=(await client.query("SELECT f.id,f.nome,f.dados,f.xp,f.aquisicoes_rpg,m.recursos,m.compartilhar_ficha,m.usuario_id=$2 AS eu,p.apelido FROM public.mesa_campanha_membros m JOIN public.mesa_perfis p ON p.usuario_id=m.usuario_id JOIN public.personagens_dnd f ON f.id=m.personagem_id AND f.usuario_id=m.usuario_id WHERE m.campanha_id=$1 AND m.estado='ativo' AND (m.usuario_id=$2 OR m.compartilhar_ficha)",[s.id,u.id])).rows;
  const minhaFicha=fichas.find(f=>f.eu),grupo=fichas.map(f=>({apelido:f.apelido,eu:f.eu,...grupoRpg.ficha(f,f.recursos,s.modo_recursos,true)}));
  const rodada=s.modo_mestre==='ia'?await campanhaRodada(client,s):null;const pendentes=rodada?.estado.prontos||0;
- return {dados:{titulo:s.titulo,descricao:s.descricao,minha:s.minha,encerrada:s.encerrada,membros:membros.rows,eventos:depois?eventos.rows:eventos.rows.reverse(),modoMestre:s.modo_mestre,modoRecursos:s.modo_recursos,origem:s.minha&&s.modo_mestre==='humano'?s.origem_historia:{titulo:s.origem_historia?.titulo,trilha:s.origem_historia?.trilha},iaIniciada:s.ia_iniciada,iaOcupada:grupoRpg.ocupado(s),pendentes,rodada:rodada?rodadaPublica(rodada,u):null,grupo,compartilhar:!!minhaFicha?.compartilhar_ficha,opcoes:grupoRpg.opcoes(minhaFicha,minhaFicha?.recursos,s.modo_recursos),grimorio:minhaFicha?recursosRpg.estado(minhaFicha,minhaFicha.recursos,s.modo_recursos).grimorio:null}};
+ const conversaDaMesa=conversa?await campanhaConversa.listar(client,s.id,u.id,conversaDepois):null;
+ if(conversa)res.set('Cache-Control','private, no-store');
+ return {dados:{...(conversa?{conversa:conversaDaMesa}:{}),discordVoz:s.encerrada?null:(s.discord_voz??null),titulo:s.titulo,descricao:s.descricao,minha:s.minha,encerrada:s.encerrada,membros:membros.rows,eventos:depois?eventos.rows:eventos.rows.reverse(),modoMestre:s.modo_mestre,modoRecursos:s.modo_recursos,origem:s.minha&&s.modo_mestre==='humano'?s.origem_historia:{titulo:s.origem_historia?.titulo,trilha:s.origem_historia?.trilha},iaIniciada:s.ia_iniciada,iaOcupada:grupoRpg.ocupado(s),pendentes,rodada:rodada?rodadaPublica(rodada,u):null,grupo,compartilhar:!!minhaFicha?.compartilhar_ficha,opcoes:grupoRpg.opcoes(minhaFicha,minhaFicha?.recursos,s.modo_recursos),grimorio:minhaFicha?recursosRpg.estado(minhaFicha,minhaFicha.recursos,s.modo_recursos).grimorio:null}};
+ });
+}));
+app.patch('/api/comunidade/campanhas/:id/discord-voz',asyncHandler(discordVoz.rota(comCampanha)));
+app.post('/api/comunidade/campanhas/:id/conversa',asyncHandler(async(req,res)=>{
+ const d=campanhaConversa.mensagem(req.body);if(!d)return res.status(400).json({erro:'Escreva uma mensagem de até 1.200 caracteres.'});
+ await comCampanha(req,res,async(client,s,u,bloqueado)=>{
+  if(!campanhaConversa.podeAcessar(s,bloqueado))return campanhaErro('Acesso à conversa indisponível.');
+  if(s.encerrada)return campanhaErro('Esta conversa agora é somente para leitura.',409);
+  res.set('Cache-Control','private, no-store');
+  return campanhaConversa.enviar(client,s,u,d);
  });
 }));
 app.post('/api/comunidade/campanhas/:id/membros',asyncHandler(async(req,res)=>{
@@ -844,7 +860,7 @@ app.delete('/api/conta/perfil/foto',asyncHandler(async(req,res)=>{
 app.get('/api/conta/meus-dados',asyncHandler(async(req,res)=>{
  const u=await atual(req);
  if(!u)return res.status(401).json({erro:'Entre na sua conta para exportar seus dados.'});
- const [perfil,aventuras,personagens,npcs,campanhas,mensagens,suporte,sociais,online,eventosOnline,denuncias]=await Promise.all([
+ const [perfil,aventuras,personagens,npcs,campanhas,mensagens,suporte,sociais,online,eventosOnline,conversaOnline,denuncias]=await Promise.all([
   query('SELECT u.email,u.papel,u.criado_em,u.ultimo_login_em,u.termos_aceitos_em,u.termos_versao,p.nome AS nome_exibicao,p.tratamento,p.apelido,p.bio,p.encontravel FROM public.usuarios u LEFT JOIN public.mesa_perfis p ON p.usuario_id=u.id WHERE u.id=$1',[u.id]),
   query('SELECT id,genero,tom,jogadores,conteudo,criado_em FROM public.aventuras WHERE usuario_id=$1 ORDER BY id DESC LIMIT 1000',[u.id]),
   query('SELECT id,nome,dados,criado_em,atualizado_em FROM public.personagens_dnd WHERE usuario_id=$1 ORDER BY id DESC LIMIT 1000',[u.id]),
@@ -855,6 +871,7 @@ app.get('/api/conta/meus-dados',asyncHandler(async(req,res)=>{
   query('SELECT id,texto,criado_em,lida_em FROM public.mesa_mensagens_privadas WHERE remetente=$1 ORDER BY id DESC LIMIT 1000',[u.id]),
   query('SELECT c.id,c.titulo,c.descricao,c.encerrada,m.estado,c.mestre=$1 AS mestre FROM public.mesa_campanha_membros m JOIN public.mesa_campanhas_online c ON c.id=m.campanha_id WHERE m.usuario_id=$1 ORDER BY c.id DESC LIMIT 1000',[u.id]),
   query('SELECT id,campanha_id,tipo,texto,efeito,cor,criado_em FROM public.mesa_campanha_eventos WHERE autor=$1 ORDER BY id DESC LIMIT 1000',[u.id]),
+  query('SELECT id,campanha_id,texto,criado_em FROM public.mesa_campanha_conversa WHERE autor=$1 ORDER BY id DESC LIMIT 1000',[u.id]),
   query('SELECT id,motivo,detalhes,estado,criado_em,revisado_em FROM public.mesa_denuncias WHERE autor=$1 ORDER BY id DESC LIMIT 1000',[u.id])
  ]);
  res.set({'Cache-Control':'private, no-store','Content-Disposition':'attachment; filename="mesa-meus-dados.json"','X-Content-Type-Options':'nosniff'});
@@ -862,7 +879,7 @@ app.get('/api/conta/meus-dados',asyncHandler(async(req,res)=>{
   exportadoEm:new Date().toISOString(),tipo:'exportacao_autosservico_limitada',
   observacao:'Até 1000 registros por coleção. Fotos originais, sessões, logs técnicos e outros registros não integram este arquivo. Solicite acesso adicional pelo Suporte (LGPD).',
   conta:perfil.rows[0],aventuras:aventuras.rows,personagens:personagens.rows,npcs:npcs.rows,
-  campanhasSolo:campanhas.rows,mensagensSolo:mensagens.rows,chamadosSuporte:suporte.rows,mensagensPrivadasEnviadas:sociais.rows,campanhasOnline:online.rows,eventosOnlineProprios:eventosOnline.rows,denunciasEnviadas:denuncias.rows
+  campanhasSolo:campanhas.rows,mensagensSolo:mensagens.rows,chamadosSuporte:suporte.rows,mensagensPrivadasEnviadas:sociais.rows,campanhasOnline:online.rows,eventosOnlineProprios:eventosOnline.rows,conversaOnlineEnviada:conversaOnline.rows,denunciasEnviadas:denuncias.rows
  }));
 }));
 // Limpeza recuperável: somente caminhos previamente enfileirados em transação,
