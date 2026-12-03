@@ -333,3 +333,29 @@ body:not(.mesa-alto-contraste) .biblioteca-selo {color:var(--console-ice)}
 #biblioteca-solo>button {margin:12px 8px 0 0}
 #saida-hist:empty {display:none}
 #saida-hist:not(:empty) {margin-top:18px;scroll-margin-top:68px}
+
+/* Diário Solo: notas e objetivos em painéis compactos, atalhos junto das cenas. */
+.solo-compositor-atalhos,.solo-marcador-linha {display:flex;align-items:center;flex-wrap:wrap;gap:5px 8px}
+.solo-marcador-linha {margin-top:6px}
+.solo-marcador {
+  min-height:44px; padding:5px 10px; background:transparent; color:inherit;
+  border:1px solid currentColor; border-radius:8px; cursor:pointer; font-weight:700; font-size:.8rem;
+}
+body:not(.mesa-alto-contraste) .solo-marcador[aria-pressed=true] {background:#eedbb1;color:#41321f}
+body.mesa-alto-contraste .solo-marcador[aria-pressed=true] {background:#111;color:#fff}
+.solo-marcador-status {font-size:.78rem;overflow-wrap:anywhere}
+.solo-mensagem[data-diario-cena]:focus-visible {outline:3px solid #d8ae69;outline-offset:-3px}
+.solo-diario-secao {border-top:1px solid var(--borda);padding-block:12px;margin-top:12px}
+.solo-diario-secao h3 {font-family:inherit;margin-bottom:6px}
+.solo-diario-secao .principal,.solo-diario-secao .guia-abrir {min-height:44px;white-space:normal;text-align:left;max-width:100%;overflow-wrap:anywhere}
+#solo-diario-notas {min-height:125px}
+#solo-diario-salvar {margin-top:8px}
+.solo-diario-lista {display:grid;gap:6px;list-style:none;padding:0;margin:8px 0}
+.solo-diario-objetivo {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:5px 8px;padding-bottom:6px;border-bottom:1px solid var(--borda)}
+.solo-diario-objetivo label {display:flex;align-items:center;gap:8px;flex:1 1 170px;min-height:44px;margin:0;overflow-wrap:anywhere}
+.solo-diario-objetivo input {width:22px;min-height:22px;height:22px;flex:none;accent-color:#28614d}
+.solo-diario-objetivo input:checked+span {text-decoration:line-through}
+.solo-diario-novo {display:grid;gap:6px}
+.solo-diario-novo button {justify-self:start}
+.solo-diario-conflito {border:1px solid var(--borda);padding:9px;margin:8px 0;border-radius:8px}
+.solo-diario-conflito pre {overflow:auto;max-height:180px;white-space:pre-wrap;overflow-wrap:anywhere;font:inherit}

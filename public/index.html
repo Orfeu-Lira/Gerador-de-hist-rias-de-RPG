@@ -16,7 +16,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="./style.css?v=portal50">
-<link rel="stylesheet" href="./mesa-console.css?v=6">
+<link rel="stylesheet" href="./mesa-console.css?v=7">
 </head>
 <body class="mesa-sem-sessao tela-acesso">
 <div id="mesa-abertura" class="mesa-intro" aria-hidden="true" inert>
@@ -225,7 +225,7 @@
         <button id="solo-ultima-mensagem" class="solo-ultima-mensagem" type="button" hidden>↓ Mensagem mais recente</button>
       </div>
       <form id="solo-acao-form" class="folha solo-compositor">
-        <div class="solo-compositor-cabecalho"><span class="solo-compositor-titulo">Seu próximo passo</span><button id="solo-guia-direto" class="solo-atalho" type="button" aria-haspopup="dialog" aria-controls="solo-guia-dialog">? Como jogar</button></div>
+        <div class="solo-compositor-cabecalho"><span class="solo-compositor-titulo">Seu próximo passo</span><div class="solo-compositor-atalhos"><button id="solo-diario-atalho" class="solo-atalho" type="button" aria-haspopup="dialog" aria-controls="solo-diario-dialog">Diário</button><button id="solo-guia-direto" class="solo-atalho" type="button" aria-haspopup="dialog" aria-controls="solo-guia-dialog">? Como jogar</button></div></div>
         <div class="solo-passo-pendente" id="solo-passo-pendente" hidden><span role="status">Rolagem pendente</span><button id="solo-ir-rolagem" class="solo-atalho" type="button">Ver teste ↑</button></div>
         <section id="solo-primeiro-passo" class="solo-primeiro-passo" aria-labelledby="solo-primeiro-titulo" hidden>
           <div><strong id="solo-primeiro-titulo">Sua primeira ação</strong><p>Tente observar, investigar ou conversar. Diga o que você tenta; o Mestre decide o que acontece.</p></div>
@@ -259,9 +259,44 @@
         <div class="solo-dialog-topo"><h2 id="solo-menu-titulo">Opções da aventura</h2><button type="button" class="solo-fechar-dialog" data-solo-fechar="solo-menu-dialog" aria-label="Fechar opções">×</button></div>
         <div class="solo-menu-acoes">
           <button id="solo-preferencias-abrir" type="button" class="guia-abrir" aria-haspopup="dialog" aria-controls="solo-preferencias-dialog">Preferências da aventura</button>
+          <button id="solo-diario-menu" type="button" class="guia-abrir" aria-haspopup="dialog" aria-controls="solo-diario-dialog">Diário da campanha</button>
           <button id="solo-guia-abrir" type="button" class="guia-abrir" aria-haspopup="dialog" aria-controls="solo-guia-dialog">Como jogar</button>
           <button id="solo-ajustes-abrir" type="button" class="guia-abrir" aria-haspopup="dialog" aria-controls="solo-ajustes-dialog">Som e efeitos</button>
         </div>
+      </dialog>
+      <dialog id="solo-diario-dialog" class="solo-dialog" aria-labelledby="solo-diario-titulo">
+        <div class="solo-dialog-topo"><h2 id="solo-diario-titulo">Diário da campanha</h2><button type="button" class="solo-fechar-dialog" data-solo-fechar="solo-diario-dialog" aria-label="Fechar diário">×</button></div>
+        <p class="suave">Só você pode ver este diário. Ele fica salvo na sua conta e não é enviado ao Mestre IA.</p>
+        <div id="solo-diario-status" class="suave" role="status" aria-live="polite"></div>
+        <section class="solo-diario-secao" aria-labelledby="solo-diario-notas-titulo">
+          <h3 id="solo-diario-notas-titulo">Anotações</h3>
+          <form id="solo-diario-notas-form">
+            <label for="solo-diario-notas">O que vale lembrar?</label>
+            <textarea id="solo-diario-notas" rows="4" maxlength="3000" aria-describedby="solo-diario-notas-info" placeholder="Pistas, nomes, promessas ou ideias para a próxima sessão…"></textarea>
+            <p class="suave" id="solo-diario-notas-info">Salve para acessar em outro dispositivo.</p>
+            <div id="solo-diario-conflito" class="solo-diario-conflito" hidden>
+              <strong>Versão salva em outro lugar</strong><pre id="solo-diario-notas-salvas"></pre>
+              <button id="solo-diario-usar-salvas" class="guia-abrir" type="button">Carregar notas salvas</button>
+              <button id="solo-diario-manter-rascunho" class="guia-abrir" type="button">Manter meu rascunho</button>
+            </div>
+            <button id="solo-diario-salvar" class="principal" type="submit" disabled>Salvar notas</button>
+          </form>
+        </section>
+        <section class="solo-diario-secao" aria-labelledby="solo-diario-objetivos-titulo">
+          <h3 id="solo-diario-objetivos-titulo">Objetivos</h3>
+          <p id="solo-diario-progresso" class="suave"></p>
+          <ul id="solo-diario-objetivos" class="solo-diario-lista"></ul>
+          <form id="solo-diario-objetivo-form" class="solo-diario-novo">
+            <label for="solo-diario-objetivo">Novo objetivo</label>
+            <input id="solo-diario-objetivo" required maxlength="120" placeholder="Ex.: Descobrir quem enviou a carta">
+            <button id="solo-diario-adicionar" class="guia-abrir" type="submit">Adicionar objetivo</button>
+          </form>
+        </section>
+        <section class="solo-diario-secao" aria-labelledby="solo-diario-cenas-titulo">
+          <h3 id="solo-diario-cenas-titulo">Cenas favoritas</h3>
+          <p class="suave">Toque em “Marcar cena” no histórico para guardar um atalho até ela.</p>
+          <ul id="solo-diario-cenas" class="solo-diario-lista"></ul>
+        </section>
       </dialog>
       <dialog id="solo-guia-dialog" class="solo-dialog" aria-labelledby="solo-guia-titulo">
         <div class="solo-dialog-topo"><h2 id="solo-guia-titulo">Como jogar no Solo</h2><button type="button" class="solo-fechar-dialog" data-solo-fechar="solo-guia-dialog" aria-label="Fechar tutorial">×</button></div>
@@ -777,7 +812,7 @@
 <dialog id="mesa-denuncia-dialog" aria-labelledby="mesa-denuncia-titulo"><form id="mesa-denuncia-form" class="formulario"><h2 id="mesa-denuncia-titulo">Enviar denúncia</h2><p id="mesa-denuncia-alvo"></p><label for="mesa-denuncia-motivo">Motivo</label><select id="mesa-denuncia-motivo" required><option value="assedio">Assédio</option><option value="ameaca">Ameaça</option><option value="spam">Spam</option><option value="discriminacao">Discriminação</option><option value="outro">Outro</option></select><label for="mesa-denuncia-detalhes">Detalhes (opcional)</label><textarea id="mesa-denuncia-detalhes" maxlength="1000" rows="4"></textarea><p class="suave">A denúncia e, se selecionada, a mensagem denunciada serão encaminhadas à moderação. Nenhuma punição é automática.</p><p id="mesa-denuncia-status" role="status" aria-live="polite"></p><button type="submit" class="principal">Enviar denúncia</button><button id="mesa-denuncia-cancelar" type="button">Cancelar</button></form></dialog>
   <div id="campanha-cinema" class="mesa-cinema" hidden role="region" aria-label="Evento cinematográfico"><h2 id="campanha-cinema-titulo"></h2><div id="campanha-cinema-arte" aria-hidden="true"></div><p id="campanha-cinema-texto"></p><div class="cinema-tempo" aria-hidden="true"><span></span></div><div class="cinema-botoes"><button id="campanha-cinema-fechar" type="button">Pular efeito</button><button id="campanha-cinema-pular-todos" type="button" hidden>Pular todos</button></div></div>
 <dialog id="p-avatar-dialog" class="mesa-avatar-dialog" aria-labelledby="p-avatar-dialog-titulo"><div class="solo-dialog-topo"><h2 id="p-avatar-dialog-titulo">Retrato do personagem</h2><button type="button" id="p-avatar-fechar" aria-label="Fechar foto">×</button></div><img id="p-avatar-grande" alt="Retrato ampliado do personagem"></dialog>
-<dialog id="campanha-ficha-dialog" class="solo-dialog"><div class="solo-dialog-topo"><h2>Criar ficha para a mesa</h2><button id="campanha-ficha-fechar" type="button" aria-label="Fechar">×</button></div><form id="campanha-ficha-nova" class="formulario"><label for="campanha-ficha-nome">Nome</label><input id="campanha-ficha-nome" required maxlength="100"><label for="campanha-ficha-classe">Classe D&D</label><select id="campanha-ficha-classe"></select><label for="campanha-ficha-especie">Espécie</label><input id="campanha-ficha-especie" maxlength="70"><label for="campanha-ficha-antecedente">Antecedente</label><input id="campanha-ficha-antecedente" maxlength="70"><label for="campanha-ficha-cenario">Cenário</label><select id="campanha-ficha-cenario"><option>Fantasia épica</option><option>Fantasia sombria</option></select><div id="campanha-ficha-previa"></div><p class="suave">A ficha inicial usa as sugestões de atributos e equipamentos do Mesa para a classe escolhida. Revise os itens com o mestre; personalize depois em Personagens. Outros sistemas podem usar o editor completo.</p><label><input id="campanha-ficha-publica" type="checkbox"> Compartilhar ficha nesta mesa</label><button class="principal" type="submit">Criar e vincular</button><button id="campanha-ficha-editor" type="button">Abrir editor completo de fichas</button></form></dialog><script src="./solo-recomendacoes.js?v=1"></script><script src="./app.js?v=portal56"></script>
+<dialog id="campanha-ficha-dialog" class="solo-dialog"><div class="solo-dialog-topo"><h2>Criar ficha para a mesa</h2><button id="campanha-ficha-fechar" type="button" aria-label="Fechar">×</button></div><form id="campanha-ficha-nova" class="formulario"><label for="campanha-ficha-nome">Nome</label><input id="campanha-ficha-nome" required maxlength="100"><label for="campanha-ficha-classe">Classe D&D</label><select id="campanha-ficha-classe"></select><label for="campanha-ficha-especie">Espécie</label><input id="campanha-ficha-especie" maxlength="70"><label for="campanha-ficha-antecedente">Antecedente</label><input id="campanha-ficha-antecedente" maxlength="70"><label for="campanha-ficha-cenario">Cenário</label><select id="campanha-ficha-cenario"><option>Fantasia épica</option><option>Fantasia sombria</option></select><div id="campanha-ficha-previa"></div><p class="suave">A ficha inicial usa as sugestões de atributos e equipamentos do Mesa para a classe escolhida. Revise os itens com o mestre; personalize depois em Personagens. Outros sistemas podem usar o editor completo.</p><label><input id="campanha-ficha-publica" type="checkbox"> Compartilhar ficha nesta mesa</label><button class="principal" type="submit">Criar e vincular</button><button id="campanha-ficha-editor" type="button">Abrir editor completo de fichas</button></form></dialog><script src="./solo-recomendacoes.js?v=1"></script><script src="./app.js?v=portal57"></script>
 
 </body>
 </html>

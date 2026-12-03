@@ -32,6 +32,8 @@ def open_page(browser, width, logged_in, height=844, large_text=False):
     persisted = {}
     roll_count = 0
     saved_rolls = []
+    diario = {"notas": "", "revisaoNotas": 0, "objetivos": [], "cenas": []}
+    houve_conflito = False
     test = {"nome": "Examinar fechadura", "dado": 20, "quantidade": 1, "modificador": 3,
             "dificuldade": 12, "explicacao": "A fechadura está escondida.", "tipo": "teste"}
     page.add_init_script("""window.mesaMotionEvents = [];
@@ -43,7 +45,7 @@ def open_page(browser, width, logged_in, height=844, large_text=False):
     page.on("pageerror", lambda error: errors.append(str(error)))
 
     def route_request(route):
-        nonlocal roll_count
+        nonlocal roll_count, houve_conflito
         url = urlsplit(route.request.url)
         if url.netloc != "mesa-ui.test":
             return route.abort()
@@ -55,7 +57,7 @@ def open_page(browser, width, logged_in, height=844, large_text=False):
             payload = {
                 "/api/eu": {"logado": logged_in, "nome": "Orfeu", "papel": "usuario", "perfilSessao": "fake"},
                 "/api/solo/campanhas": [ARCHIVED] if "encerradas" in url.query else [CAMPAIGN],
-                "/api/solo/campanhas/1": {"campanha": CAMPAIGN,
+                "/api/solo/campanhas/1": {"campanha": CAMPAIGN, "diario": diario,
                     "xp": {"personagem": "Guardião das Bibliotecas", "nivel": 1, "total": 30,
                            "proximo": 300, "base": 0},
                     "recursos": RECURSOS, "fichaSolo": FICHA,
@@ -74,6 +76,30 @@ def open_page(browser, width, logged_in, height=844, large_text=False):
                                              "texto": "[Rolagem validada pelo servidor: anotação antiga.]"})
                 payload["mensagens"].append({"papel": "mestre", "tipo": "acao", "numero": 9,
                                              "texto": "Continuação da cena."})
+            if location == "/api/solo/campanhas/1/diario":
+                assert route.request.method == "PATCH"
+                op = json.loads(route.request.post_data)
+                if op["tipo"] == "notas":
+                    if op["texto"] == "Rascunho concorrente" and not houve_conflito:
+                        houve_conflito = True
+                        diario["notas"] = "Alteração em outro dispositivo"
+                        diario["revisaoNotas"] += 1
+                    if diario["revisaoNotas"] != op["revisao"]:
+                        return route.fulfill(status=409, json={"codigo": "notas_conflito", "erro": "As notas mudaram.", "diario": diario})
+                    diario["notas"] = op["texto"]
+                    diario["revisaoNotas"] += 1
+                elif op["tipo"] == "objetivo-novo":
+                    diario["objetivos"].append({"id": "objetivo-1", "texto": op["texto"], "feito": False})
+                elif op["tipo"] == "objetivo-marcar":
+                    diario["objetivos"][0]["feito"] = op["feito"]
+                elif op["tipo"] == "objetivo-remover":
+                    diario["objetivos"].clear()
+                elif op["tipo"] == "cena":
+                    if op["salvar"]:
+                        diario["cenas"].append(op["numero"])
+                    else:
+                        diario["cenas"].remove(op["numero"])
+                payload = {"diario": diario}
             if location == "/api/solo/campanhas/1/preferencias":
                 persisted.update(json.loads(route.request.post_data)["preferencias"])
                 payload = {"preferencias": persisted}
@@ -244,6 +270,44 @@ with sync_playwright() as playwright:
         expect(tip).to_contain_text("Dica: escreva o que você tenta")
         expect(page.locator("#solo-primeiro-passo")).to_be_visible()
         if width == 390:
+            page.locator("#solo-diario-atalho").click()
+            dialogo = page.get_by_role("dialog", name="Diário da campanha")
+            expect(dialogo).to_be_visible()
+            notas = dialogo.get_by_label("O que vale lembrar?")
+            notas.fill("A coroa abre o portão.")
+            dialogo.get_by_role("button", name="Salvar notas").click()
+            expect(dialogo.get_by_role("status")).to_have_text("Diário salvo.")
+            notas.fill("Rascunho concorrente")
+            dialogo.get_by_role("button", name="Salvar notas").click()
+            expect(dialogo.locator("#solo-diario-notas-salvas")).to_have_text("Alteração em outro dispositivo")
+            expect(notas).to_have_value("Rascunho concorrente")
+            expect(dialogo.get_by_role("button", name="Salvar notas")).to_be_disabled()
+            dialogo.get_by_role("button", name="Manter meu rascunho").click()
+            dialogo.get_by_role("button", name="Salvar notas").click()
+            expect(dialogo.get_by_role("status")).to_have_text("Diário salvo.")
+            dialogo.get_by_label("Novo objetivo").fill("Encontrar a coroa")
+            dialogo.get_by_role("button", name="Adicionar objetivo").click()
+            check = dialogo.get_by_role("checkbox", name="Encontrar a coroa")
+            expect(check).to_be_visible()
+            check.check()
+            expect(dialogo.locator("#solo-diario-progresso")).to_have_text("1 de 1 concluídos.")
+            page.keyboard.press("Escape")
+            marcador = page.locator("[data-diario-marca='1']")
+            marcador.click()
+            expect(marcador).to_have_attribute("aria-pressed", "true")
+            page.locator("#solo-diario-atalho").click()
+            cena = dialogo.get_by_role("button", name=re.compile("^Cena 1"))
+            expect(cena).to_be_visible()
+            cena.click()
+            expect(dialogo).to_be_hidden()
+            expect(page.locator("[data-diario-cena='1']")).to_be_focused()
+            page.locator("#solo-voltar").click()
+            saved.click()
+            page.locator("#solo-diario-atalho").click()
+            expect(notas).to_have_value("Rascunho concorrente")
+            expect(check).to_be_checked()
+            expect(cena).to_be_visible()
+            page.keyboard.press("Escape")
             campo = page.locator("#solo-acao")
             page.locator("#solo-exemplo-acao").click()
             expect(campo).to_have_value("Observo o ambiente ao meu redor, procurando algo fora do comum.")

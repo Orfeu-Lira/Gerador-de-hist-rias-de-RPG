@@ -11,6 +11,7 @@ const { query } = require('./postgres');
 const xpMesa=require('./xp');
 const recursosRpg=require('./recursos-rpg');
 const soloHistorico=require('./solo-historico');
+const soloDiario=require('./solo-diario');
 const { gerarAventura, gerarNpc, narrarSolo, revisarXpSolo, revisarConquistasSolo } = require('./ia');
 const retroXp=require('./xp-retroativo');
 const resgateRpg=require('./resgate-rpg');
@@ -1163,8 +1164,33 @@ app.get('/api/solo/campanhas/:id',asyncHandler(async(req,res)=>{
  const ganhos=p?(await query("SELECT chave,quantidade,categoria FROM public.mesa_xp_historico WHERE origem='solo' AND campanha_id=$1 AND personagem_id=$2 ORDER BY id",[id,p.id])).rows:[];
  const recursos=encerradaEm?(arquivo?.recursos??null):recursosRpg.estado(p,c.recursos,c.modo_recursos);
  const trilha=c.aventura_id?(await query("SELECT conteudo->>'trilha' AS trilha FROM public.aventuras WHERE id=$1 AND usuario_id=$2",[c.aventura_id,u.id])).rows[0]?.trilha||'':'';
- const {travaTurno,arquivoFinal,...recursosPublicos}=c.recursos;
- res.set('Cache-Control','private, no-store').json({campanha:{...c,encerrada:Boolean(encerradaEm),encerradaEm,recursos:recursosPublicos,trilha},mensagens:m.rows,recursos,companheiros:companheirosSolo.estado(c.recursos),fichaSolo:encerradaEm?(arquivo?.fichaSolo??null):recursosRpg.fichaSolo(p,recursos),fichaFinal:arquivo?.ficha??null,xp:encerradaEm?(arquivo?.xp??null):xpMesa.estado(p),retroXP:retroXp.progresso(c.recursos,c.turno_atual),resgateRpg:resgateRpg.publico(resgateRpg.progresso(c.recursos,c.turno_atual)),ganhos:(encerradaEm?(arquivo?.ganhos??[]):ganhos).map(g=>({...g,categoria:xpMesa.nomes[g.categoria]}))});
+ const {travaTurno,arquivoFinal,diario,...recursosPublicos}=c.recursos;
+ res.set('Cache-Control','private, no-store').json({campanha:{...c,encerrada:Boolean(encerradaEm),encerradaEm,recursos:recursosPublicos,trilha},mensagens:m.rows,diario:soloDiario.estado(diario),recursos,companheiros:companheirosSolo.estado(c.recursos),fichaSolo:encerradaEm?(arquivo?.fichaSolo??null):recursosRpg.fichaSolo(p,recursos),fichaFinal:arquivo?.ficha??null,xp:encerradaEm?(arquivo?.xp??null):xpMesa.estado(p),retroXP:retroXp.progresso(c.recursos,c.turno_atual),resgateRpg:resgateRpg.publico(resgateRpg.progresso(c.recursos,c.turno_atual)),ganhos:(encerradaEm?(arquivo?.ganhos??[]):ganhos).map(g=>({...g,categoria:xpMesa.nomes[g.categoria]}))});
+}));
+app.patch('/api/solo/campanhas/:id/diario',asyncHandler(async(req,res)=>{
+ const u=await soloRequerConta(req,res);if(!u)return;
+ const id=soloId(req.params.id);if(!id)return res.status(400).json({erro:'Campanha inválida.'});
+ let op;
+ try{op=soloDiario.validar(req.body);}
+ catch(e){return res.status(400).json({erro:e.message});}
+ const {pool}=require('./postgres'),client=await pool.connect();
+ try{
+  await client.query('BEGIN');
+  const r=await client.query("SELECT recursos->'diario' AS diario FROM public.mesa_solo_campanhas WHERE id=$1 AND usuario_id=$2 FOR UPDATE",[id,u.id]);
+  if(!r.rowCount){await client.query('ROLLBACK');return res.status(404).json({erro:'Campanha não encontrada.'});}
+  if(op.tipo==='cena'&&op.salvar){
+   const cena=await client.query("SELECT 1 FROM public.mesa_solo_mensagens WHERE campanha_id=$1 AND numero=$2 AND papel='mestre'",[id,op.numero]);
+   if(!cena.rowCount){await client.query('ROLLBACK');return res.status(404).json({erro:'Não encontrei essa cena no histórico da campanha.'});}
+  }
+  const diario=soloDiario.aplicar(r.rows[0].diario,op);
+  await client.query(soloDiario.gravarSql,[id,u.id,JSON.stringify(diario)]);
+  await client.query('COMMIT');
+  res.set('Cache-Control','private, no-store').json({diario});
+ }catch(e){
+  await client.query('ROLLBACK');
+  if(e.status===409)return res.status(409).json({erro:e.message,codigo:e.codigo,diario:e.diario});
+  throw e;
+ }finally{client.release();}
 }));
 app.post('/api/solo/campanhas/:id/encerrar',asyncHandler(async(req,res)=>{
  const u=await soloRequerConta(req,res);if(!u)return;
@@ -1375,7 +1401,7 @@ app.post('/api/solo/campanhas/:id/turnos',asyncHandler(async(req,res)=>{
    const eventosRecursos=[...(resultado?.eventos||[]),...aliados.eventos];
    const recursosGravar={...c.recursos,...(resultado?recursosRpg.persistir(resultado.estado):{}),companheiros:aliados.lista};
    delete recursosGravar.travaTurno;
-   await client.query('UPDATE public.mesa_solo_campanhas SET recursos=$2::jsonb WHERE id=$1',[id,JSON.stringify(recursosGravar)]);
+   await client.query(soloDiario.gravarTurnoSql,[id,JSON.stringify(recursosGravar)]);
    await client.query("UPDATE public.mesa_solo_mensagens SET recursos_evento=$3::jsonb WHERE campanha_id=$1 AND numero=$2 AND papel='mestre'",[id,n,JSON.stringify(eventosRecursos)]);
    await client.query('COMMIT');
    res.json({numero:n,narracao:resposta.narracao,teste:resposta.teste,rolagem,xp,xpAtual,fichaSolo,recursos:resultado?.estado??null,companheiros:aliados.lista,eventosRecursos,campanha:{personagem_id:c.personagem_id,progressao:c.progressao},retroXP:retroXp.progresso(c.recursos,n),resgateRpg:resgateRpg.publico(resgateRpg.progresso(c.recursos,n))});
