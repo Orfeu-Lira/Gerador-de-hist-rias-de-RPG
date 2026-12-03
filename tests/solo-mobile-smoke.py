@@ -14,6 +14,8 @@ NOW = "2026-12-02T15:00:00Z"
 GENERATED = dict(id=12, criado_em=NOW, genero="Fantasia épica", tom="Épico", conteudo={"titulo":"O farol de bruma","gancho":"A névoa esconde o último navio."})
 CAMPAIGN = dict(id=1, titulo=TITLE, turno_atual=1, atualizado_em=NOW, progressao="xp", personagem_id=5)
 ARCHIVED = dict(id=2, titulo="A ponte esquecida", encerrada=True, encerradaEm=NOW)
+ALLY = dict(nome="Coruja das Cinzas", tipo="familiar", descricao="Vigia da biblioteca.", ativo=True,
+            pv=10, pvMax=10, visual={"forma": "ave"})
 TORCH = dict(id="tocha", nome="Tocha", quantidade=1, nivelMin=1, origem="aventura")
 ROPE = dict(nome="Corda", quantidade=1, origem="ficha")
 BOOK_SPELL = dict(id="escudo", nome="Escudo", circulo=1, grimorio=True, preparada=True)
@@ -62,7 +64,7 @@ def open_page(browser, width, logged_in, height=844, large_text=False, motion=No
             payload = {
                 "/api/eu": {"logado": logged_in, "nome": "Orfeu", "papel": "usuario", "perfilSessao": "fake"},
                 "/api/solo/campanhas": [ARCHIVED] if "encerradas" in url.query else [CAMPAIGN],
-                "/api/solo/campanhas/1": {"campanha": CAMPAIGN, "diario": diario,
+                "/api/solo/campanhas/1": {"campanha": CAMPAIGN, "diario": diario, "companheiros": [ALLY],
                     "xp": {"personagem": "Guardião das Bibliotecas", "nivel": 1, "total": 30,
                            "proximo": 300, "base": 0},
                     "recursos": RECURSOS, "fichaSolo": FICHA,
@@ -177,7 +179,7 @@ with sync_playwright() as playwright:
         assert not errors, errors
         page.close()
     for width, mobile in ((390, True), (1280, False)):
-        page, errors, _ = open_page(browser, width, True, motion="reduce", mobile_emulation=mobile)
+        page, errors, _ = open_page(browser, width, True, height=590, motion="reduce", mobile_emulation=mobile)
         other = dict(CAMPAIGN, id=22, titulo="A masmorra dos ecos")
         drafts_path = HOST + "/api/solo/campanhas"
         def lista_dupla(route):
@@ -192,6 +194,27 @@ with sync_playwright() as playwright:
         saved = page.get_by_role("button", name=TITLE)
         campo, tipo, aviso = (page.locator("#solo-" + k) for k in ("acao", "tipo", "rascunho-aviso"))
         saved.click()
+        grupo = page.locator("#solo-aliados")
+        resumo = grupo.locator("summary")
+        expect(resumo).to_contain_text("Companheiros · 1")
+        expect(grupo.locator(".solo-aliado-card")).to_be_hidden()
+        conversa = page.locator("#solo-mensagens")
+        expect(conversa).to_be_visible()
+        fechado = grupo.bounding_box()["height"]
+        assert conversa.bounding_box()["height"] >= 192
+        resumo.click()
+        expect(grupo.get_by_text(ALLY["nome"])).to_be_visible()
+        assert grupo.bounding_box()["height"] > fechado + 35
+        assert conversa.bounding_box()["height"] >= 192
+        grupo.get_by_role("button", name="Detalhes do grupo").click()
+        expect(page.locator("#solo-aliados-dialog")).to_contain_text(ALLY["descricao"])
+        expect(page.locator("#solo-aliados-dialog")).to_be_visible()
+        page.keyboard.press("Escape")
+        expect(page.locator("#solo-aliados-dialog")).to_be_hidden()
+        resumo.focus()
+        resumo.press("Enter")
+        expect(grupo.locator(".solo-aliado-card")).to_be_hidden()
+        assert conversa.bounding_box()["height"] >= 192
         tipo.select_option("ajuste")
         texto = "Pode repetir o nome da guardiã?"
         campo.fill(texto)

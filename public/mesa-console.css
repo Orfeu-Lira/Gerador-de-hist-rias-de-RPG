@@ -111,7 +111,6 @@ body.mesa-alto-contraste .solo-atalho:focus-visible {outline-color:#111}
 @media (max-width:850px) {
   .mesa-portal-arte {display:none}
   body:not(.mesa-alto-contraste) .mesa-home-hero {grid-template-columns:1fr; min-height:0; margin-bottom:21px}
-  #solo-jogo .solo-conversa {min-height:235px; flex-basis:235px}
   #solo-jogo .solo-compositor select {min-height:44px}
 }
 @media (prefers-reduced-motion:reduce) {
@@ -371,3 +370,29 @@ body.mesa-alto-contraste .solo-marcador[aria-pressed=true] {background:#111;colo
 
 #solo-jogo .solo-rascunho-aviso { margin:0; font-size:.8rem; line-height:1.25; }
 body:not(.mesa-alto-contraste) #solo-jogo .solo-rascunho-aviso { color:var(--console-muted); }
+
+
+/* A narração tem altura reservada mesmo quando painel, zoom ou teclado consomem espaço. */
+#solo-jogo { height:auto; min-height:max(0px,calc(100dvh - 72px)); }
+#solo-jogo .solo-conversa {
+  --solo-historico-altura:clamp(17rem, 46dvh, 36rem);
+  flex:1 0 var(--solo-historico-altura);
+  min-height:var(--solo-historico-altura);
+  height:auto;
+}
+#solo-jogo .solo-mensagens { flex:1 1 0; min-height:12rem; }
+#solo-jogo .solo-grupo-controle {
+  display:flex; align-items:center; justify-content:space-between; gap:10px;
+  cursor:pointer; list-style:none; min-height:34px; padding:4px 5px;
+  font-size:.84rem; line-height:1.25; margin:0;
+}
+#solo-jogo .solo-grupo-controle::-webkit-details-marker { display:none; }
+.solo-grupo-seta { font-size:1rem; }
+#solo-aliados[open] .solo-grupo-seta { transform:rotate(180deg); }
+#solo-jogo .solo-grupo-conteudo { display:grid; gap:6px; padding:6px 4px 2px; min-width:0; }
+#solo-jogo .solo-grupo-conteudo button { justify-self:start; }
+@media (max-width:850px) {
+  #solo-jogo { min-height:max(0px,calc(100dvh - 155px - env(safe-area-inset-bottom,0px))); }
+  #solo-jogo .solo-conversa { --solo-historico-altura:clamp(16rem, 46dvh, 30rem); }
+  #solo-jogo .solo-grupo-controle { min-height:44px; }
+}
