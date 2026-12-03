@@ -24,7 +24,13 @@ def testar(browser, width, mobile):
                             reduced_motion="reduce", service_workers="block")
     embeds, erros = [], []
     page.on("pageerror", lambda e: erros.append(str(e)))
-    page.add_init_script("window.ytVolume=[]; window.ytMuted=false; window.ytPausas=0;")
+    page.add_init_script("""
+      window.ytVolume=[]; window.ytMuted=false; window.ytPausas=0;
+      const emPlay=new WeakSet();
+      Object.defineProperty(HTMLMediaElement.prototype,'paused',{get(){return !emPlay.has(this);}});
+      HTMLMediaElement.prototype.play=function(){emPlay.add(this);return Promise.resolve();};
+      HTMLMediaElement.prototype.pause=function(){emPlay.delete(this);};
+    """)
 
     def route(r):
         u = urlsplit(r.request.url)
@@ -102,6 +108,14 @@ def testar(browser, width, mobile):
     expect(player.locator("iframe")).to_be_visible()
     assert page.evaluate("window.iframeAntes===document.querySelector('#musica-video iframe')")
     assert len(embeds)==len(VIDEOS), embeds
+    # A área de leitura nunca fica por baixo do player recolhido.
+    assert page.evaluate("""() => {
+      const dock=document.querySelector('#musica-mini').getBoundingClientRect();
+      const main=document.querySelector('body>main').getBoundingClientRect();
+      return dock.left>=main.right || dock.top>=main.bottom;
+    }""")
+    assert player.locator("iframe").bounding_box()["width"]>=200
+
     page.locator("#musica-mini-volume").evaluate("(e)=>{e.value='0';e.dispatchEvent(new Event('input',{bubbles:true}));}")
     assert page.evaluate("window.ytVolume.at(-1)===0 && window.ytMuted")
     page.locator("#musica-mini-volume").evaluate("(e)=>{e.value='67';e.dispatchEvent(new Event('input',{bubbles:true}));}")
@@ -122,6 +136,19 @@ def testar(browser, width, mobile):
     expect(player.locator("iframe")).to_have_count(0)
     seletor.select_option("jornada")
     expect(volume).to_be_enabled()
+    botao.click()
+    expect(botao).to_have_text("❚❚ Pausar música")
+    page.locator("#musica-mini-tamanho").click()
+    expect(mini).to_have_attribute("data-compacto","true")
+    expect(page.locator("#musica-mini-volume")).to_be_hidden()
+    expect(page.locator("body")).to_have_attribute("data-mesa-dock-musica","inferior")
+    page.locator("#musica-fechar").click()
+    expect(page.locator("#v-inicio")).to_be_visible()
+    expect(mini).to_be_visible()
+    assert page.evaluate("!musicaGlobal.paused")
+    page.locator("#musica-mini-fechar").click()
+    expect(mini).to_be_hidden()
+    assert page.evaluate("musicaGlobal.paused")
     assert not erros, erros
     page.close()
 
@@ -129,7 +156,7 @@ def testar(browser, width, mobile):
 if __name__=="__main__":
     with sync_playwright() as p:
         browser=p.chromium.launch(executable_path=os.environ.get("CHROMIUM","/usr/bin/chromium"),args=["--no-sandbox"])
-        for width, mobile in [(320,True),(390,True),(1280,False)]:
+        for width, mobile in [(320,True),(390,True),(960,False),(1280,False)]:
             testar(browser,width,mobile)
             print(f"Música ambiente: {width}px OK")
         browser.close()

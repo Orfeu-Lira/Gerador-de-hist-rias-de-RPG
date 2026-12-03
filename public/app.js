@@ -252,7 +252,7 @@ function mesaTransicaoTela(tela, primeira){
   mesaAnimacaoTela?.cancel();
   mesaAnimacaoTela=null;
   const painel=$('v-'+tela);
-  window.scrollTo({top:0,left:0,behavior:'instant'});
+  mesaSubirConteudo();
   if(!primeira && document.activeElement?.closest('section[hidden]'))
     $('mesa-conteudo')?.focus({preventScroll:true});
   if(mesaMovimentoReduzido() || mesaTransicaoAtiva || typeof painel.animate!=='function')return;
@@ -316,7 +316,7 @@ function mostrar(tela, restaurando=false) {
   pararJornada();
   if(mesaTelaVisivel==='solo'&&tela!=='solo'){if(tela!=='musica')soloLimparAvatar();soloFecharPaineis();soloAcessibilidadePosicao(false);fecharCinema();}
   if(tela!=='amigos'&&mesaTelaVisivel==='amigos')amigosLimpar();
-  if(tela!=='personagens'&&mesaTelaVisivel==='personagens')fecharAvatarAmpliado();
+  if(tela!=='personagens'&&mesaTelaVisivel==='personagens'){fecharAvatarAmpliado();retratoIALimpar();}
   if(tela!=='compartilhadas'&&mesaTelaVisivel==='compartilhadas')limparCompartilhadas();
   if(tela!=='mensagens'&&mesaTelaVisivel==='mensagens')limparMensagens();
   if(tela!=='campanhas'&&mesaTelaVisivel==='campanhas')limparCampanha();
@@ -1466,7 +1466,7 @@ async function soloAbrir(id,daBiblioteca=soloVeioDaBiblioteca){
   }
   soloMostrarTrilha(r.campanha.genero,r.campanha.tom,r.campanha.trilha||'',r.campanha.titulo);
   soloFecharPaineis();$('solo-entrada').hidden=true;$('solo-jogo').hidden=false;soloAcessibilidadePosicao(true);soloEstado('');
-  soloRascunhoRestaurar();soloFimLista($('solo-mensagens').lastElementChild);window.scrollTo(0,0);
+  soloRascunhoRestaurar();soloFimLista($('solo-mensagens').lastElementChild);mesaSubirConteudo();
   if(entradaVisivel)$('solo-jogo-titulo').focus({preventScroll:true});
  }catch(e){if(atual())soloEstado(e.message,true);}
 }
@@ -1549,7 +1549,7 @@ async function soloAbrirDepoisCriar(r,preferencias){
  soloXPInicio(r);const art=soloMensagem('mestre',r.mestre,'inicio',r.teste,0);
   soloMostrarTrilha($('solo-genero').value,$('solo-tom').value,soloOrigens.find(a=>String(a.id)===$('solo-aventura').value)?.conteudo?.trilha||'',r.campanha.titulo);
  soloFecharPaineis();$('solo-entrada').hidden=true;$('solo-jogo').hidden=false;soloAcessibilidadePosicao(true);soloEstado('');
- soloRascunhoRestaurar();soloFimLista($('solo-mensagens').lastElementChild);window.scrollTo(0,0);if(mesaTelaVisivel==='solo'){$('solo-jogo-titulo').focus({preventScroll:true});cinemaSolo(r.mestre,art);}
+ soloRascunhoRestaurar();soloFimLista($('solo-mensagens').lastElementChild);mesaSubirConteudo();if(mesaTelaVisivel==='solo'){$('solo-jogo-titulo').focus({preventScroll:true});cinemaSolo(r.mestre,art);}
 }
 $('solo-acao-form').onsubmit=async ev=>{
  ev.preventDefault();if(soloOcupado||!soloCampanhaId||soloCampanhaEncerrada)return;
@@ -2114,19 +2114,40 @@ try{const escolhida=localStorage.getItem('mesa-faixa-preferida');if(escolhida&&O
 const musicaStatus=$('musica-estado'),musicaBotao=$('musica-tocar'),musicaVideo=$('musica-video'),musicaMini=$('musica-mini');
 const musicaControleVolume=$('musica-volume'),musicaMiniVolume=$('musica-mini-volume'),musicaMiniStatus=$('musica-mini-status');
 let musicaCompacto=false;
+const musicaTelaLarga=matchMedia('(min-width:1100px)'),musicaMain=musicaMini.closest('main');
 try{const v=localStorage.getItem('mesa-volume-musica');if(v!==null&&/^\d{1,3}$/.test(v)&&Number(v)<=100)musicaControleVolume.value=v;}catch{}
 musicaMiniVolume.value=musicaControleVolume.value;
+function mesaSubirConteudo(){
+ window.scrollTo({top:0,left:0,behavior:'instant'});
+ if(musicaMain.scrollTop)musicaMain.scrollTop=0;
+}
+function musicaReservarArea(){
+ if(musicaMini.hidden)return;
+ document.body.style.setProperty('--mesa-dock-altura',Math.ceil(musicaMini.getBoundingClientRect().height)+'px');
+}
 function musicaAtualizarMini(){
  const youtube=!musicaVideo.hidden,ativo=youtube||!musicaGlobal.paused;
  const fora=mesaTelaVisivel!=='musica',mini=fora||musicaCompacto;
- musicaMini.hidden=!ativo||(!youtube&&!mini);
+ const anterior=document.body.dataset.mesaDockMusica;
+ const dock=!ativo||!mini?'':youtube&&musicaTelaLarga.matches?'lateral':'inferior';
+ const posicao=anterior==='inferior'?musicaMain.scrollTop:window.scrollY;
+ musicaMini.hidden=!ativo;
  musicaMini.dataset.compacto=String(mini);
  musicaMini.classList.toggle('mesa-player-youtube',youtube);
+ if(dock)document.body.dataset.mesaDockMusica=dock;else delete document.body.dataset.mesaDockMusica;
  $('musica-mini-tamanho').textContent=fora?'Abrir Música':musicaCompacto?'Ampliar':'Minimizar';
  const faixa=sons[musicaSelecionada.value];
  $('musica-mini-nome').textContent=musicaNome(faixa);
  const fonte=$('musica-mini-fonte');fonte.hidden=!youtube;if(youtube)fonte.href='https://www.youtube.com/watch?v='+faixa[3];
+ musicaReservarArea();
+ if(anterior!==dock){
+  if(dock==='inferior'){window.scrollTo(0,0);musicaMain.scrollTop=posicao;}
+  else if(anterior==='inferior'){musicaMain.scrollTop=0;window.scrollTo(0,posicao);}
+ }
 }
+if(typeof ResizeObserver==='function')new ResizeObserver(musicaReservarArea).observe(musicaMini);
+musicaTelaLarga.addEventListener('change',musicaAtualizarMini);
+$('musica-mini-fonte').onclick=()=>{musicaParar();musicaStatus.textContent='Player do Mesa fechado. Continue no YouTube.';};
 $('musica-mini-tamanho').onclick=()=>{
  if(mesaTelaVisivel!=='musica'){musicaCompacto=false;navegarMesa('musica');}
  else{musicaCompacto=!musicaCompacto;musicaAtualizarMini();}
@@ -2164,7 +2185,7 @@ function musicaMostrarYouTube(){
   tocando:ativo=>$('musica-indicador').classList.toggle('tocando',ativo)
  });
  musicaBotao.textContent='■ Fechar player do YouTube';
- musicaStatus.textContent='Toque em reproduzir no vídeo. Ao sair da aba, o player fica compacto. Se não tocar aqui, abra no YouTube.';
+ musicaStatus.textContent='Toque em reproduzir no vídeo. Minimizar separa o vídeo da leitura. Para fechar o vídeo no Mesa e continuar fora dele, use Abrir no YouTube.';
 }
 function musicaAtualizarFonte(){
  const v=sons[musicaSelecionada.value];
@@ -2364,7 +2385,73 @@ let avatarObjectUrl=null,avatarEnviando=false,avatarVersao=0;
 function fecharAvatarAmpliado(){const d=$('p-avatar-dialog');if(d?.open)d.close();$('p-avatar-grande')?.removeAttribute('src');}
 $('p-avatar-ampliar').onclick=()=>{const img=$('p-avatar-img');if(img.hidden||!avatarObjectUrl||!eu.logado||mesaTelaVisivel!=='personagens')return;$('p-avatar-grande').src=avatarObjectUrl;$('p-avatar-dialog').showModal();};
 $('p-avatar-fechar').onclick=fecharAvatarAmpliado;$('p-avatar-dialog').addEventListener('close',()=>$('p-avatar-grande').removeAttribute('src'));$('p-avatar-dialog').addEventListener('click',e=>{if(e.target===$('p-avatar-dialog'))fecharAvatarAmpliado();});
+let retratoIAArquivo=null,retratoIAUrl=null,retratoIAOcupado=false,retratoIAToken=0,retratoIASessao=null,retratoIAAtivo=false;
+function retratoIALimpar(){
+ retratoIAToken++;retratoIAOcupado=false;retratoIAArquivo=null;
+ if(retratoIAUrl)URL.revokeObjectURL(retratoIAUrl);
+ retratoIAUrl=null;
+ $('p-avatar-ia').open=false;
+ $('p-avatar-ia-img').removeAttribute('src');
+ $('p-avatar-ia-preview').hidden=true;
+ $('p-avatar-ia-descricao').value='';
+ $('p-avatar-ia-estilo').value='ilustrado';
+ $('p-avatar-ia-estado').textContent='';
+}
+async function retratoIAAtualizar(){
+ const c=$('p-avatar-ia'),campos=$('p-avatar-ia-campos'),s=eu.perfilSessao;
+ c.hidden=eu.papel!=='admin';
+ if(c.hidden){campos.hidden=true;return;}
+ if(retratoIASessao!==s){
+  retratoIASessao=s;retratoIAAtivo=false;
+  campos.hidden=true;$('p-avatar-ia-estado').textContent='Verificando disponibilidade…';
+  try{
+   const r=await api('/api/avatar-ia/status');
+   if(eu.perfilSessao!==s)return;
+   retratoIAAtivo=r?.habilitado===true;
+  }catch{retratoIASessao=null;if(eu.perfilSessao===s)$('p-avatar-ia-estado').textContent='Não foi possível verificar a geração de retratos.';return;}
+ }
+ if(retratoIAOcupado||retratoIAArquivo)return;
+ campos.hidden=!retratoIAAtivo||!fichaAbertaId;
+ $('p-avatar-ia-gerar').disabled=avatarEnviando;
+ $('p-avatar-ia-estado').textContent=!retratoIAAtivo?'Geração de retratos ainda não ativada. O envio manual continua disponível.':!fichaAbertaId?'Salve a ficha antes de gerar uma prévia.':'Piloto de até dois retratos por dia.';
+}
+$('p-avatar-ia-gerar').onclick=async()=>{
+ if(!retratoIAAtivo||!fichaAbertaId||retratoIAOcupado||avatarEnviando)return;
+ const descricao=$('p-avatar-ia-descricao').value.trim(),estilo=$('p-avatar-ia-estilo').value,id=fichaAbertaId,token=++retratoIAToken;
+ const estado=$('p-avatar-ia-estado'),btn=$('p-avatar-ia-gerar');
+ if(!descricao){estado.textContent='Descreva a aparência do personagem.';$('p-avatar-ia-descricao').focus();return;}
+ if(retratoIAUrl)URL.revokeObjectURL(retratoIAUrl);
+ retratoIAArquivo=null;retratoIAUrl=null;$('p-avatar-ia-img').removeAttribute('src');$('p-avatar-ia-preview').hidden=true;
+ retratoIAOcupado=true;btn.disabled=true;estado.textContent='Gerando prévia. Seu retrato salvo não será alterado…';
+ try{
+  const r=await api('/api/personagens/'+id+'/avatar/gerar','POST',{descricao,estilo});
+  if(retratoIAToken!==token||String(fichaAbertaId)!==String(id)||mesaTelaVisivel!=='personagens')return;
+  if(typeof r.imagem!=='string'||r.imagem.length>524288)throw Error('O serviço não entregou um retrato válido.');
+  retratoIAArquivo=new File([Uint8Array.from(atob(r.imagem),c=>c.charCodeAt(0))],'retrato-ia.webp',{type:'image/webp'});
+  retratoIAUrl=URL.createObjectURL(retratoIAArquivo);
+  $('p-avatar-ia-img').src=retratoIAUrl;$('p-avatar-ia-preview').hidden=false;
+  estado.textContent='Prévia pronta. Use ou descarte antes de substituir o retrato salvo.';
+ }catch(e){if(retratoIAToken===token)estado.textContent=e.message;}
+ finally{if(retratoIAToken===token){retratoIAOcupado=false;btn.disabled=false;}}
+};
+$('p-avatar-ia-usar').onclick=async()=>{
+ if(!retratoIAArquivo||!fichaAbertaId||retratoIAOcupado||avatarEnviando)return;
+ const id=fichaAbertaId,token=retratoIAToken,estado=$('p-avatar-ia-estado'),fotoAnterior=avatarPendente,arquivo=retratoIAArquivo;
+ $('p-avatar-ia-usar').disabled=true;$('p-avatar-ia-descartar').disabled=true;$('p-avatar-ia-gerar').disabled=true;
+ try{
+  const salvo=await enviarAvatar(arquivo,id);
+  if(salvo&&String(fichaAbertaId)===String(id))retratoIAAtualizar();
+  else if(retratoIAToken===token){
+   if(avatarPendente===arquivo){avatarPendente=fotoAnterior;$('p-avatar-tentar').hidden=!avatarPendente;}
+   estado.textContent='Não foi possível salvar a prévia. Tente usar novamente.';
+  }
+ }finally{
+  $('p-avatar-ia-usar').disabled=false;$('p-avatar-ia-descartar').disabled=false;$('p-avatar-ia-gerar').disabled=false;
+ }
+};
+$('p-avatar-ia-descartar').onclick=()=>{retratoIALimpar();retratoIAAtualizar();};
 function limparPreviewAvatar(){
+  retratoIALimpar();
   fecharAvatarAmpliado();$('p-avatar-ampliar').disabled=true;
   avatarVersao++;
   if(avatarObjectUrl)URL.revokeObjectURL(avatarObjectUrl);
@@ -2377,6 +2464,7 @@ function limparPreviewAvatar(){
 let avatarPendente=null;
 function atualizarEstadoAvatar(){
   const salvo=Boolean(fichaAbertaId);
+  retratoIAAtualizar();
   $('p-avatar-file').disabled=avatarEnviando;$('p-avatar-escolher').disabled=avatarEnviando;
   $('p-avatar-tentar').hidden=!avatarPendente||!salvo||avatarEnviando;
   if(avatarPendente&&!salvo){

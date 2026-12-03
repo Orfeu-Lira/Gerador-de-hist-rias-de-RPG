@@ -948,7 +948,7 @@ app.post('/api/conta/excluir',asyncHandler(async(req,res)=>{
   await client.query("DELETE FROM public.sessoes WHERE sessao->>'userId'=$1::text",[String(u.id)]);
   // Remove também contadores identificados pela conta; o restante de quotas
   // anônimas por IP é tratado separadamente pelas regras de retenção.
-  await client.query('DELETE FROM public.geracoes_limite WHERE identificador LIKE $1 OR identificador LIKE $2',['usuario:'+u.id+':%','xp-retro:'+u.id+':%']);
+  await client.query('DELETE FROM public.geracoes_limite WHERE identificador LIKE $1 OR identificador LIKE $2 OR identificador LIKE $3',['usuario:'+u.id+':%','xp-retro:'+u.id+':%','retrato-ia:'+u.id+':%']);
   const excluida=await client.query('DELETE FROM public.usuarios WHERE id=$1 RETURNING id',[u.id]);
   if(!excluida.rowCount)throw new Error('Exclusão não efetuada');
   await client.query('COMMIT');
@@ -1660,14 +1660,27 @@ async function avatarDono(req,res) {
   if(!r.rowCount){res.status(404).json({erro:'Ficha não encontrada.'});return null;}
   return {u,id};
 }
-// Avatar gerado via Gemini Image. Dados da ficha são lidos do banco, não confiados ao cliente.
-// A imagem retorna para o navegador, é comprimida para WebP e então salva no mesmo bucket privado.
-// Reservado para uma futura implementação de geração de avatar com IA.
-// O acesso fica desativado no servidor independentemente das variáveis de ambiente.
-app.get('/api/avatar-ia/status',(req,res)=>res.json({habilitado:false}));
-app.post('/api/personagens/:id/avatar/gerar',(req,res)=>{
-  res.status(503).json({erro:'Geração com IA em breve. Por enquanto, envie sua própria imagem.'});
-});
+// Piloto de retrato: somente o administrador autorizado explicitamente; nenhuma escrita na ficha.
+const retratoIA=require('./retrato-ia');
+app.get('/api/avatar-ia/status',asyncHandler(async(req,res)=>{
+ const u=await atual(req);
+ res.set('Cache-Control','private, no-store').json({habilitado:retratoIA.habilitado(u)});
+}));
+app.post('/api/personagens/:id/avatar/gerar',asyncHandler(async(req,res)=>{
+ res.set('Cache-Control','private, no-store');
+ const acesso=await avatarDono(req,res);if(!acesso)return;
+ if(!retratoIA.habilitado(acesso.u))return res.status(503).json({erro:'Geração de retratos por IA indisponível nesta conta.'});
+ const prompt=retratoIA.promptRetrato(req.body);
+ if(!prompt)return res.status(400).json({erro:'Descreva a aparência em até 420 caracteres e selecione um estilo.'});
+ // Reserva atômica. Não repetir nem devolver a cota no timeout: o provedor pode já ter cobrado.
+ if(!await retratoIA.reservar(query,acesso.u))return res.status(429).json({erro:'Limite de dois retratos por dia no piloto. Tente novamente amanhã (UTC).'});
+ try{
+  const imagem=await retratoIA.gerar(prompt,process.env.MESA_RETRATO_IA_OPENAI_KEY.trim());
+  res.json({imagem});
+ }catch(e){
+  res.status(e.status||502).json({erro:e.status?e.message:'O serviço não conseguiu entregar o retrato.'});
+ }
+}));
 app.post('/api/personagens/:id/avatar',asyncHandler(async(req,res)=>{
   const acesso=await avatarDono(req,res);if(!acesso)return;
   const imagem=require('./avatar').validarAvatar(req.body?.imagem);

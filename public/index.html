@@ -16,12 +16,13 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="./style.css?v=portal50">
+<link rel="stylesheet" href="./retrato-ia.css?v=1">
 <link rel="stylesheet" href="./mesa-console.css?v=11">
 <link rel="stylesheet" href="./mesa-social.css?v=1">
 <link rel="stylesheet" href="./campanha-conversa.css?v=1">
 <link rel="stylesheet" href="./discord-voz.css?v=1">
 <link rel="stylesheet" href="./campanha-mestre.css?v=1">
-<link rel="stylesheet" href="./mesa-player-musica.css?v=1">
+<link rel="stylesheet" href="./mesa-player-musica.css?v=2">
 </head>
 <body class="mesa-sem-sessao tela-acesso">
 <div id="mesa-abertura" class="mesa-intro" aria-hidden="true" inert>
@@ -515,7 +516,22 @@
             <div class="avatar-upload-principal">
               <button type="button" class="principal avatar-upload" id="p-avatar-escolher">↑ Enviar imagem do personagem</button><button type="button" id="p-avatar-tentar" class="guia-abrir" hidden>Tentar enviar novamente</button>
               <p class="suave">Envie JPG, PNG, WebP ou uma foto do celular. O Mesa tentará preparar o retrato automaticamente.</p>
-              <p class="avatar-ia-futuro">✦ Avatares criados com IA: em breve.</p>
+              <details id="p-avatar-ia" class="avatar-ia-painel" hidden>
+                <summary>✦ Gerar retrato com IA · piloto</summary>
+                <p id="p-avatar-ia-estado" class="suave" role="status"></p>
+                <div id="p-avatar-ia-campos" hidden>
+                  <p class="suave">Só o texto de aparência será enviado à OpenAI. Não coloque dados pessoais, fotos ou dados da ficha. Você decide depois se quer usar o retrato.</p>
+                  <label for="p-avatar-ia-descricao">Aparência do personagem</label>
+                  <textarea id="p-avatar-ia-descricao" maxlength="420" rows="3" placeholder="Ex.: elfa de cabelos prateados, expressão curiosa e capa verde"></textarea>
+                  <label for="p-avatar-ia-estilo">Estilo do retrato</label>
+                  <select id="p-avatar-ia-estilo"><option value="ilustrado">Ilustração de RPG</option><option value="cinematico">Arte cinematográfica</option><option value="tinta">Desenho em tinta</option></select>
+                  <div class="avatar-ia-acoes"><button type="button" id="p-avatar-ia-gerar" class="guia-abrir">Gerar prévia</button></div>
+                  <div id="p-avatar-ia-preview" class="avatar-ia-preview" hidden>
+                    <img id="p-avatar-ia-img" alt="Prévia do retrato gerado com IA">
+                    <div class="avatar-ia-acoes"><button type="button" id="p-avatar-ia-usar" class="principal">Usar este retrato</button><button type="button" id="p-avatar-ia-descartar">Descartar</button></div>
+                  </div>
+                </div>
+              </details>
             </div>
             <input id="p-avatar-file" type="file" accept="image/*,.heic,.heif" hidden>
             <button type="button" id="p-avatar-remover" class="link" hidden>Remover avatar</button>
@@ -902,7 +918,7 @@
     <button type="button" data-comunicacao-tela="campanhas">Campanhas online</button>
   </div>
 </dialog>
-<dialog id="campanha-ficha-dialog" class="solo-dialog"><div class="solo-dialog-topo"><h2>Criar ficha para a mesa</h2><button id="campanha-ficha-fechar" type="button" aria-label="Fechar">×</button></div><form id="campanha-ficha-nova" class="formulario"><label for="campanha-ficha-nome">Nome</label><input id="campanha-ficha-nome" required maxlength="100"><label for="campanha-ficha-classe">Classe D&D</label><select id="campanha-ficha-classe"></select><label for="campanha-ficha-especie">Espécie</label><input id="campanha-ficha-especie" maxlength="70"><label for="campanha-ficha-antecedente">Antecedente</label><input id="campanha-ficha-antecedente" maxlength="70"><label for="campanha-ficha-cenario">Cenário</label><select id="campanha-ficha-cenario"><option>Fantasia épica</option><option>Fantasia sombria</option></select><div id="campanha-ficha-previa"></div><p class="suave">A ficha inicial usa as sugestões de atributos e equipamentos do Mesa para a classe escolhida. Revise os itens com o mestre; personalize depois em Personagens. Outros sistemas podem usar o editor completo.</p><label><input id="campanha-ficha-publica" type="checkbox"> Compartilhar ficha nesta mesa</label><button class="principal" type="submit">Criar e vincular</button><button id="campanha-ficha-editor" type="button">Abrir editor completo de fichas</button></form></dialog><script src="./solo-recomendacoes.js?v=1"></script><script src="./campanha-conversa.js?v=1"></script><script src="./discord-voz.js?v=1"></script><script src="./campanha-mestre.js?v=1"></script><script src="./mesa-player-youtube.js?v=1"></script><script src="./app.js?v=miniplayer65"></script>
+<dialog id="campanha-ficha-dialog" class="solo-dialog"><div class="solo-dialog-topo"><h2>Criar ficha para a mesa</h2><button id="campanha-ficha-fechar" type="button" aria-label="Fechar">×</button></div><form id="campanha-ficha-nova" class="formulario"><label for="campanha-ficha-nome">Nome</label><input id="campanha-ficha-nome" required maxlength="100"><label for="campanha-ficha-classe">Classe D&D</label><select id="campanha-ficha-classe"></select><label for="campanha-ficha-especie">Espécie</label><input id="campanha-ficha-especie" maxlength="70"><label for="campanha-ficha-antecedente">Antecedente</label><input id="campanha-ficha-antecedente" maxlength="70"><label for="campanha-ficha-cenario">Cenário</label><select id="campanha-ficha-cenario"><option>Fantasia épica</option><option>Fantasia sombria</option></select><div id="campanha-ficha-previa"></div><p class="suave">A ficha inicial usa as sugestões de atributos e equipamentos do Mesa para a classe escolhida. Revise os itens com o mestre; personalize depois em Personagens. Outros sistemas podem usar o editor completo.</p><label><input id="campanha-ficha-publica" type="checkbox"> Compartilhar ficha nesta mesa</label><button class="principal" type="submit">Criar e vincular</button><button id="campanha-ficha-editor" type="button">Abrir editor completo de fichas</button></form></dialog><script src="./solo-recomendacoes.js?v=1"></script><script src="./campanha-conversa.js?v=1"></script><script src="./discord-voz.js?v=1"></script><script src="./campanha-mestre.js?v=1"></script><script src="./mesa-player-youtube.js?v=1"></script><script src="./app.js?v=retrato67"></script>
 
 </body>
 </html>

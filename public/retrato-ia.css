@@ -1,0 +1,8 @@
+.avatar-ia-painel{margin:.75rem 0;padding:.7rem;border:1px solid currentColor;border-radius:10px;text-align:start;min-width:0}
+.avatar-ia-painel summary{font-weight:700;cursor:pointer;min-height:32px}
+.avatar-ia-painel textarea{min-height:5rem;resize:vertical}
+.avatar-ia-painel label{display:block}
+.avatar-ia-preview{display:grid;gap:.5rem;max-width:250px;margin:.75rem 0}
+.avatar-ia-preview img{width:min(100%,200px);height:auto;aspect-ratio:1;object-fit:cover;border-radius:10px}
+.avatar-ia-acoes{display:flex;flex-wrap:wrap;gap:.45rem;margin:.6rem 0}
+.avatar-ia-acoes button{min-height:44px}
