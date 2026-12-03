@@ -249,3 +249,46 @@ body:not(.mesa-alto-contraste) #v-inicio .mesa-home-destaque:is(:hover,:focus-vi
   0% {opacity:.75;translate:0 5px;box-shadow:inset -6px 0 20px #e9bc715e}
   100% {opacity:1;translate:0 0;box-shadow:inset 0 0 0 transparent}
 }
+
+/* Primeiro turno, atalhos da ficha e dado resolvido no próprio cartão. */
+.solo-primeiro-passo {
+  display:flex; align-items:center; gap:8px 12px; flex-wrap:wrap;
+  padding:8px 10px; border:1px solid #90754d; border-radius:8px; line-height:1.38;
+}
+.solo-primeiro-passo>div {flex:1 1 190px; min-width:0}
+.solo-primeiro-passo p,.solo-recurso-selecionado {margin:3px 0 0; font-size:.84rem; overflow-wrap:anywhere}
+.solo-recurso-selecionado {margin:0; padding:3px 0}
+body:not(.mesa-alto-contraste) :is(.solo-primeiro-passo,.solo-recurso-selecionado) {color:#f4d998}
+body:not(.mesa-alto-contraste) .solo-primeiro-passo {background:#284438}
+body:not(.mesa-alto-contraste) .solo-primeiro-passo p {color:#fff2d7}
+#solo-jogo .solo-compositor-opcoes {flex-wrap:wrap}
+#solo-jogo .solo-controle-recurso {flex:1 1 130px}
+#solo-recursos-atalho {white-space:normal; min-width:0}
+.solo-ficha-acoes {display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-top:8px}
+.solo-ficha-acoes select {flex:1 1 150px; max-width:100%; min-height:44px}
+.solo-ficha-acoes button {min-height:44px; max-width:100%; white-space:normal}
+.solo-teste-primeiro {padding:7px 9px; border-inline-start:2px solid #b18b4d}
+.solo-dado-animacao:has(.solo-rolagem-resumo) {
+  display:grid; grid-template-columns:minmax(52px,82px) minmax(0,1fr);
+  gap:6px; align-items:center; padding:5px; border:1px solid #a88f5b; border-radius:10px;
+}
+.solo-dado-animacao:has(.solo-rolagem-resumo) .mesa-dado-palco {min-height:0; display:grid}
+.solo-dado-animacao:has(.solo-rolagem-resumo) .mesa-dado-objeto {width:100%; height:auto; aspect-ratio:1}
+.solo-dado-animacao:has(.solo-rolagem-resumo) .mesa-dado-legenda {display:none}
+.solo-rolagem-resumo {min-width:0; overflow-wrap:anywhere}
+#solo-jogo .solo-rolagem-resumo :is(p,strong) {font-size:.83rem; line-height:1.32; margin:2px 0}
+#solo-jogo .solo-rolagem-resumo .solo-rolagem-desfecho {font-size:1rem}
+#solo-jogo .solo-rolagem-resumo .solo-rolagem-total {font-weight:700}
+.solo-teste[data-desfecho=sucesso] {--face-solo:#28614d}
+.solo-teste[data-desfecho=falha] {--face-solo:#8b3f3a}
+.solo-teste[data-desfecho=critico] {--face-solo:#7e501a}
+body:not(.mesa-alto-contraste) .solo-teste[data-desfecho] .mesa-dado-face {fill:var(--face-solo,#4a4b3b)}
+@media (prefers-reduced-motion:no-preference) {
+ html:not(.mesa-movimento-reduzido) .solo-teste[data-desfecho=critico] .solo-rolagem-resumo {animation:mesa-resumo-critico .66s ease-out}
+ html:not(.mesa-movimento-reduzido) .solo-teste[data-desfecho=sucesso] .solo-rolagem-resumo {animation:mesa-resumo-sucesso .36s ease-out}
+ html:not(.mesa-movimento-reduzido) .solo-teste[data-desfecho=falha] .solo-rolagem-resumo {animation:mesa-resumo-falha .24s ease-out}
+}
+@keyframes mesa-resumo-critico {from{opacity:.68;filter:drop-shadow(0 0 6px #d6a95a)}to{opacity:1;filter:none}}
+@keyframes mesa-resumo-sucesso {from{opacity:.7;translate:0 4px}to{opacity:1;translate:0 0}}
+@keyframes mesa-resumo-falha {from{opacity:.72}to{opacity:1}}
+.solo-dado-animacao:has(.solo-rolagem-resumo) .mesa-dado-svg {width:100%;height:auto}

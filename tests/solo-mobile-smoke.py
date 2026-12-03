@@ -13,6 +13,13 @@ TITLE = "O mistério da coroa de cristal e as aventuras dos viajantes esquecidos
 NOW = "2026-12-02T15:00:00Z"
 CAMPAIGN = dict(id=1, titulo=TITLE, turno_atual=1, atualizado_em=NOW, progressao="xp", personagem_id=5)
 ARCHIVED = dict(id=2, titulo="A ponte esquecida", encerrada=True, encerradaEm=NOW)
+TORCH = dict(id="tocha", nome="Tocha", quantidade=1, nivelMin=1, origem="aventura")
+ROPE = dict(nome="Corda", quantidade=1, origem="ficha")
+BOOK_SPELL = dict(id="escudo", nome="Escudo", circulo=1, grimorio=True, preparada=True)
+FICHA = dict(inventario=[TORCH, ROPE], feiticos=[BOOK_SPELL], habilidades=[], evolucao=[])
+RECURSOS = dict(pv=7, pvMax=7, mana=10, manaMax=10, nivel=1, dnd=True, itens=[TORCH], habilidades=[],
+                grimorio=dict(conhecidas=[BOOK_SPELL], preparadas=["escudo"], max=[2, 1], gastos=[0, 0],
+                              modo="mana", limite=1, permissao="fechada"))
 TYPES = {".svg": "image/svg+xml",".html": "text/html", ".css": "text/css", ".js": "application/javascript"}
 
 
@@ -22,6 +29,7 @@ def open_page(browser, width, logged_in, height=844, large_text=False):
     page.set_default_timeout(7000)
     errors, created = [], []
     persisted = {}
+    roll_count = 0
     test = {"nome": "Examinar fechadura", "dado": 20, "quantidade": 1, "modificador": 3,
             "dificuldade": 12, "explicacao": "A fechadura está escondida.", "tipo": "teste"}
     page.add_init_script("""window.mesaMotionEvents = [];
@@ -33,6 +41,7 @@ def open_page(browser, width, logged_in, height=844, large_text=False):
     page.on("pageerror", lambda error: errors.append(str(error)))
 
     def route_request(route):
+        nonlocal roll_count
         url = urlsplit(route.request.url)
         if url.netloc != "mesa-ui.test":
             return route.abort()
@@ -47,8 +56,7 @@ def open_page(browser, width, logged_in, height=844, large_text=False):
                 "/api/solo/campanhas/1": {"campanha": CAMPAIGN,
                     "xp": {"personagem": "Guardião das Bibliotecas", "nivel": 1, "total": 30,
                            "proximo": 300, "base": 0},
-                    "recursos": {"pv": 7, "pvMax": 7, "mana": 10, "manaMax": 10, "nivel": 1,
-                                 "dnd": True, "itens": [], "habilidades": []},
+                    "recursos": RECURSOS, "fichaSolo": FICHA,
                     "mensagens": [{"papel": "mestre", "texto": "Você chega à biblioteca." +
                                    (" Uma longa estante guarda os relatos antigos desta região." * 18),
                                    "numero": i} for i in range(1, 4)]},
@@ -63,11 +71,18 @@ def open_page(browser, width, logged_in, height=844, large_text=False):
             if location == "/api/solo/campanhas/1/turnos":
                 turn = json.loads(route.request.post_data)
                 if turn["tipo"] == "rolagem":
+                    roll_count += 1
+                    outcomes = [
+                        {"valores": [14], "total": 17, "passou": True, "comparacao": {"primeiro": 4, "segundo": 14, "escolhido": 14}},
+                        {"valores": [20], "total": 23, "passou": True, "criticoNatural": True},
+                        {"valores": [1], "total": 4, "passou": False, "falhaNatural": True},
+                    ]
                     payload = {"narracao": "Você encontrou a entrada.", "numero": 5, "teste": None,
-                               "rolagem": {"nome": test["nome"], "valores": [14], "modificador": 3,
-                                           "total": 17, "passou": True}}
+                               "recursos": RECURSOS, "fichaSolo": FICHA,
+                               "rolagem": {"nome": test["nome"], "modificador": 3, "dificuldade": 12,
+                                           **outcomes[(roll_count - 1) % len(outcomes)]}}
                 else:
-                    payload = {"narracao": "O Mestre pede um teste.", "numero": 4, "teste": test}
+                    payload = {"narracao": "O Mestre pede um teste.", "numero": 4, "teste": test, "recursos": RECURSOS, "fichaSolo": FICHA}
             if location == "/api/solo/campanhas" and route.request.method == "POST":
                 created.append(json.loads(route.request.post_data))
                 payload = {"campanha": dict(CAMPAIGN, titulo=created[-1]["titulo"]),
@@ -176,7 +191,32 @@ with sync_playwright() as playwright:
         page.keyboard.press("Escape")
         tip = page.locator("#solo-modo-dica")
         expect(tip).to_contain_text("Dica: escreva o que você tenta")
+        expect(page.locator("#solo-primeiro-passo")).to_be_visible()
         if width == 390:
+            campo = page.locator("#solo-acao")
+            page.locator("#solo-exemplo-acao").click()
+            expect(campo).to_have_value("Observo o ambiente ao meu redor, procurando algo fora do comum.")
+            expect(campo).to_be_focused()
+            assert not page.locator(".solo-mensagem.jogador").count()
+            campo.fill("Meu rascunho.")
+            page.locator("#solo-exemplo-acao").click()
+            expect(campo).to_have_value("Meu rascunho.")
+            page.locator("#solo-recursos-atalho").click()
+            page.get_by_role("button", name="Citar Corda na ação").click()
+            expect(campo).to_have_value("Meu rascunho.\nQuero usar Corda para ")
+            expect(page.locator("#solo-uso")).to_have_value("")
+            page.locator("#solo-recursos-atalho").click()
+            page.get_by_role("button", name="Usar Tocha na ação").click()
+            expect(page.locator("#solo-uso")).to_have_value("item:tocha")
+            expect(page.locator("#solo-recurso-selecionado")).to_contain_text("Tocha")
+            page.locator("#solo-recursos-atalho").click()
+            page.locator("[data-solo-colecao=feiticos]").click()
+            page.get_by_label("Círculo de Escudo").select_option("magia:escudo:2")
+            page.get_by_role("button", name="Usar Escudo na ação").click()
+            expect(page.locator("#solo-uso")).to_have_value("magia:escudo:2")
+            expect(page.locator("#solo-recurso-selecionado")).to_contain_text("Escudo · 2º círculo")
+            expect(campo).to_have_value("Meu rascunho.\nQuero usar Corda para ")
+            page.locator("#solo-uso").select_option("")
             page.locator("#solo-tipo").select_option("ajuste")
             expect(tip).to_contain_text("fora do personagem")
             page.locator("#solo-tipo").select_option("acao")
@@ -187,14 +227,43 @@ with sync_playwright() as playwright:
             card = page.locator(".solo-teste")
             expect(card).to_contain_text("A fechadura está escondida.")
             expect(card).to_contain_text("1d20 + 3")
+            expect(card.locator(".solo-teste-primeiro")).to_be_visible()
+            expect(page.locator("#solo-primeiro-passo")).to_be_hidden()
+            page.evaluate("""() => {
+                const messages=document.querySelector('#solo-mensagens');
+                window.soloRevealOrder=[];
+                const watcher=new MutationObserver(() => {
+                    if (messages.querySelector('.solo-rolagem-resumo') && !window.soloRevealOrder.some(x=>x[0]==='dado')) window.soloRevealOrder.push(['dado',performance.now()]);
+                    if (messages.textContent.includes('Você encontrou a entrada.') && !window.soloRevealOrder.some(x=>x[0]==='narração')) window.soloRevealOrder.push(['narração',performance.now()]);
+                });
+                watcher.observe(messages,{childList:true,subtree:true});
+            }""")
             page.locator("#solo-ir-rolagem").click()
             expect(card.locator("[data-solo-rolar]")).to_be_focused()
             card.locator("[data-solo-rolar]").click()
             expect(page.locator("#solo-passo-pendente")).to_be_hidden()
+            expect(card).to_have_attribute("data-desfecho", "sucesso")
+            expect(card.locator(".mesa-dado-numero")).to_have_text("14")
+            expect(card.locator(".solo-rolagem-resumo")).to_contain_text("escolhido: 14")
+            expect(card.locator(".solo-rolagem-total")).to_have_text("Total 17 · dificuldade 12")
             expect(page.locator(".solo-mensagem-rolagem")).to_contain_text("Sucesso")
             page.wait_for_function("window.mesaMotionEvents.includes('mesa-rolagem-luz')")
             expect(tip).to_contain_text("Dica: escreva o que você tenta")
             expect(page.locator("#solo-mensagens")).to_contain_text("Você encontrou a entrada.")
+            page.wait_for_function("window.soloRevealOrder.length === 2")
+            order = page.evaluate("window.soloRevealOrder")
+            assert order[0][0] == "dado" and order[1][1] - order[0][1] >= 500, order
+            for result, label, value in (("critico", "Acerto crítico", "20"), ("falha", "Falha automática", "1")):
+                campo.fill("Tento mais uma vez.")
+                page.locator("#solo-enviar").click()
+                pending = page.locator(".solo-teste").last
+                expect(pending.locator(".solo-teste-primeiro")).to_be_hidden()
+                page.locator("#solo-ir-rolagem").click()
+                pending.locator("[data-solo-rolar]").click()
+                expect(pending).to_have_attribute("data-desfecho", result)
+                expect(pending.locator(".mesa-dado-numero")).to_have_text(value)
+                expect(pending.locator(".solo-rolagem-desfecho")).to_contain_text(label)
+                expect(page.locator("#solo-voltar")).to_be_enabled()
             page.locator("#solo-menu-abrir").click()
             page.locator("#solo-guia-abrir").click()
             tutorial = page.locator("#solo-guia-dialog")
@@ -209,6 +278,7 @@ with sync_playwright() as playwright:
             page.locator("#solo-voltar").click()
             saved.click()
             expect(tip).not_to_contain_text("Dica:")
+            expect(page.locator("#solo-primeiro-passo")).to_be_hidden()
         page.locator("#solo-voltar").click()
         page.locator(".solo-arquivo summary").click()
         page.get_by_role("button", name=ARCHIVED["titulo"]).click()

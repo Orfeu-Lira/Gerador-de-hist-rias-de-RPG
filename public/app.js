@@ -649,7 +649,7 @@ GENEROS.forEach(g=>$('solo-genero').appendChild(new Option(g,g)));
 TONS.forEach(t=>$('solo-tom').appendChild(new Option(t,t)));
 let soloCampanhaId=null;
 let soloCampanhaEncerrada=false;
-let soloPreferenciasCampanha=null;
+let soloPreferenciasCampanha=null,soloPrimeiraAcao=false,soloPrimeiraRolagem=false;
 let soloOrigens=[];
 let soloOcupado=false;
 let soloOrigemPreferida=null,soloTituloPreferido='',soloPersonagemPreferido=null,soloRetomarFicha=false,soloPersonagens=[],soloAbrirCriacaoAoEntrar=false,soloLeituraInicio=0;
@@ -884,6 +884,44 @@ function soloPintarGrimorio(lista,g){
  if(soloCampanhaEncerrada)for(const [,controle] of checks)controle.disabled=true;
  lista.append(painel);
 }
+function soloFichaBotaoRecurso(card,h,ehItem){
+ if(soloCampanhaEncerrada)return;
+ const tipo=ehItem?'item':'habilidade',prefixo='magia:'+h.id+':';
+ const opcoes=h.id?[...$('solo-uso').options].filter(o=>h.grimorio?o.value.startsWith(prefixo):o.value===tipo+':'+h.id):[];
+ const disponiveis=opcoes.filter(o=>!o.disabled);
+ const controles=el('div','','solo-ficha-acoes');
+ if(disponiveis.length){
+  let circulo=null;
+  if(h.grimorio&&disponiveis.length>1){
+   circulo=el('select');circulo.setAttribute('aria-label','Círculo de '+h.nome);
+   for(const op of disponiveis)circulo.add(new Option(op.textContent,op.value));
+   controles.append(circulo);
+  }
+  const usar=el('button','Usar na ação','guia-abrir');usar.type='button';usar.setAttribute('aria-label','Usar '+h.nome+' na ação');
+  usar.onclick=()=>{if(soloOcupado)return;const valor=circulo?.value||disponiveis[0].value;
+   if(![...$('solo-uso').options].some(o=>o.value===valor&&!o.disabled))return;
+   $('solo-tipo').value='acao';$('solo-uso').value=valor;soloFecharPaineis();soloAtualizarCompositor();$('solo-acao').focus();
+  };controles.append(usar);
+  card.append(controles);return;
+ }
+ if(opcoes.length||h.grimorio||h.utilizavel===true||h.quantidade===0||soloResumoEstado?.pv===0){
+  card.append(el('p','Indisponível para esta ação. Confira os requisitos ou recursos da ficha.','suave'));return;
+ }
+ if(h.origem!=='ficha')return;
+ const citar=el('button','Citar na ação','guia-abrir');citar.type='button';citar.setAttribute('aria-label','Citar '+h.nome+' na ação');
+ citar.onclick=()=>{
+  if(soloOcupado)return;
+  const campo=$('solo-acao'),frase='Quero usar '+h.nome+' para ',rascunho=campo.value;
+  const novo=rascunho.trim()?rascunho+'\n'+frase:frase;
+  if(novo.length>campo.maxLength){soloFecharPaineis();soloEstado('O rascunho está no limite. Encurte o texto antes de citar este recurso.',true);campo.focus();return;}
+  $('solo-tipo').value='acao';$('solo-uso').value='';campo.value=novo;soloFecharPaineis();soloAtualizarCompositor();campo.focus();campo.setSelectionRange(novo.length,novo.length);
+ };
+ controles.append(citar);card.append(controles);
+}
+$('solo-recursos-atalho').onclick=()=>{
+ if(soloOcupado)return;
+ soloFichaAba='inventario';soloPintarColecao();soloFecharPaineis();$('solo-personagem-dialog').showModal();
+};
 function soloPintarColecao(){
  const box=$('solo-ficha-colecao'),lista=$('solo-ficha-lista'),dados=soloFichaDados,e=soloResumoEstado;
  box.hidden=!dados||!e;lista.replaceChildren();$('solo-revisao-painel').hidden=soloFichaAba!=='revisao';lista.hidden=soloFichaAba==='revisao';const pendentes=(dados?.evolucao||[]).reduce((n,r)=>n+(r.pendentes||0),0);$('solo-personagem-abrir').setAttribute('aria-label','Abrir ficha do personagem'+(pendentes?' · '+pendentes+' recompensas disponíveis':''));$('solo-personagem-abrir').classList.toggle('solo-ficha-pendente',pendentes>0);if(box.hidden)return;
@@ -894,7 +932,8 @@ function soloPintarColecao(){
  if(soloFichaAba==='feiticos'&&dados.grimorio)soloPintarGrimorio(lista,dados.grimorio);
  const itens=dados[soloFichaAba]||[];if(!itens.length){lista.append(el('p',soloFichaAba==='inventario'?'Inventário vazio.':soloFichaAba==='feiticos'?'Nenhum feitiço registrado. Cadastre uma habilidade do tipo Magia na ficha.':'Nenhuma habilidade registrada.','suave'));return;}
  for(const h of itens){const card=el('article','','solo-ficha-item'),topo=el('div','','solo-ficha-item-topo');topo.append(el('strong',h.nome));const ehItem=soloFichaAba==='inventario',dom=ehItem||!h.utilizavel?null:dominioHabilidade(h);const info=ehItem?'×'+h.quantidade:dom?dom.grau:h.grimorio?(h.preparada?'Preparada':'Não preparada'):'Não habilitada';topo.append(el('span',info,'solo-ficha-marca'));card.append(topo);const meta=[h.tipo,h.origem==='ficha'?'Ficha':'Aventura'];if(ehItem){if(h.equipado)meta.push('Equipado');if(h.quantidade===0)meta.push('Esgotado');}else{meta.push('Nível mínimo '+(h.nivelMin||1));if(e.nivel<h.nivelMin)meta.push('Bloqueada');if(dom&&e.manaMax)meta.push(dom.custo+' MP');if(dom&&e.manaMax&&dom.custo>e.mana)meta.push('Mana insuficiente');}card.append(el('p',meta.filter(Boolean).join(' · '),'suave'));if(h.descricao)card.append(el('p',h.descricao));if(dom)barraRecurso(card,'Proficiência',dom.pontos,200,'mesa-proficiencia');
-  const tipo=ehItem?'item':'habilidade',op=[...$('solo-uso').options].find(o=>h.grimorio?o.value.startsWith('magia:'+h.id+':')&&!o.disabled:o.value===tipo+':'+h.id);if(!soloCampanhaEncerrada&&h.id&&op&&!op.disabled){const usar=el('button','Selecionar para ação','guia-abrir');usar.type='button';usar.onclick=()=>{if(soloOcupado)return;$('solo-tipo').value='acao';soloAtualizarCompositor();$('solo-uso').value=op.value;soloAtualizarGuia();soloFecharPaineis();$('solo-acao').focus();};card.append(usar);}lista.append(card);
+  soloFichaBotaoRecurso(card,h,ehItem);
+  lista.append(card);
  }
 }
 for(const b of document.querySelectorAll('[data-solo-colecao]'))b.onclick=()=>{soloFichaAba=b.dataset.soloColecao;soloPintarColecao();};
@@ -938,6 +977,24 @@ function soloMensagem(papel,texto,tipo='acao',teste=null,numero=null,animar=true
  if(papel==='mestre'&&teste&&Number.isInteger(Number(numero)))soloAdicionarTeste(art,teste,Number(numero));
  return art;
 }
+function elementoSoloVisivel(elemento){
+ const painel=$('solo-mensagens').getBoundingClientRect(),b=elemento.getBoundingClientRect();
+ return b.bottom>=Math.max(painel.top,0)&&b.top<=Math.min(painel.bottom,window.innerHeight);
+}
+function soloResultadoRolagem(caixa,palco,v,formula){
+ const desfecho=v.criticoNatural?'critico':v.falhaNatural?'falha':v.critico?'critico':v.passou===true?'sucesso':v.passou===false?'falha':'neutro';
+ const rotulo=v.criticoNatural?'Acerto crítico · 20 natural':v.falhaNatural?'Falha automática · 1 natural':v.critico?'Dano crítico':v.passou===true?'Sucesso':v.passou===false?'Falha':'Resultado';
+ caixa.dataset.desfecho=desfecho;
+ const resumo=el('div','','solo-rolagem-resumo');
+ resumo.append(el('strong',rotulo,'solo-rolagem-desfecho'),el('p','Total '+v.total+(Number.isInteger(v.dificuldade)?' · dificuldade '+v.dificuldade:''),'solo-rolagem-total'));
+ const dados=el('p','','solo-rolagem-detalhe');
+ const base=v.comparacao?'Dados: '+v.comparacao.primeiro+' e '+v.comparacao.segundo+' · escolhido: '+v.comparacao.escolhido:'Dados: '+v.valores.join(' + ');
+ const extras=v.adicionais?.length?' · adicionais: '+v.adicionais.join(' + '):'';
+ const mod=v.modificador?' · modificador: '+(v.modificador>0?'+':'')+v.modificador:'';
+ dados.textContent=(v.expressao||formula)+' · '+base+extras+mod;
+ resumo.append(dados);palco.append(resumo);
+ return resumo;
+}
 function soloAdicionarTeste(art,teste,numero,confirmarModificador=false){
  if(!teste||![4,6,8,10,12,20,100].includes(Number(teste.dado))||!Number.isInteger(Number(teste.quantidade))||Number(teste.quantidade)<1||Number(teste.quantidade)>5)return;
  const caixa=el('div','','solo-teste');
@@ -956,19 +1013,34 @@ function soloAdicionarTeste(art,teste,numero,confirmarModificador=false){
   (Number.isInteger(teste.dificuldade)?' · Dificuldade '+teste.dificuldade:''),'solo-teste-formula'));
  caixa.appendChild(el('p',teste.explicacao||'O dado indica o resultado de uma ação incerta.','solo-teste-explicacao'));
  if(confirmarModificador)caixa.appendChild(el('p','A ficha mudou. Confira a nova fórmula e confirme para rolar; nenhum dado foi rolado ainda.','solo-teste-status'));
+ const primeiroTeste=el('p','Primeira rolagem? Toque em Rolar. O Mesa calcula o resultado e, em seguida, o Mestre conta o que aconteceu.','solo-teste-primeiro');
+ primeiroTeste.hidden=true;caixa.append(primeiroTeste);
  const palco=el('div','','solo-dado-animacao');
  caixa.appendChild(palco);
   const botao=el('button',(confirmarModificador?'Confirmar e rolar ':'🎲 Rolar ')+formula,'guia-abrir');botao.type='button';botao.dataset.soloRolar='';
  botao.onclick=async()=>{
   if(soloOcupado||!soloCampanhaId)return;
+  const campanha=soloCampanhaId;
   soloOcupado=true;botao.disabled=true;$('solo-enviar').disabled=true;$('solo-voltar').disabled=true;
   const animacao=iniciarAnimacaoDado(palco,faces,critico?q*2:q);
   acessibilidadeSomDado();
   const texto=el('p','Rolando e consultando o Mestre IA...','solo-teste-status');caixa.appendChild(texto);
   try{
-   const r=await api('/api/solo/campanhas/'+soloCampanhaId+'/turnos','POST',{tipo:'rolagem',numero,...(confirmarModificador?{modificadorConfirmado:mod}:{})});
-   const v=r.rolagem;
-   animacao.concluir(v.valores);
+   const r=await api('/api/solo/campanhas/'+campanha+'/turnos','POST',{tipo:'rolagem',numero,...(confirmarModificador?{modificadorConfirmado:mod}:{})});
+   if(campanha!==soloCampanhaId||!caixa.isConnected){animacao.cancelar();return;}
+   const v=r.rolagem,reduz=acessibilidadeMovimentoReduzido();
+   const acompanhar=mesaTelaVisivel==='solo'&&(soloPertoDoFim()||elementoSoloVisivel(caixa));
+   animacao.concluir(v.comparacao?[v.comparacao.escolhido]:v.valores);
+   const resumo=soloResultadoRolagem(caixa,palco,v,formula);
+   soloPrimeiraRolagem=false;
+   texto.textContent='Resultado registrado nesta campanha.';
+   botao.remove();primeiroTeste.hidden=true;soloAtualizarGuia();
+   if(mesaTelaVisivel==='solo'&&acompanhar&&!reduz){
+    palco.scrollIntoView({block:'nearest',behavior:'instant'});
+    if(!elementoSoloVisivel(resumo))resumo.scrollIntoView({block:'nearest',behavior:'instant'});
+    await new Promise(resolve=>setTimeout(resolve,850));
+   }
+   if(campanha!==soloCampanhaId||!caixa.isConnected)return;
    const detalhe=v.comparacao
      ?'2d20 ['+v.comparacao.primeiro+', '+v.comparacao.segundo+'] → '+v.comparacao.escolhido
      :'['+v.valores.join(' + ')+']';
@@ -979,12 +1051,11 @@ function soloAdicionarTeste(art,teste,numero,confirmarModificador=false){
      (v.criticoNatural?' · 🎯 Acerto crítico (20 natural)!':v.falhaNatural?' · Falha automática (1 natural)':'')+
      (v.passou===null?'':v.passou?' · Sucesso!':' · Falha');
    soloMensagem('jogador',resultado,'acao').classList.add('solo-mensagem-rolagem');
-   const acompanhar=soloPertoDoFim();const art=soloMensagem('mestre',r.narracao,'acao',r.teste,r.numero);soloXP(r.xp,art);soloRecursos(r,art);if(acompanhar)soloFimLista(art);else soloBotaoFim();
+   const art=soloMensagem('mestre',r.narracao,'acao',r.teste,r.numero);soloXP(r.xp,art);soloRecursos(r,art);if(mesaTelaVisivel==='solo'&&acompanhar&&(reduz||elementoSoloVisivel(resumo)))soloFimLista(art);else soloBotaoFim();
    if(mesaTelaVisivel==='solo')cinemaSolo(r.narracao,art);
-   botao.remove();soloAtualizarGuia();texto.textContent='Resultado registrado nesta campanha.';
    soloEstado('');
   }catch(e){
-   animacao.cancelar();palco.replaceChildren();
+   animacao.cancelar();if(campanha!==soloCampanhaId||!caixa.isConnected)return;palco.replaceChildren();
    const atualizado=e.dados?.codigo==='teste_atualizado'&&e.dados.teste;
    if(atualizado&&Number.isInteger(atualizado.modificador)&&[4,6,8,10,12,20,100].includes(Number(atualizado.dado))&&Number.isInteger(Number(atualizado.quantidade))&&Number(atualizado.quantidade)>=1&&Number(atualizado.quantidade)<=5){
     caixa.remove();soloAdicionarTeste(art,atualizado,numero,true);soloEstado('A ficha mudou. Confira e confirme a nova rolagem.',true);
@@ -1106,6 +1177,16 @@ $('solo-preferencias-form').onsubmit=async ev=>{
  }catch(e){if(String(id)===String(soloCampanhaId))status.textContent=e.message;}
  finally{soloOcupado=false;botao.disabled=false;}
 };
+$('solo-exemplo-acao').onclick=()=>{
+ if(soloOcupado||soloCampanhaEncerrada)return;
+ const campo=$('solo-acao');
+ if(!campo.value.trim()){
+  $('solo-tipo').value='acao';
+  campo.value='Observo o ambiente ao meu redor, procurando algo fora do comum.';
+  soloAtualizarCompositor();
+ }
+ campo.focus();
+};
 function soloRolagemPendente(){return [...$('solo-mensagens').querySelectorAll('[data-solo-rolar]')].at(-1);}
 $('solo-ir-rolagem').onclick=()=>{
  const rolar=soloRolagemPendente();if(!rolar)return;
@@ -1113,9 +1194,18 @@ $('solo-ir-rolagem').onclick=()=>{
 };
 function soloAtualizarGuia(){
  const ajuste=$('solo-tipo').value==='ajuste';
- const dica=$('solo-modo-dica'), pendente=Boolean(soloRolagemPendente());
+ const dica=$('solo-modo-dica'), botaoRolagem=soloRolagemPendente(), pendente=Boolean(botaoRolagem);
  $('solo-passo-pendente').hidden=!pendente||soloCampanhaEncerrada;
  const guiaAtivo=Boolean(soloCampanhaId)&&!soloCampanhaEncerrada&&(soloPreferenciasCampanha?.guia??soloPreferenciasPadrao.guia)==='sim';
+ const primeiroTeste=botaoRolagem?.closest('.solo-teste')?.querySelector('.solo-teste-primeiro');
+ if(primeiroTeste)primeiroTeste.hidden=!guiaAtivo||!soloPrimeiraRolagem;
+ const sel=$('solo-uso'),recurso=sel.selectedOptions[0],selecionado=$('solo-recurso-selecionado');
+ const ativo=!ajuste&&!sel.disabled&&!$('solo-uso-campo').hidden&&Boolean(recurso?.value)&&!recurso.disabled;
+ selecionado.hidden=!ativo;
+ const rotulo=ativo?'Selecionado: '+recurso.textContent:'';
+ if(selecionado.textContent!==rotulo)selecionado.textContent=rotulo;
+ $('solo-recursos-atalho').hidden=ajuste||!soloFichaDados||soloCampanhaEncerrada;
+ $('solo-primeiro-passo').hidden=!guiaAtivo||!soloPrimeiraAcao||ajuste||pendente||ativo;
  let texto=ajuste?'Solicite uma alteração na história.':'Descreva sua ação ou selecione um recurso.';
  if(guiaAtivo){
   if(pendente)
@@ -1163,6 +1253,8 @@ async function soloAbrir(id){
   soloCampanhaId=r.campanha.id;
   soloMostrarEncerramento(r.campanha,r.fichaFinal);
   soloPreferenciasCampanha=r.campanha.recursos?.preferencias||null;
+  soloPrimeiraAcao=!r.mensagens.some(m=>m.papel==='jogador'&&m.tipo!=='ajuste');
+  soloPrimeiraRolagem=!r.mensagens.some(m=>m.papel==='jogador'&&String(m.texto).startsWith('[Rolagem validada pelo servidor:'));
   $('solo-jogo-titulo').textContent=r.campanha.titulo;
   $('solo-mensagens').replaceChildren();
   soloXPInicio(r);for(const msg of r.mensagens){const art=soloMensagem(msg.papel,msg.texto,msg.tipo,!soloCampanhaEncerrada&&msg.papel==='mestre'&&Number(msg.numero)===Number(r.campanha.turno_atual)?msg.teste:null,msg.numero,false);const g=msg.papel==='mestre'&&r.ganhos?.find(g=>Number(g.chave)===Number(msg.numero));if(g)art.append(el('p','✦ +'+g.quantidade+' XP · '+g.categoria,'mesa-xp-recompensa'));if(msg.papel==='mestre'&&Array.isArray(msg.recursos_evento))for(const ev of msg.recursos_evento)art.append(el('p',ev,'mesa-xp-recompensa'));if(msg.papel==='mestre'){const d=detectarCinema(msg.texto);if(d.efeito!=='nenhum')cinemaReplay(art,{...d,texto:d.trecho||msg.texto});}}
@@ -1243,7 +1335,7 @@ $('solo-form').onsubmit=async ev=>{
 async function soloAbrirDepoisCriar(r,preferencias){
  soloCampanhaId=r.campanha.id;
  soloMostrarEncerramento(r.campanha);
- soloPreferenciasCampanha=preferencias;
+ soloPreferenciasCampanha=preferencias;soloPrimeiraAcao=true;soloPrimeiraRolagem=true;
  $('solo-jogo-titulo').textContent=r.campanha.titulo;
  $('solo-mensagens').replaceChildren();
  soloXPInicio(r);const art=soloMensagem('mestre',r.mestre,'inicio',r.teste,0);
@@ -1253,7 +1345,7 @@ async function soloAbrirDepoisCriar(r,preferencias){
 }
 $('solo-acao-form').onsubmit=async ev=>{
  ev.preventDefault();if(soloOcupado||!soloCampanhaId||soloCampanhaEncerrada)return;
- const acao=$('solo-acao').value.trim(),tipo=$('solo-tipo').value;
+ const acao=$('solo-acao').value.trim(),tipo=$('solo-tipo').value,campanha=soloCampanhaId;
  if(!acao)return;
  soloOcupado=true;$('solo-enviar').disabled=true;$('solo-voltar').disabled=true;
  soloEstado('O Mestre IA está narrando a consequência...');
@@ -1262,13 +1354,20 @@ $('solo-acao-form').onsubmit=async ev=>{
  $('solo-acao').readOnly=true;
  soloFimLista();
  try{
-  const r=await api('/api/solo/campanhas/'+soloCampanhaId+'/turnos','POST',{acao,tipo,uso:tipo==='acao'?$('solo-uso').value||null:null});
+  const r=await api('/api/solo/campanhas/'+campanha+'/turnos','POST',{acao,tipo,uso:tipo==='acao'?$('solo-uso').value||null:null});
+  if(campanha!==soloCampanhaId||!esperando.isConnected)return;
+  if(tipo==='acao')soloPrimeiraAcao=false;
+  for(const pendente of $('solo-mensagens').querySelectorAll('[data-solo-rolar]')){
+   const anterior=pendente.closest('.solo-teste');
+   anterior.querySelector('.solo-teste-primeiro').hidden=true;
+   anterior.append(el('p','Este teste foi substituído pelo novo turno.','solo-teste-status'));pendente.remove();
+  }
   const acompanhar=soloPertoDoFim();esperando.classList.remove('solo-escrevendo');esperando.querySelector('p').textContent=r.narracao;soloXP(r.xp,esperando);soloRecursos(r,esperando);
   if(mesaTelaVisivel==='solo')cinemaSolo(r.narracao,esperando);
   if(r.teste)soloAdicionarTeste(esperando,r.teste,r.numero);
   $('solo-acao').value='';soloEstado('');if(acompanhar)soloFimLista(esperando);else soloBotaoFim();
  }catch(e){
-  rascunho.remove();esperando.remove();soloEstado(e.message,true);soloBotaoFim();
+  rascunho.remove();esperando.remove();if(campanha===soloCampanhaId){soloEstado(e.message,true);soloBotaoFim();}
  }finally{soloOcupado=false;$('solo-enviar').disabled=false;$('solo-voltar').disabled=false;$('solo-acao').readOnly=false;soloAtualizarCompositor();}
 };
 
