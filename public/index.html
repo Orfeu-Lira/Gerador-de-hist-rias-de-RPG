@@ -23,6 +23,7 @@
 <link rel="stylesheet" href="./discord-voz.css?v=1">
 <link rel="stylesheet" href="./campanha-mestre.css?v=1">
 <link rel="stylesheet" href="./mesa-player-musica.css?v=2">
+<link rel="stylesheet" href="./mesa-refino.css?v=1">
 </head>
 <body class="mesa-sem-sessao tela-acesso">
 <div id="mesa-abertura" class="mesa-intro" aria-hidden="true" inert>
@@ -69,7 +70,7 @@
   <!-- Gerador disponível somente após autenticação. -->
   <div id="mesa-conteudo" tabindex="-1" aria-label="Conteúdo da página"></div>
   <section id="v-gerador" hidden>
-    <div class="hero"><div class="hero-copia"><span class="sobretitulo">✧ O ATELIÊ DE AVENTURAS</span><h1>Grandes histórias <em>começam aqui.</em></h1><p>Transforme uma ideia em uma jornada inesquecível. Escolha o mundo, reúna seu grupo e deixe a imaginação conduzir o próximo capítulo.</p><div class="hero-tracos"><span>✦ Histórias com IA</span><span>✦ Feito para mestres</span><span>✦ Suas aventuras salvas</span></div></div><div class="hero-arte" aria-hidden="true"><span>✧</span></div></div>
+    <div class="hero mesa-gerador-hero"><div class="hero-copia"><span class="sobretitulo">✧ O ATELIÊ DE AVENTURAS</span><h1>Grandes histórias <em>começam aqui.</em></h1><p>Transforme uma ideia em uma jornada inesquecível. Escolha o mundo, reúna seu grupo e deixe a imaginação conduzir o próximo capítulo.</p><div class="hero-tracos"><span>✦ Histórias com IA</span><span>✦ Feito para mestres</span><span>✦ Suas aventuras salvas</span></div></div><div class="hero-arte" aria-hidden="true"><span>✧</span></div></div>
     <div class="secao-intro"><span class="sobretitulo">01 / CRIAÇÃO</span><h2>Gerador de aventuras e NPCs</h2><p>Crie uma história completa ou desenvolva apenas um personagem para a sua campanha.</p></div>
     <div class="gerador-modos" role="group" aria-label="O que deseja gerar?">
       <button type="button" id="modo-aventura" aria-pressed="true" class="gerador-modo ativo">✦ Aventura completa</button>
@@ -80,7 +81,7 @@
       <div class="grade">
         <div><label for="genero">Gênero da aventura</label><select id="genero"></select></div>
         <div><label for="tom">Tom</label><select id="tom"></select></div>
-        <div><label for="jogadores">Quantidade de jogadores</label><input id="jogadores" type="number" min="1" max="20" value="4" required></div>
+        <div><label for="jogadores">Quantidade de jogadores</label><input id="jogadores" type="number" inputmode="numeric" min="1" max="20" value="4" required></div>
       </div>
       <label for="ideia">Sua inspiração <span class="opcional">(opcional)</span></label>
       <textarea id="ideia" maxlength="200" rows="3" placeholder="Uma vila desaparece durante um eclipse, e apenas um viajante se lembra dela..."></textarea>
@@ -367,7 +368,7 @@
       <p class="suave">A instalação usa a tecnologia PWA: aparência de aplicativo e ícone na tela inicial. O gerador com IA, o login, o banco de dados, os arquivos privados e o tutor precisam de conexão com a internet. Para atualizações, abra o aplicativo conectado.</p>
     </div>
   </section>
-  <section id="v-novidades" hidden><div class="pagina-intro"><span class="sobretitulo">CRÔNICAS DO MESA</span><h1>Novidades e comunicados</h1><p>Acompanhe anúncios publicados pela administração.</p></div><div class="folha" id="lista-novidades"></div></section>
+  <section id="v-novidades" hidden><div class="pagina-intro"><span class="sobretitulo">CRÔNICAS DO MESA</span><h1>Novidades e comunicados</h1><p>Acompanhe anúncios publicados pela administração.</p></div><div class="folha mesa-publicacoes"><div class="painel-titulo"><h2>Diário de atualizações</h2><button id="novidades-atualizar" type="button" class="guia-abrir">Atualizar</button></div><p id="novidades-status" role="status" class="suave" hidden></p><div id="lista-novidades"></div></div></section>
   <section id="v-tutorial" hidden aria-labelledby="tutorial-titulo">
     <div class="pagina-intro"><span class="sobretitulo">MANUAL DO AVENTUREIRO</span><h1 id="tutorial-titulo">Como usar o Mesa</h1><p>Aprenda a preparar aventuras, jogar RPG Solo com o Mestre IA e usar suas fichas e dados.</p></div>
     <div class="folha tutorial-folha">
@@ -380,30 +381,26 @@
       <div class="tutorial-acoes"><button type="button" id="tutorial-ir" class="guia-abrir">Abrir esta ferramenta ↗</button><button type="button" id="tutorial-recomecar" class="link">Recomeçar tutorial</button></div>
       <p class="suave">Você pode abrir este guia a qualquer momento pelo menu lateral. O tutorial não altera suas fichas nem consome gerações de IA.</p>
     </div>
-    <div class="tutorial-atualizacoes folha"><h2>Artigos, perguntas frequentes e exemplos</h2><div id="conteudos-publicos"></div></div>
+    <div class="tutorial-atualizacoes folha"><h2>Artigos, perguntas frequentes e exemplos</h2><p id="tutorial-publicos-status" role="status" class="suave" hidden></p><div id="conteudos-publicos"></div><button id="tutorial-publicos-atualizar" type="button" class="guia-abrir" hidden>Tentar carregar artigos de novo</button></div>
     <div class="tutorial-atualizacoes folha"><h2>Dicas para começar</h2><p>Não é necessário saber programar ou ter experiência em RPG. Os resultados gerados são sugestões narrativas; regras, equipamentos e habilidades devem ser confirmados com o mestre e o sistema utilizado.</p></div>
   </section>
 
   <section id="v-dados" hidden>
     <div class="pagina-intro"><span class="sobretitulo">FERRAMENTAS DO MESTRE</span><h1>Oráculo dos dados</h1><p>Um pouco de sorte para escrever o próximo destino.</p></div>
     <div class="folha">
-      <div class="guia-abertura"><div><span class="sobretitulo">PRIMEIRA VEZ JOGANDO?</span><h2>Descubra como rolar os dados</h2><p>Em D&D, os dados ajudam a determinar resultados de ações, ataques, cura e dano.</p></div><button class="guia-abrir" id="abrir-guia-dados" type="button" aria-expanded="false" aria-controls="guia-dados">Ver tutorial dos dados ↓</button></div>
-      <div id="guia-dados" hidden>
-        <p class="guia-definicao"><strong>O que significa d20?</strong> A letra <strong>d</strong> quer dizer dado; o número indica quantas faces ele possui. Um <strong>d20</strong> tem 20 faces, e cada uma pode mostrar um número de 1 a 20.</p>
-        <div class="guia-grade">
-          <article><svg viewBox="0 0 130 115" role="img" aria-label="Ilustração de dado de quatro faces d4"><polygon points="65,9 7,104 123,104" fill="#ba7552" stroke="#6b372c" stroke-width="3"/><path d="M65 9V104M7 104 65 73 123 104" fill="none" stroke="#eccba0" stroke-width="3"/><text x="65" y="63">4</text></svg><strong>d4</strong><p>Quatro faces. Aparece em efeitos menores, como alguns danos e curas.</p></article>
-          <article><svg viewBox="0 0 130 115" role="img" aria-label="Ilustração de dado de seis faces d6"><path d="M65 8 113 34V90L65 115 17 90V34Z" fill="#a95036" stroke="#632b26" stroke-width="3"/><path d="M17 34 65 61 113 34M65 61V115" fill="none" stroke="#eac78e" stroke-width="3"/><text x="65" y="87">6</text></svg><strong>d6</strong><p>Seis faces. É comum em dano, cura e outras rolagens.</p></article>
-          <article><svg viewBox="0 0 130 115" role="img" aria-label="Ilustração de dado de oito faces d8"><polygon points="65,6 118,56 65,109 12,56" fill="#b45f43" stroke="#682f25" stroke-width="3"/><path d="M12 56H118L65 6 65 109" fill="none" stroke="#eac78e" stroke-width="3"/><text x="65" y="77">8</text></svg><strong>d8</strong><p>Oito faces. Pode ser usado em danos de armas e magias.</p></article>
-          <article><svg viewBox="0 0 130 115" role="img" aria-label="Ilustração de dado de dez faces d10"><polygon points="65,5 115,55 65,112 15,55" fill="#ab503e" stroke="#682f25" stroke-width="3"/><path d="M65 5V112M15 55 65 72 115 55" fill="none" stroke="#eac78e" stroke-width="3"/><text x="65" y="64">10</text></svg><strong>d10</strong><p>Dez faces. Usado em algumas magias, ataques e tabelas.</p></article>
-          <article><svg viewBox="0 0 130 115" role="img" aria-label="Ilustração de dado de doze faces d12"><polygon points="65,5 101,20 121,55 105,93 65,111 24,93 9,55 29,20" fill="#aa5539" stroke="#682f25" stroke-width="3"/><path d="M29 20 65 47 101 20M9 55 65 47 121 55M24 93 65 47 105 93M65 111V47" fill="none" stroke="#eac78e" stroke-width="2"/><text x="65" y="71">12</text></svg><strong>d12</strong><p>Doze faces. Aparece em algumas armas e habilidades.</p></article>
-          <article><svg viewBox="0 0 130 115" role="img" aria-label="Ilustração de dado de vinte faces d20"><polygon points="65,4 110,28 123,73 65,111 7,73 20,28" fill="#a74f35" stroke="#632b26" stroke-width="3"/><path d="M65 4 37 65 93 65ZM7 73 37 65 65 111 93 65 123 73M20 28 37 65M110 28 93 65" fill="none" stroke="#eac78e" stroke-width="2.5"/><text x="65" y="77">20</text></svg><strong>d20</strong><p>Vinte faces. É o principal dado de testes, ataques e resistências.</p></article>
-        </div>
-        <div class="guia-exemplo"><h3>Exemplo prático: o personagem tenta abrir uma porta</h3><p>O mestre pode pedir um teste. O jogador rola <strong>1d20</strong>, soma o modificador aplicável e compara o total à dificuldade (CD) definida pelo mestre. Se o resultado for igual ou maior que a CD, o teste geralmente é bem-sucedido.</p><p><strong>Exemplo:</strong> 1d20 = 12, modificador = +3, total = <strong>15</strong>. Se a CD for 14, o teste passa.</p><p><strong>2d6</strong> significa rolar dois dados de seis faces e somar os resultados. Isso não é o mesmo que rolar 1d12.</p></div>
-      </div>
-    </div>
-    <div class="folha">
       <label for="qtd">Quantidade de dados</label>
-      <input id="qtd" type="number" min="1" max="20" value="1" class="curto">
+      <input id="qtd" type="number" min="1" max="20" value="1" class="curto" inputmode="numeric">
+      <p id="dados-modo-ativo" class="suave" role="status">Modo: Livre</p>
+      <div class="acoes" id="dados" role="group" aria-label="Escolha o dado para rolar"></div>
+      <div class="mesa-dados-resultado">
+      <div id="dados-animacao" class="dados-animacao-area" aria-label="Animação da rolagem de dados"></div>
+      <p class="resultado" id="total" aria-live="polite">–</p>
+      <p class="suave" id="detalhe"></p>
+      <p class="suave" id="info-dados" aria-live="polite"></p>
+      <button type="button" id="dados-preparar-dano" class="guia-abrir" hidden>Preparar rolagem de dano</button>
+      </div>
+      <details id="dados-configuracao" class="mesa-dados-configuracao">
+        <summary>Configurar tipo de rolagem e bônus</summary>
       <fieldset class="dados-calculadora" id="dados-calculadora">
         <legend>Calculadora de rolagens</legend>
         <p class="suave">Escolha o tipo, configure os bônus e clique em um dado abaixo. O Mesa mostra cada valor e a conta final.</p>
@@ -457,12 +454,22 @@
         </fieldset>
         <p id="dados-calculadora-ajuda" class="suave">Dica: no D&D, proficiência normalmente entra no ataque, mas não no dano.</p>
       </fieldset>
-      <div class="acoes" id="dados"></div>
-      <div id="dados-animacao" class="dados-animacao-area" aria-label="Animação da rolagem de dados"></div>
-      <p class="resultado" id="total" aria-live="polite">–</p>
-      <p class="suave" id="detalhe"></p>
-      <p class="suave" id="info-dados" aria-live="polite"></p>
-      <button type="button" id="dados-preparar-dano" class="guia-abrir" hidden>Preparar rolagem de dano</button>
+      </details>
+    </div>
+    <div class="folha">
+      <div class="guia-abertura"><div><span class="sobretitulo">PRIMEIRA VEZ JOGANDO?</span><h2>Descubra como rolar os dados</h2><p>Em D&D, os dados ajudam a determinar resultados de ações, ataques, cura e dano.</p></div><button class="guia-abrir" id="abrir-guia-dados" type="button" aria-expanded="false" aria-controls="guia-dados">Ver tutorial dos dados ↓</button></div>
+      <div id="guia-dados" hidden>
+        <p class="guia-definicao"><strong>O que significa d20?</strong> A letra <strong>d</strong> quer dizer dado; o número indica quantas faces ele possui. Um <strong>d20</strong> tem 20 faces, e cada uma pode mostrar um número de 1 a 20.</p>
+        <div class="guia-grade">
+          <article><svg viewBox="0 0 130 115" role="img" aria-label="Ilustração de dado de quatro faces d4"><polygon points="65,9 7,104 123,104" fill="#ba7552" stroke="#6b372c" stroke-width="3"/><path d="M65 9V104M7 104 65 73 123 104" fill="none" stroke="#eccba0" stroke-width="3"/><text x="65" y="63">4</text></svg><strong>d4</strong><p>Quatro faces. Aparece em efeitos menores, como alguns danos e curas.</p></article>
+          <article><svg viewBox="0 0 130 115" role="img" aria-label="Ilustração de dado de seis faces d6"><path d="M65 8 113 34V90L65 115 17 90V34Z" fill="#a95036" stroke="#632b26" stroke-width="3"/><path d="M17 34 65 61 113 34M65 61V115" fill="none" stroke="#eac78e" stroke-width="3"/><text x="65" y="87">6</text></svg><strong>d6</strong><p>Seis faces. É comum em dano, cura e outras rolagens.</p></article>
+          <article><svg viewBox="0 0 130 115" role="img" aria-label="Ilustração de dado de oito faces d8"><polygon points="65,6 118,56 65,109 12,56" fill="#b45f43" stroke="#682f25" stroke-width="3"/><path d="M12 56H118L65 6 65 109" fill="none" stroke="#eac78e" stroke-width="3"/><text x="65" y="77">8</text></svg><strong>d8</strong><p>Oito faces. Pode ser usado em danos de armas e magias.</p></article>
+          <article><svg viewBox="0 0 130 115" role="img" aria-label="Ilustração de dado de dez faces d10"><polygon points="65,5 115,55 65,112 15,55" fill="#ab503e" stroke="#682f25" stroke-width="3"/><path d="M65 5V112M15 55 65 72 115 55" fill="none" stroke="#eac78e" stroke-width="3"/><text x="65" y="64">10</text></svg><strong>d10</strong><p>Dez faces. Usado em algumas magias, ataques e tabelas.</p></article>
+          <article><svg viewBox="0 0 130 115" role="img" aria-label="Ilustração de dado de doze faces d12"><polygon points="65,5 101,20 121,55 105,93 65,111 24,93 9,55 29,20" fill="#aa5539" stroke="#682f25" stroke-width="3"/><path d="M29 20 65 47 101 20M9 55 65 47 121 55M24 93 65 47 105 93M65 111V47" fill="none" stroke="#eac78e" stroke-width="2"/><text x="65" y="71">12</text></svg><strong>d12</strong><p>Doze faces. Aparece em algumas armas e habilidades.</p></article>
+          <article><svg viewBox="0 0 130 115" role="img" aria-label="Ilustração de dado de vinte faces d20"><polygon points="65,4 110,28 123,73 65,111 7,73 20,28" fill="#a74f35" stroke="#632b26" stroke-width="3"/><path d="M65 4 37 65 93 65ZM7 73 37 65 65 111 93 65 123 73M20 28 37 65M110 28 93 65" fill="none" stroke="#eac78e" stroke-width="2.5"/><text x="65" y="77">20</text></svg><strong>d20</strong><p>Vinte faces. É o principal dado de testes, ataques e resistências.</p></article>
+        </div>
+        <div class="guia-exemplo"><h3>Exemplo prático: o personagem tenta abrir uma porta</h3><p>O mestre pode pedir um teste. O jogador rola <strong>1d20</strong>, soma o modificador aplicável e compara o total à dificuldade (CD) definida pelo mestre. Se o resultado for igual ou maior que a CD, o teste geralmente é bem-sucedido.</p><p><strong>Exemplo:</strong> 1d20 = 12, modificador = +3, total = <strong>15</strong>. Se a CD for 14, o teste passa.</p><p><strong>2d6</strong> significa rolar dois dados de seis faces e somar os resultados. Isso não é o mesmo que rolar 1d12.</p></div>
+      </div>
     </div>
   </section>
 
@@ -613,7 +620,7 @@
   <p id="campanha-status" class="campanha-estado" role="status" aria-live="polite"></p>
   <div id="campanhas-lobby" class="campanha-lobby">
     <section class="folha campanha-painel" aria-labelledby="campanhas-lista-titulo">
-      <header class="campanha-barra"><h2 id="campanhas-lista-titulo">Minhas mesas</h2><button id="campanhas-atualizar" type="button">Atualizar</button></header>
+      <header class="campanha-barra"><h2 id="campanhas-lista-titulo">Minhas mesas</h2><button id="campanhas-atualizar" class="guia-abrir" type="button">Atualizar</button></header>
       <nav class="campanha-filtros" aria-label="Filtrar mesas">
         <button type="button" data-campanha-filtro="ativas" aria-controls="campanhas-lista" aria-pressed="true">Em jogo</button>
         <button type="button" data-campanha-filtro="convites" aria-controls="campanhas-lista" aria-pressed="false">Convites</button>
@@ -671,8 +678,8 @@
   </section>
   <section id="v-mensagens" hidden aria-labelledby="mensagens-titulo">
  <div class="pagina-intro"><span class="sobretitulo">COMUNIDADE</span><h1 id="mensagens-titulo">Mensagens</h1><p>Converse privadamente com seus amigos pelo apelido.</p></div>
- <div class="mesa-chat-layout"><div class="folha mesa-chat-amigos"><h2>Conversas</h2><div id="mensagens-amigos"></div><button id="mensagens-atualizar" type="button">Atualizar</button></div>
- <div class="folha mesa-chat-conversa"><h2 id="mensagens-destino">Escolha um amigo</h2><button id="mensagens-antigas" type="button" hidden>Carregar anteriores</button><div id="mensagens-historico" class="mesa-chat-historico" role="region" aria-label="Histórico de mensagens" tabindex="0"></div>
+ <div class="mesa-chat-layout"><div class="folha mesa-chat-amigos"><h2>Conversas</h2><div id="mensagens-amigos"></div><button id="mensagens-atualizar" class="guia-abrir" type="button">Atualizar</button></div>
+ <div class="folha mesa-chat-conversa"><h2 id="mensagens-destino">Escolha um amigo</h2><button id="mensagens-antigas" class="guia-abrir" type="button" hidden>Carregar anteriores</button><button id="mensagens-ir-fim" type="button" class="guia-abrir" hidden>Ir para as mais recentes ↓</button><div id="mensagens-historico" class="mesa-chat-historico" role="region" aria-label="Histórico de mensagens" tabindex="0"></div>
  <form id="mensagens-form" class="formulario" hidden><label for="mensagens-texto">Mensagem</label><textarea id="mensagens-texto" rows="3" maxlength="2000" required placeholder="Escreva sua mensagem..."></textarea><button class="principal" type="submit">Enviar mensagem</button></form><p id="mensagens-status" role="status" aria-live="polite"></p></div></div>
  </section>
   <section id="v-compartilhadas" hidden aria-labelledby="compartilhadas-titulo">
@@ -769,7 +776,7 @@
     <div class="pagina-intro"><span class="sobretitulo">CANAL DO AVENTUREIRO</span><h1>Suporte e sugestões</h1><p>Conte suas dúvidas, sugestões ou problemas para a equipe Mesa. Contato público: <a href="mailto:matheusrenner323@gmail.com">matheusrenner323@gmail.com</a>.</p></div>
     <div class="folha admin-formulario">
       <form id="form-suporte"><label for="suporte-assunto">Assunto</label><select id="suporte-assunto" required><option value="">Selecione o assunto</option><option value="Problema técnico">Problema técnico</option><option value="Sugestão de melhoria">Sugestão de melhoria</option><option value="LGPD: acesso aos dados">LGPD: acesso aos meus dados</option><option value="LGPD: correção dos dados">LGPD: correção dos meus dados</option><option value="LGPD: exclusão dos dados">LGPD: solicitar exclusão dos meus dados</option><option value="LGPD: informações sobre privacidade">LGPD: outras dúvidas de privacidade</option></select><label for="suporte-mensagem">Mensagem</label><textarea id="suporte-mensagem" maxlength="2000" required rows="5" placeholder="Explique o que aconteceu ou o que você gostaria de sugerir."></textarea><button class="principal" type="submit">Enviar mensagem</button></form>
-      <h2>Minhas mensagens</h2><div id="suporte-meus-chamados"></div>
+      <div class="painel-titulo"><h2>Meus chamados</h2><button id="suporte-atualizar" class="guia-abrir" type="button">Atualizar</button></div><p id="suporte-lista-status" class="suave" role="status" hidden></p><div id="suporte-meus-chamados"></div>
     </div>
   </section>
 
@@ -918,7 +925,7 @@
     <button type="button" data-comunicacao-tela="campanhas">Campanhas online</button>
   </div>
 </dialog>
-<dialog id="campanha-ficha-dialog" class="solo-dialog"><div class="solo-dialog-topo"><h2>Criar ficha para a mesa</h2><button id="campanha-ficha-fechar" type="button" aria-label="Fechar">×</button></div><form id="campanha-ficha-nova" class="formulario"><label for="campanha-ficha-nome">Nome</label><input id="campanha-ficha-nome" required maxlength="100"><label for="campanha-ficha-classe">Classe D&D</label><select id="campanha-ficha-classe"></select><label for="campanha-ficha-especie">Espécie</label><input id="campanha-ficha-especie" maxlength="70"><label for="campanha-ficha-antecedente">Antecedente</label><input id="campanha-ficha-antecedente" maxlength="70"><label for="campanha-ficha-cenario">Cenário</label><select id="campanha-ficha-cenario"><option>Fantasia épica</option><option>Fantasia sombria</option></select><div id="campanha-ficha-previa"></div><p class="suave">A ficha inicial usa as sugestões de atributos e equipamentos do Mesa para a classe escolhida. Revise os itens com o mestre; personalize depois em Personagens. Outros sistemas podem usar o editor completo.</p><label><input id="campanha-ficha-publica" type="checkbox"> Compartilhar ficha nesta mesa</label><button class="principal" type="submit">Criar e vincular</button><button id="campanha-ficha-editor" type="button">Abrir editor completo de fichas</button></form></dialog><script src="./solo-recomendacoes.js?v=1"></script><script src="./campanha-conversa.js?v=1"></script><script src="./discord-voz.js?v=1"></script><script src="./campanha-mestre.js?v=1"></script><script src="./mesa-player-youtube.js?v=1"></script><script src="./app.js?v=retratosaldo68"></script>
+<dialog id="campanha-ficha-dialog" class="solo-dialog"><div class="solo-dialog-topo"><h2>Criar ficha para a mesa</h2><button id="campanha-ficha-fechar" type="button" aria-label="Fechar">×</button></div><form id="campanha-ficha-nova" class="formulario"><label for="campanha-ficha-nome">Nome</label><input id="campanha-ficha-nome" required maxlength="100"><label for="campanha-ficha-classe">Classe D&D</label><select id="campanha-ficha-classe"></select><label for="campanha-ficha-especie">Espécie</label><input id="campanha-ficha-especie" maxlength="70"><label for="campanha-ficha-antecedente">Antecedente</label><input id="campanha-ficha-antecedente" maxlength="70"><label for="campanha-ficha-cenario">Cenário</label><select id="campanha-ficha-cenario"><option>Fantasia épica</option><option>Fantasia sombria</option></select><div id="campanha-ficha-previa"></div><p class="suave">A ficha inicial usa as sugestões de atributos e equipamentos do Mesa para a classe escolhida. Revise os itens com o mestre; personalize depois em Personagens. Outros sistemas podem usar o editor completo.</p><label><input id="campanha-ficha-publica" type="checkbox"> Compartilhar ficha nesta mesa</label><button class="principal" type="submit">Criar e vincular</button><button id="campanha-ficha-editor" type="button">Abrir editor completo de fichas</button></form></dialog><script src="./solo-recomendacoes.js?v=1"></script><script src="./campanha-conversa.js?v=1"></script><script src="./discord-voz.js?v=1"></script><script src="./campanha-mestre.js?v=1"></script><script src="./mesa-player-youtube.js?v=1"></script><script src="./app.js?v=refino69"></script>
 
 </body>
 </html>

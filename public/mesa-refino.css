@@ -1,0 +1,66 @@
+/* Acabamento do portal: os temas originais continuam definindo a paleta. */
+.mesa-home-modos .mesa-home-card{min-height:clamp(144px,16vw,195px)}
+.mesa-home-modos .mesa-home-descricao{max-width:38ch}
+#v-dados #dados{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;margin-top:8px}
+#v-dados #dados button{width:100%;min-width:0;min-height:46px;padding-inline:4px}
+#dados-modo-ativo{margin-block:8px 0;font-weight:700}
+.mesa-dados-resultado{border-block-start:1px solid var(--borda);margin-top:13px;padding-top:6px;overflow-wrap:anywhere}
+.mesa-dados-resultado .resultado{line-height:1.1;margin-block:6px 3px}
+.mesa-dados-resultado p:empty{display:none}
+.mesa-dados-configuracao{margin-top:14px;padding:0;border:1px solid var(--borda);border-radius:12px}
+.mesa-dados-configuracao summary{padding:10px 14px;min-height:44px;font-weight:700;cursor:pointer}
+.mesa-dados-configuracao .dados-calculadora{margin:4px 9px 10px;min-width:0}
+#v-novidades .mesa-publicacoes,#v-tutorial .tutorial-atualizacoes,#v-suporte .admin-formulario{max-width:880px;margin-inline:auto}
+:is(#lista-novidades,#conteudos-publicos,#suporte-meus-chamados){display:grid;gap:10px}
+.mesa-publicacao summary{cursor:pointer;min-height:44px;line-height:1.35;overflow-wrap:anywhere}
+.mesa-publicacao summary::marker{color:currentColor}
+.mesa-publicacao summary .sobretitulo{color:#6f5125;letter-spacing:.09em;text-transform:uppercase}
+.mesa-publicacao summary strong{display:block;margin-top:4px;font-size:clamp(1.03rem,2vw,1.2rem);line-height:1.35}
+.mesa-publicacao[open] .mesa-publicacao-texto{border-top:1px solid var(--borda);padding-top:11px;margin-top:11px}
+.mesa-suporte-resposta{border-inline-start:3px solid #547563;padding:8px 12px;margin-top:12px}
+#suporte-meus-chamados{margin-bottom:10px}
+#mensagens-historico{overflow-anchor:none}
+#v-mensagens #mensagens-ir-fim{justify-self:start;min-height:44px}
+#v-personagens #personagens-lista{max-height:29rem;overflow-y:auto;scroll-padding:4px;overscroll-behavior-y:contain;padding:2px 3px}
+#v-personagens #personagens-lista .personagem-item{min-height:44px;overflow-wrap:anywhere}
+#v-personagens .ficha-abas{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,6.2rem),1fr));width:100%;gap:6px}
+#v-personagens .ficha-abas button{width:100%;min-width:0;min-height:44px;padding:7px 5px;overflow-wrap:anywhere}
+body[data-mesa-tema=escuro]:not(.mesa-alto-contraste) :is(.mesa-publicacao summary .sobretitulo,#dados-modo-ativo){color:#dfca9a}
+body.mesa-alto-contraste :is(.mesa-publicacao summary .sobretitulo,#dados-modo-ativo){color:inherit}
+body.mesa-alto-contraste :is(.mesa-publicacao,.mesa-dados-configuracao,.mesa-dados-resultado,.mesa-publicacao[open] .mesa-publicacao-texto,.mesa-suporte-resposta){border-color:currentColor}
+@media(max-width:850px){
+ #v-personagens #personagens-lista{max-height:17rem}
+}
+@media(max-width:540px){
+ #v-dados #dados{grid-template-columns:repeat(4,minmax(0,1fr))}
+ #v-personagens .ficha-abas{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+/* O Gerador é uma ferramenta, não outra tela de abertura. */
+#v-gerador .mesa-gerador-hero{min-height:0;padding:24px 12px;gap:14px}
+#v-gerador .mesa-gerador-hero h1{font-size:clamp(1.85rem,4.3vw,3.45rem);margin-block:8px 10px}
+#v-gerador .mesa-gerador-hero p{margin-bottom:0}
+#v-gerador .mesa-gerador-hero .hero-arte{width:min(100%,160px)}
+#v-gerador .mesa-gerador-hero .hero-arte span{font-size:4.1rem}
+#v-gerador .mesa-gerador-hero .hero-tracos{display:none}
+#v-gerador > .secao-intro{padding-top:6px}
+@media(max-width:850px){
+ #v-gerador .mesa-gerador-hero{padding:14px 4px}
+ #v-gerador .mesa-gerador-hero .hero-arte{display:none}
+ #v-gerador .gerador-modo{min-height:44px}
+}
+#v-inicio .mesa-home-modos{grid-template-columns:repeat(2,minmax(0,1fr))}
+#v-inicio .mesa-home-modos .mesa-home-destaque{grid-row:auto}
+#v-inicio .mesa-home-modos .mesa-home-card{justify-content:center}
+#v-suporte .pagina-intro a{color:#f2d49a;overflow-wrap:anywhere;text-underline-offset:.15em}
+body.mesa-alto-contraste #v-suporte .pagina-intro a{color:inherit}
+@media(max-width:850px){
+ #mesa-conteudo ~ section > .pagina-intro{padding-block:30px 14px}
+ body:not(.mesa-sem-sessao) #mesa-acessibilidade:not(.solo-topo-acoes #mesa-acessibilidade) > .mesa-acessibilidade-atalho{width:44px;min-height:44px;justify-content:center;padding:0}
+ body:not(.mesa-sem-sessao) #mesa-acessibilidade:not(.solo-topo-acoes #mesa-acessibilidade) > .mesa-acessibilidade-atalho span{display:none}
+}
+@media(max-width:505px){
+ #v-inicio .mesa-home-modos{grid-template-columns:1fr}
+ #v-inicio .mesa-home-modos .mesa-home-card{min-height:76px;grid-template-columns:26px minmax(0,1fr);gap:4px 10px;padding:11px 14px}
+ #v-inicio .mesa-home-modos .mesa-home-descricao{grid-column:2}
+ #v-inicio .mesa-home-modos .mesa-home-selo{grid-column:2}
+}
