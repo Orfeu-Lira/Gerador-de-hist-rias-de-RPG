@@ -89,21 +89,22 @@ let mesaAntesDaMusica='inicio';
  const titulo=el('h1');titulo.append('Sua próxima ',el('em','aventura'), ' começa aqui.');titulo.id='mesa-inicio-titulo';
  copia.append(el('span','✦ SEU PORTAL DE AVENTURAS','sobretitulo'),titulo,el('p','Crie mundos, explore histórias e reúna suas ferramentas de RPG em um único lugar.'));
  const arte=el('div','','mesa-portal-arte');arte.setAttribute('aria-hidden','true');
- const dado=el('img');dado.src='./icons/portal-d20.svg';dado.alt='';dado.width=320;dado.height=272;arte.append(dado);hero.append(copia,arte);
+ const dado=el('img');dado.src='./icons/portal-d20.svg?v=2';dado.alt='';dado.width=320;dado.height=272;arte.append(el('span','','mesa-portal-orbita'),dado);hero.append(copia,arte);
  const grade=el('div','','mesa-home-grade mesa-home-modos'), ferramentas=el('div','','mesa-home-grade');
  const atalhos=[
+ ['✧','Jogar RPG Solo','Escolha seu próximo passo, role os dados e descubra o que acontece.','solo'],
  ['✦','Criar aventura','Prepare histórias completas para sua mesa.','gerador',false],
  ['♙','Criar NPC','Dê vida aos personagens do seu mundo.','gerador',true],
- ['✧','Jogar RPG Solo','Explore uma campanha com o Mestre IA.','solo'],
  ['▤','Minhas aventuras','Consulte suas histórias salvas.','historico'],
  ['♙','Meus personagens','Crie e organize suas fichas.','personagens'],
  ['◇','Oráculo dos dados','Role dados e calcule seus resultados.','dados']
  ];
  for(const [indice,[simbolo,nome,descricao,tela,npc]] of atalhos.entries()){
-  const b=el('button','','mesa-home-card');b.type='button';
+  const b=el('button','','mesa-home-card'+(tela==='solo'?' mesa-home-destaque':''));b.type='button';
   const icone=el('span',simbolo,'mesa-home-icone');icone.setAttribute('aria-hidden','true');
   const seta=el('span','','mesa-home-seta');seta.setAttribute('aria-hidden','true');
   b.append(icone,el('strong',nome),el('span',descricao,'mesa-home-descricao'),seta);
+  if(tela==='solo')b.append(el('span','Mestre IA','mesa-home-selo'));
   b.onclick=()=>navegarMesa(tela,typeof npc==='boolean'?()=>modoGeradorNPC(npc):undefined);
   (indice<3?grade:ferramentas).append(b);
  }
@@ -927,7 +928,7 @@ function soloMensagem(papel,texto,tipo='acao',teste=null,numero=null,animar=true
  const art=el('article','','solo-mensagem '+(papel==='mestre'?'mestre':'jogador'));
  if(animar&&!acessibilidadeMovimentoReduzido()){
   art.classList.add('solo-mensagem-nova');
-  const finalizar=ev=>{if(ev.target===art&&ev.animationName==='mesa-mensagem-entrada'){art.classList.remove('solo-mensagem-nova');art.removeEventListener('animationend',finalizar);art.removeEventListener('animationcancel',finalizar);}};
+  const finalizar=ev=>{if(ev.target===art&&['mesa-mensagem-entrada','mesa-rolagem-luz'].includes(ev.animationName)){art.classList.remove('solo-mensagem-nova');art.removeEventListener('animationend',finalizar);art.removeEventListener('animationcancel',finalizar);}};
   art.addEventListener('animationend',finalizar);art.addEventListener('animationcancel',finalizar);
  }
  art.appendChild(el('strong',papel==='mestre'?'✧ Mestre IA':tipo==='ajuste'?'✎ Modificação solicitada':'♙ Você'));
@@ -977,7 +978,7 @@ function soloAdicionarTeste(art,teste,numero,confirmarModificador=false){
      modificador+' = '+v.total+
      (v.criticoNatural?' · 🎯 Acerto crítico (20 natural)!':v.falhaNatural?' · Falha automática (1 natural)':'')+
      (v.passou===null?'':v.passou?' · Sucesso!':' · Falha');
-   soloMensagem('jogador',resultado,'acao');
+   soloMensagem('jogador',resultado,'acao').classList.add('solo-mensagem-rolagem');
    const acompanhar=soloPertoDoFim();const art=soloMensagem('mestre',r.narracao,'acao',r.teste,r.numero);soloXP(r.xp,art);soloRecursos(r,art);if(acompanhar)soloFimLista(art);else soloBotaoFim();
    if(mesaTelaVisivel==='solo')cinemaSolo(r.narracao,art);
    botao.remove();soloAtualizarGuia();texto.textContent='Resultado registrado nesta campanha.';

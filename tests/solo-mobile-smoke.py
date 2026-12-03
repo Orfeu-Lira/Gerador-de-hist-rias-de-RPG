@@ -103,11 +103,15 @@ with sync_playwright() as playwright:
         page, errors, created = open_page(browser, width, True, height, large_text)
         home = page.locator(".mesa-home-modos")
         expect(home.get_by_role("button")).to_have_count(3)
+        expect(home.get_by_role("button").first).to_contain_text("Jogar RPG Solo")
+        expect(home.locator(".mesa-home-destaque")).to_contain_text("Mestre IA")
+        expect(page.locator("body")).to_have_css("--console-ice", "#f5d18a")
         assert home.evaluate("element => getComputedStyle(element.querySelector('button')).backgroundImage.includes('linear-gradient')")
         portal = page.locator(".mesa-portal-arte img")
         expect(portal).to_be_visible()
         page.wait_for_function("document.querySelector('.mesa-portal-arte img').naturalWidth > 0")
         expect(portal).to_have_css("animation-name", "mesa-d20-orbitar" if width == 390 else "none")
+        expect(page.locator(".mesa-portal-orbita")).to_have_css("animation-name", "mesa-runa-orbita" if width == 390 else "none")
 
         if os.getenv("MESA_SCREENSHOTS") and width in (390, 1280):
             page.screenshot(path=f"/tmp/mesa-home-{width}.png", full_page=True)
@@ -122,7 +126,7 @@ with sync_playwright() as playwright:
         expect(page.locator("#solo-mensagens")).to_contain_text("Você chega à biblioteca.")
         if width == 1280:
             expect(page.locator("body")).to_have_attribute("data-mesa-tema", "escuro")
-            expect(page.locator(".solo-mensagem.mestre").first).to_have_css("background-color", "rgb(23, 37, 58)")
+            expect(page.locator(".solo-mensagem.mestre").first).to_have_css("background-color", "rgb(33, 49, 44)")
         if os.getenv("MESA_SCREENSHOTS") and width in (390, 1280):
             page.screenshot(path=f"/tmp/mesa-solo-{width}.png", full_page=True)
         assert "mesa-mensagem-entrada" not in page.evaluate("window.mesaMotionEvents"), "O histórico salvo não deve ser reanimado"
@@ -187,6 +191,8 @@ with sync_playwright() as playwright:
             expect(card.locator("[data-solo-rolar]")).to_be_focused()
             card.locator("[data-solo-rolar]").click()
             expect(page.locator("#solo-passo-pendente")).to_be_hidden()
+            expect(page.locator(".solo-mensagem-rolagem")).to_contain_text("Sucesso")
+            page.wait_for_function("window.mesaMotionEvents.includes('mesa-rolagem-luz')")
             expect(tip).to_contain_text("Dica: escreva o que você tenta")
             expect(page.locator("#solo-mensagens")).to_contain_text("Você encontrou a entrada.")
             page.locator("#solo-menu-abrir").click()
