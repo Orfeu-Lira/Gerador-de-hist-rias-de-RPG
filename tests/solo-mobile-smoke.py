@@ -1,6 +1,7 @@
 """UI smoke test with a fake API. Run: python tests/solo-mobile-smoke.py (Playwright + Chromium)."""
 import json
 import os
+import re
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -8,18 +9,20 @@ from playwright.sync_api import expect, sync_playwright
 
 PUBLIC = Path(__file__).resolve().parents[1] / "public"
 HOST = "https://mesa-ui.test"
-TITLE = "O castelo de cristal e as aventuras dos viajantes esquecidos"
+TITLE = "O mistério da coroa de cristal e as aventuras dos viajantes esquecidos na cidade do Vale"
 NOW = "2026-12-02T15:00:00Z"
-CAMPAIGN = dict(id=1, titulo=TITLE, turno_atual=1, atualizado_em=NOW, progressao="nenhuma")
+CAMPAIGN = dict(id=1, titulo=TITLE, turno_atual=1, atualizado_em=NOW, progressao="xp", personagem_id=5)
 ARCHIVED = dict(id=2, titulo="A ponte esquecida", encerrada=True, encerradaEm=NOW)
 TYPES = {".html": "text/html", ".css": "text/css", ".js": "application/javascript"}
 
 
-def open_page(browser, width, logged_in):
-    page = browser.new_page(viewport={"width": width, "height": 844}, service_workers="block",
-                            reduced_motion="reduce")
+def open_page(browser, width, logged_in, height=844, large_text=False):
+    page = browser.new_page(viewport={"width": width, "height": height}, service_workers="block",
+                            reduced_motion="reduce", has_touch=width < 851)
     page.set_default_timeout(7000)
     errors, created = [], []
+    if large_text:
+        page.add_init_script("localStorage.setItem('mesa-a11y-v1', JSON.stringify({fonte:true,movimento:true}));")
     page.on("pageerror", lambda error: errors.append(str(error)))
 
     def route_request(route):
@@ -34,9 +37,14 @@ def open_page(browser, width, logged_in):
             payload = {
                 "/api/eu": {"logado": logged_in, "nome": "Orfeu", "papel": "usuario", "perfilSessao": "fake"},
                 "/api/solo/campanhas": [ARCHIVED] if "encerradas" in url.query else [CAMPAIGN],
-                "/api/solo/campanhas/1": {"campanha": CAMPAIGN, "mensagens": [
-                    {"papel": "mestre", "texto": "Você chega à biblioteca.", "numero": 1}
-                ]},
+                "/api/solo/campanhas/1": {"campanha": CAMPAIGN,
+                    "xp": {"personagem": "Guardião das Bibliotecas", "nivel": 1, "total": 30,
+                           "proximo": 300, "base": 0},
+                    "recursos": {"pv": 7, "pvMax": 7, "mana": 10, "manaMax": 10, "nivel": 1,
+                                 "dnd": True, "itens": [], "habilidades": []},
+                    "mensagens": [{"papel": "mestre", "texto": "Você chega à biblioteca." +
+                                   (" Uma longa estante guarda os relatos antigos desta região." * 18),
+                                   "numero": i} for i in range(1, 4)]},
                 "/api/solo/campanhas/2": {"campanha": ARCHIVED, "mensagens": []},
                 "/api/comunidade/notificacoes": {"itens": []},
             }.get(location, [])
@@ -70,9 +78,9 @@ with sync_playwright() as playwright:
     expect(notice).to_be_hidden()
     assert not errors, errors
     page.close()
-    for width in (320, 390, 1280):
-        print(f"Testando {width} px", flush=True)
-        page, errors, created = open_page(browser, width, True)
+    for width, height, large_text in ((320, 620, True), (390, 800, False), (1280, 844, False)):
+        print(f"Testando {width}×{height}, texto ampliado: {large_text}", flush=True)
+        page, errors, created = open_page(browser, width, True, height, large_text)
         home = page.locator(".mesa-home-modos")
         expect(home.get_by_role("button")).to_have_count(3)
         home.get_by_role("button", name="Criar NPC").click()
@@ -86,6 +94,27 @@ with sync_playwright() as playwright:
         expect(page.locator("#solo-mensagens")).to_contain_text("Você chega à biblioteca.")
         title = page.locator("#solo-jogo-titulo")
         assert title.bounding_box()["width"] > (width - 50 if width < 851 else 140)
+        hud = page.locator("#solo-resumo-recursos")
+        expect(hud.get_by_role("progressbar")).to_have_count(3)
+        if large_text:
+            expect(page.locator("body")).to_have_class(re.compile("mesa-fonte-grande"))
+        assert hud.bounding_box()["y"] >= max(
+            page.locator(selector).bounding_box()["y"] + page.locator(selector).bounding_box()["height"]
+            for selector in ("#solo-voltar", "#solo-personagem-abrir", "#solo-menu-abrir",
+                             "#mesa-acessibilidade-abrir")
+        ), "O HUD encobre os botões no cabeçalho do Solo"
+        if width < 851:
+            messages = page.locator("#solo-mensagens")
+            messages.evaluate("(element) => element.scrollTop = 0")
+            latest = page.locator("#solo-ultima-mensagem")
+            expect(latest).to_be_visible()
+            transcript = messages.bounding_box()
+            assert transcript["height"] >= 110, "A narração ficou sem espaço útil"
+            assert latest.bounding_box()["y"] >= transcript["y"] + transcript["height"] - 1, (
+                "O atalho para a mensagem recente encobre a narração"
+            )
+            latest.click()
+            expect(latest).to_be_hidden()
         page.locator("#solo-menu-abrir").click()
         expect(page.locator("#solo-menu-dialog")).to_be_visible()
         page.locator("#solo-ajustes-abrir").click()

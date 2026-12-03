@@ -1128,14 +1128,14 @@ body.mesa-sem-sessao .mesa-sobre-vibe{margin-inline:auto;max-width:680px}
 /* RPG Solo — sala de narrativa compacta, sem painéis permanentes sobre a conversa. */
 #v-solo:has(#solo-jogo:not([hidden])) .solo-cabecalho{display:none}
 #solo-jogo{display:flex;flex-direction:column;max-width:1080px;min-width:0;height:max(470px,calc(100dvh - 72px));gap:9px;margin:0 auto}
-#solo-jogo .solo-jogo-topo{display:flex;flex-wrap:nowrap;gap:10px;margin:0;min-height:52px;align-items:center}
+#solo-jogo .solo-jogo-topo{display:flex;flex:none;flex-wrap:nowrap;gap:10px;margin:0;min-height:52px;align-items:center}
 .solo-titulo-compacto{flex:1;min-width:0}
 .solo-titulo-compacto .sobretitulo{font-size:.63rem;letter-spacing:.08em;display:block}
 #solo-jogo .solo-jogo-topo h2{font-size:clamp(1rem,2vw,1.45rem);margin:2px 0;line-height:1.25;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 .solo-topo-acoes{display:flex;gap:6px;flex:none}
 .solo-icone-botao{display:inline-flex;align-items:center;justify-content:center;gap:5px;border:1px solid #c6aa7066;background:#173a34;color:#f7e9c9;border-radius:10px;min-width:44px;min-height:44px;padding:6px 11px;font-size:.9rem;font-weight:700;cursor:pointer}
 .solo-icone-botao:hover{background:#295547}
-.solo-resumo-recursos{display:flex;align-items:center;flex-wrap:wrap;gap:5px 8px;padding:6px 8px;background:#102d29;border:1px solid #bfa36a55;border-radius:10px;color:#f6e9cd;font-size:.76rem;line-height:1.35}
+.solo-resumo-recursos{display:flex;flex:none;align-items:center;flex-wrap:wrap;gap:5px 8px;padding:6px 8px;background:#102d29;border:1px solid #bfa36a55;border-radius:10px;color:#f6e9cd;font-size:.76rem;line-height:1.35}
 .solo-resumo-nome{font-weight:700;min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-right:auto}
 .solo-chip{display:inline-flex;gap:5px;align-items:center;padding:4px 7px;border-radius:7px;background:#ffffff0b;white-space:nowrap;font-variant-numeric:tabular-nums}
 .solo-chip.pv strong{color:#f4a5a1}.solo-chip.mana strong{color:#abc8ff}.solo-chip.xp strong{color:#f0ce83}
@@ -1180,7 +1180,11 @@ body.mesa-alto-contraste .solo-dialog{background:white;color:black;border:2px so
 body.mesa-alto-contraste #solo-jogo .solo-mensagem.mestre{background:white;color:black;border:2px solid black}
 body.mesa-alto-contraste #solo-jogo .solo-mensagem.jogador{background:#073e2a;color:white;border:2px solid white}
 @media(max-width:850px){
- #solo-jogo{height:max(420px,calc(100dvh - 155px - env(safe-area-inset-bottom,0px)));gap:7px}
+ /* On short screens, scroll the page rather than compressing the controls or the chat. */
+ #solo-jogo{height:auto;min-height:max(0px,calc(100dvh - 155px - env(safe-area-inset-bottom,0px)));gap:9px}
+ #solo-jogo .solo-conversa{flex:1 0 190px;min-height:190px;height:auto;flex-direction:column}
+ #solo-jogo .solo-mensagens{flex:1 1 0}
+ #solo-jogo .solo-ultima-mensagem{position:static;transform:none;align-self:flex-end;max-width:100%;margin-top:5px;min-height:44px;white-space:normal;flex:none}
  #solo-jogo .solo-jogo-topo{gap:6px;min-height:44px}
  .solo-topo-acoes{gap:4px}.solo-icone-botao{padding:5px 8px}
  #solo-jogo .solo-mensagens{padding:10px;gap:10px}
@@ -1190,7 +1194,7 @@ body.mesa-alto-contraste #solo-jogo .solo-mensagem.jogador{background:#073e2a;co
  .solo-resumo-recursos{gap:4px;padding:5px;font-size:.72rem}
  .solo-resumo-nome{flex:1 1 100%;font-size:.75rem}
  .solo-chip{padding:3px 5px}
- .solo-compositor-rodape{font-size:.67rem}
+ .solo-compositor-rodape{font-size:.67rem;flex-wrap:wrap}
 }
 @media(max-width:370px){.solo-topo-acoes .solo-icone-botao span{display:none}.solo-controle-tipo{max-width:45%}.solo-compositor-rodape{font-size:.65rem}}
 @media(max-height:550px){#solo-jogo{min-height:420px;height:auto}.solo-conversa{height:240px;flex:none}}
@@ -1413,6 +1417,7 @@ body[data-mesa-tema=escuro]:not(.mesa-alto-contraste) .solo-iniciacao legend{col
  .mesa-home-modos .mesa-home-icone{grid-row:span 2;font-size:1.45rem}
  #solo-jogo .solo-jogo-topo{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:4px 8px}
  #solo-jogo .solo-titulo-compacto{grid-column:1/-1;grid-row:1}
+ #solo-jogo .solo-jogo-topo h2{display:block;overflow:visible}
  #solo-voltar{grid-column:1;justify-self:start}
  #solo-jogo .solo-topo-acoes{grid-column:2;justify-self:end}
  .mesa-cookies-aviso{position:static;inset:auto;width:auto;max-width:680px;margin:18px auto;box-shadow:none}
