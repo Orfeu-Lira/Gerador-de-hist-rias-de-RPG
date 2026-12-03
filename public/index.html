@@ -15,7 +15,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="./style.css?v=portal47">
+<link rel="stylesheet" href="./style.css?v=portal48">
 </head>
 <body class="mesa-sem-sessao tela-acesso">
 <div id="mesa-abertura" class="mesa-intro" aria-hidden="true" inert>
@@ -122,9 +122,18 @@
     </div>
     <div id="solo-alerta" class="solo-aviso" role="status" aria-live="polite"></div>
     <div id="solo-entrada" class="folha solo-apresentacao">
-      <h2>Comece uma campanha</h2>
-      <p>Suas aventuras são salvas na sua conta do Mesa e podem ser retomadas a qualquer momento.</p>
-      <form id="solo-form" class="formulario">
+      <div class="solo-entrada-acoes" role="group" aria-label="Escolher como jogar">
+        <button id="solo-continuar-btn" type="button" class="guia-abrir" aria-controls="solo-biblioteca" aria-pressed="true">Continuar aventura</button>
+        <button id="solo-criar-btn" type="button" class="guia-abrir" aria-controls="solo-form" aria-pressed="false">Criar aventura</button>
+      </div>
+      <section id="solo-biblioteca" aria-labelledby="solo-biblioteca-titulo">
+        <div class="solo-lista-cabecalho"><h2 id="solo-biblioteca-titulo" tabindex="-1">Minhas campanhas salvas</h2><button id="solo-recarregar" type="button" class="guia-abrir">Atualizar lista</button></div>
+        <div id="solo-lista"></div>
+        <details class="solo-arquivo"><summary>Aventuras concluídas</summary><div id="solo-lista-concluidas"></div></details>
+      </section>
+      <form id="solo-form" class="formulario" aria-labelledby="solo-form-titulo" hidden>
+        <h2 id="solo-form-titulo" tabindex="-1">Crie uma campanha</h2>
+        <p id="solo-criacao-status" class="suave" role="status"></p>
         <label for="solo-titulo-campanha">Nome da campanha</label>
         <input id="solo-titulo-campanha" required maxlength="140" placeholder="Ex.: Os sussurros de Elladanéa">
         <label for="solo-aventura">História inicial</label>
@@ -150,17 +159,6 @@
           <select id="solo-mundo-preferido"><option value="indeciso">Ainda não sei</option><option value="fantasia">Fantasia</option><option value="ficcao">Ficção científica</option><option value="investigacao">Investigação</option><option value="terror">Terror</option><option value="dnd">D&amp;D clássico</option></select>
           <label for="solo-tema">O que você gostaria de encontrar?</label>
           <select id="solo-tema"><option value="exploracao">Exploração e descobertas</option><option value="misterio">Mistérios e investigação</option><option value="heroismo">Heroísmo e desafios</option><option value="amizade">Amizades e encontros</option><option value="politica">Intriga e escolhas difíceis</option></select>
-          <label for="solo-dificuldade">Dificuldade</label>
-          <select id="solo-dificuldade"><option value="equilibrada">Equilibrada</option><option value="acolhedora">Acolhedora</option><option value="desafiadora">Desafiadora</option></select>
-          <label for="solo-risco">Risco e consequências</label>
-          <select id="solo-risco"><option value="moderado">Moderados, com chances de recuperação</option><option value="baixo">Baixos, priorizando segurança</option><option value="alto">Altos, com consequências maiores</option></select>
-          <label for="solo-extensao">Tamanho das respostas</label>
-          <select id="solo-extensao"><option value="breve">Curtas e diretas</option><option value="equilibrada">Detalhadas na medida certa</option><option value="detalhada">Mais descritivas</option></select>
-          <span>Conteúdos que você prefere evitar (opcional)</span>
-          <label class="solo-toggle solo-preferencia-check"><span>Violência gráfica</span><input type="checkbox" name="solo-evitar" value="violencia"></label>
-          <label class="solo-toggle solo-preferencia-check"><span>Terror intenso</span><input type="checkbox" name="solo-evitar" value="terror"></label>
-          <label class="solo-toggle solo-preferencia-check"><span>Crueldade contra animais</span><input type="checkbox" name="solo-evitar" value="crueldade"></label>
-          <label class="solo-toggle solo-preferencia-check"><span>Conteúdo sexual explícito</span><input type="checkbox" name="solo-evitar" value="sexual"></label>
           <div class="solo-recomendacao" aria-labelledby="solo-recomendacao-titulo">
             <h3 id="solo-recomendacao-titulo">Uma sugestão para você</h3>
             <p><strong>Gênero:</strong> <span id="solo-recomendacao-genero"></span></p>
@@ -178,24 +176,36 @@
           <p class="suave">Para um novo vínculo, cada ficha pertence a uma aventura. Se já estiver em outra, crie uma ficha nova.</p>
           <label for="solo-progressao">Progressão</label><select id="solo-progressao"><option value="xp">Experiência automática (XP)</option><option value="marcos">Marcos narrativos (nível manual)</option><option value="nenhuma">Sem progressão automática</option></select><label for="solo-modo-recursos">Regras de recursos</label><select id="solo-modo-recursos"><option value="mana" selected>PV + mana automática (regra alternativa Mesa)</option><option value="padrao">PV — sem mana automática</option></select><p class="suave">XP e mana automáticos são as opções iniciais quando há ficha vinculada, inclusive ao importar uma aventura do Gerador. D&amp;D usa espaços de magia nas regras oficiais; você pode escolher jogar sem mana.</p><p id="solo-personagem-info" class="suave">Use uma ficha salva ou crie outra para esta história.</p>
           <button type="button" id="solo-criar-personagem" class="guia-abrir">+ Criar personagem para esta jornada</button></fieldset>
+        <details class="solo-opcoes-criacao">
+          <summary>Dificuldade, narração e limites de conteúdo</summary>
+          <div class="solo-iniciacao">
+          <label for="solo-dificuldade">Dificuldade</label>
+          <select id="solo-dificuldade"><option value="equilibrada">Equilibrada</option><option value="acolhedora">Acolhedora</option><option value="desafiadora">Desafiadora</option></select>
+          <label for="solo-risco">Risco e consequências</label>
+          <select id="solo-risco"><option value="moderado">Moderados, com chances de recuperação</option><option value="baixo">Baixos, priorizando segurança</option><option value="alto">Altos, com consequências maiores</option></select>
+          <label for="solo-extensao">Tamanho das respostas</label>
+          <select id="solo-extensao"><option value="breve">Curtas e diretas</option><option value="equilibrada">Detalhadas na medida certa</option><option value="detalhada">Mais descritivas</option></select>
+          <span>Conteúdos que você prefere evitar (opcional)</span>
+          <label class="solo-toggle solo-preferencia-check"><span>Violência gráfica</span><input type="checkbox" name="solo-evitar" value="violencia"></label>
+          <label class="solo-toggle solo-preferencia-check"><span>Terror intenso</span><input type="checkbox" name="solo-evitar" value="terror"></label>
+          <label class="solo-toggle solo-preferencia-check"><span>Crueldade contra animais</span><input type="checkbox" name="solo-evitar" value="crueldade"></label>
+          <label class="solo-toggle solo-preferencia-check"><span>Conteúdo sexual explícito</span><input type="checkbox" name="solo-evitar" value="sexual"></label>
+          </div>
+        </details>
         <label for="solo-ideia">Minha ideia ou modificações da história (opcional)</label>
         <textarea id="solo-ideia" maxlength="3000" rows="5" placeholder="Descreva onde começa, quem é seu personagem e o que gostaria de viver. Se escolher uma aventura salva, use este espaço para personalizá-la."></textarea>
         <p class="suave">O Mestre IA não controla seu personagem. Você escreve suas ações e pode mudar elementos da história ao longo da campanha.</p>
+        <p id="solo-envio-status" class="solo-status-inline" role="status" hidden></p>
         <button id="solo-criar" class="principal" type="submit">✦ Iniciar aventura solo</button>
       </form>
-      <div class="solo-lista-cabecalho"><h2>Minhas campanhas salvas</h2><button id="solo-recarregar" type="button" class="guia-abrir">Atualizar lista</button></div>
-      <div id="solo-lista"></div>
-      <div class="solo-lista-cabecalho"><h2>Aventuras concluídas</h2></div>
-      <div id="solo-lista-concluidas"></div>
     </div>
     <div id="solo-jogo" class="solo-jogo" hidden>
       <header class="solo-jogo-topo">
         <button id="solo-voltar" type="button" class="solo-icone-botao" aria-label="Voltar às minhas campanhas" title="Minhas campanhas">←</button>
-        <div class="solo-titulo-compacto"><span class="sobretitulo">MESTRE IA · CAMPANHA SOLO</span><h2 id="solo-jogo-titulo"></h2></div>
+        <div class="solo-titulo-compacto"><span class="sobretitulo">MESTRE IA · CAMPANHA SOLO</span><h2 id="solo-jogo-titulo" tabindex="-1"></h2></div>
         <div class="solo-topo-acoes">
           <button id="solo-personagem-abrir" type="button" class="solo-icone-botao" aria-haspopup="dialog" aria-label="Abrir personagem e inventário" title="Ficha e inventário">♙ <span>Ficha</span></button>
-          <button id="solo-preferencias-abrir" type="button" class="solo-icone-botao" aria-haspopup="dialog" aria-label="Abrir preferências da aventura" title="Preferências da aventura">✧ <span>Preferências</span></button>
-          <button id="solo-ajustes-abrir" type="button" class="solo-icone-botao" aria-haspopup="dialog" aria-label="Abrir opções de som e efeitos" title="Som e efeitos">⚙ <span>Som</span></button>
+          <button id="solo-menu-abrir" type="button" class="solo-icone-botao" aria-haspopup="dialog" aria-controls="solo-menu-dialog">⚙ Opções</button>
         </div>
       </header>
       <p id="solo-jogo-concluida" class="solo-aviso" hidden></p>
@@ -234,6 +244,13 @@
         <div id="solo-ficha-final" class="folha" hidden></div>
         <div id="solo-xp" class="mesa-xp folha" aria-live="polite"></div>
         <div id="solo-recursos" class="mesa-recursos folha" aria-live="polite" hidden></div><div id="solo-ficha-colecao" class="solo-ficha-colecao" hidden><nav class="solo-ficha-abas" aria-label="Coleção do personagem"><button type="button" data-solo-colecao="inventario" aria-pressed="true">Inventário</button><button type="button" data-solo-colecao="feiticos" aria-pressed="false">Feitiços</button><button type="button" data-solo-colecao="habilidades" aria-pressed="false">Habilidades</button><button type="button" data-solo-colecao="evolucao" aria-pressed="false">Evolução</button><button type="button" data-solo-colecao="revisao" aria-pressed="false">Revisão</button></nav><div id="solo-ficha-lista" aria-live="polite"></div><div id="solo-revisao-painel" hidden><p class="suave">Use somente se faltarem recompensas da narrativa. A revisão é opcional; nada é resgatado automaticamente.</p><div id="solo-resgate-rpg" class="folha" hidden><h3>Revisão de conquistas</h3><p id="solo-resgate-status" role="status"></p><button type="button" id="solo-resgate-confirmar">Revisar inventário e conquistas</button><p class="suave">Revise a história inteira para recuperar recursos comprovados e ainda não registrados. Perdas e consumos são considerados antes do resgate.</p><div id="solo-resgate-resultado"></div></div><div id="solo-xp-retro" class="folha" hidden><h3>XP retroativo</h3><p id="solo-xp-retro-status" role="status"></p><button type="button" id="solo-xp-resgatar">Revisar eventos anteriores</button><p class="suave">A IA analisa o histórico em lotes, sem repetir recompensas já concedidas.</p></div></div></div><div id="solo-xp-vincular" class="folha" hidden><label for="solo-xp-ficha">Vincular ficha a esta campanha</label><select id="solo-xp-ficha"></select><button type="button" id="solo-xp-confirmar">Vincular personagem</button><p class="suave">Vincule uma ficha salva na sua conta. Depois, revise os eventos anteriores para receber XP.</p><button type="button" id="solo-xp-atualizar-fichas">Atualizar lista de fichas</button><p id="solo-xp-vinculo-status" role="status"></p></div>
+      </dialog>
+      <dialog id="solo-menu-dialog" class="solo-dialog" aria-labelledby="solo-menu-titulo">
+        <div class="solo-dialog-topo"><h2 id="solo-menu-titulo">Opções da aventura</h2><button type="button" class="solo-fechar-dialog" data-solo-fechar="solo-menu-dialog" aria-label="Fechar opções">×</button></div>
+        <div class="solo-menu-acoes">
+          <button id="solo-preferencias-abrir" type="button" class="guia-abrir" aria-haspopup="dialog" aria-controls="solo-preferencias-dialog">Preferências da aventura</button>
+          <button id="solo-ajustes-abrir" type="button" class="guia-abrir" aria-haspopup="dialog" aria-controls="solo-ajustes-dialog">Som e efeitos</button>
+        </div>
       </dialog>
       <dialog id="solo-ajustes-dialog" class="solo-dialog" aria-labelledby="solo-ajustes-titulo">
         <div class="solo-dialog-topo"><h2 id="solo-ajustes-titulo">Som e efeitos</h2><button type="button" class="solo-fechar-dialog" data-solo-fechar="solo-ajustes-dialog" aria-label="Fechar opções">×</button></div>
@@ -686,6 +703,7 @@
     </div>
   </aside>
   <!-- Preferências locais de acessibilidade. Nenhuma gravação ou envio de voz ao servidor. -->
+  <span id="mesa-acessibilidade-origem" hidden></span>
   <div class="mesa-acessibilidade" id="mesa-acessibilidade">
     <button id="mesa-acessibilidade-abrir" class="mesa-acessibilidade-atalho" type="button" aria-controls="mesa-acessibilidade-painel" aria-expanded="false" aria-label="Abrir opções de acessibilidade">♿ <span>Acessibilidade</span></button>
     <section id="mesa-acessibilidade-painel" class="mesa-acessibilidade-painel" aria-labelledby="mesa-acessibilidade-titulo" hidden>
@@ -720,7 +738,7 @@
 <dialog id="mesa-denuncia-dialog" aria-labelledby="mesa-denuncia-titulo"><form id="mesa-denuncia-form" class="formulario"><h2 id="mesa-denuncia-titulo">Enviar denúncia</h2><p id="mesa-denuncia-alvo"></p><label for="mesa-denuncia-motivo">Motivo</label><select id="mesa-denuncia-motivo" required><option value="assedio">Assédio</option><option value="ameaca">Ameaça</option><option value="spam">Spam</option><option value="discriminacao">Discriminação</option><option value="outro">Outro</option></select><label for="mesa-denuncia-detalhes">Detalhes (opcional)</label><textarea id="mesa-denuncia-detalhes" maxlength="1000" rows="4"></textarea><p class="suave">A denúncia e, se selecionada, a mensagem denunciada serão encaminhadas à moderação. Nenhuma punição é automática.</p><p id="mesa-denuncia-status" role="status" aria-live="polite"></p><button type="submit" class="principal">Enviar denúncia</button><button id="mesa-denuncia-cancelar" type="button">Cancelar</button></form></dialog>
   <div id="campanha-cinema" class="mesa-cinema" hidden role="region" aria-label="Evento cinematográfico"><h2 id="campanha-cinema-titulo"></h2><div id="campanha-cinema-arte" aria-hidden="true"></div><p id="campanha-cinema-texto"></p><div class="cinema-tempo" aria-hidden="true"><span></span></div><div class="cinema-botoes"><button id="campanha-cinema-fechar" type="button">Pular efeito</button><button id="campanha-cinema-pular-todos" type="button" hidden>Pular todos</button></div></div>
 <dialog id="p-avatar-dialog" class="mesa-avatar-dialog" aria-labelledby="p-avatar-dialog-titulo"><div class="solo-dialog-topo"><h2 id="p-avatar-dialog-titulo">Retrato do personagem</h2><button type="button" id="p-avatar-fechar" aria-label="Fechar foto">×</button></div><img id="p-avatar-grande" alt="Retrato ampliado do personagem"></dialog>
-<dialog id="campanha-ficha-dialog" class="solo-dialog"><div class="solo-dialog-topo"><h2>Criar ficha para a mesa</h2><button id="campanha-ficha-fechar" type="button" aria-label="Fechar">×</button></div><form id="campanha-ficha-nova" class="formulario"><label for="campanha-ficha-nome">Nome</label><input id="campanha-ficha-nome" required maxlength="100"><label for="campanha-ficha-classe">Classe D&D</label><select id="campanha-ficha-classe"></select><label for="campanha-ficha-especie">Espécie</label><input id="campanha-ficha-especie" maxlength="70"><label for="campanha-ficha-antecedente">Antecedente</label><input id="campanha-ficha-antecedente" maxlength="70"><label for="campanha-ficha-cenario">Cenário</label><select id="campanha-ficha-cenario"><option>Fantasia épica</option><option>Fantasia sombria</option></select><div id="campanha-ficha-previa"></div><p class="suave">A ficha inicial usa as sugestões de atributos e equipamentos do Mesa para a classe escolhida. Revise os itens com o mestre; personalize depois em Personagens. Outros sistemas podem usar o editor completo.</p><label><input id="campanha-ficha-publica" type="checkbox"> Compartilhar ficha nesta mesa</label><button class="principal" type="submit">Criar e vincular</button><button id="campanha-ficha-editor" type="button">Abrir editor completo de fichas</button></form></dialog><script src="./solo-recomendacoes.js?v=1"></script><script src="./app.js?v=portal47"></script>
+<dialog id="campanha-ficha-dialog" class="solo-dialog"><div class="solo-dialog-topo"><h2>Criar ficha para a mesa</h2><button id="campanha-ficha-fechar" type="button" aria-label="Fechar">×</button></div><form id="campanha-ficha-nova" class="formulario"><label for="campanha-ficha-nome">Nome</label><input id="campanha-ficha-nome" required maxlength="100"><label for="campanha-ficha-classe">Classe D&D</label><select id="campanha-ficha-classe"></select><label for="campanha-ficha-especie">Espécie</label><input id="campanha-ficha-especie" maxlength="70"><label for="campanha-ficha-antecedente">Antecedente</label><input id="campanha-ficha-antecedente" maxlength="70"><label for="campanha-ficha-cenario">Cenário</label><select id="campanha-ficha-cenario"><option>Fantasia épica</option><option>Fantasia sombria</option></select><div id="campanha-ficha-previa"></div><p class="suave">A ficha inicial usa as sugestões de atributos e equipamentos do Mesa para a classe escolhida. Revise os itens com o mestre; personalize depois em Personagens. Outros sistemas podem usar o editor completo.</p><label><input id="campanha-ficha-publica" type="checkbox"> Compartilhar ficha nesta mesa</label><button class="principal" type="submit">Criar e vincular</button><button id="campanha-ficha-editor" type="button">Abrir editor completo de fichas</button></form></dialog><script src="./solo-recomendacoes.js?v=1"></script><script src="./app.js?v=portal48"></script>
 
 </body>
 </html>

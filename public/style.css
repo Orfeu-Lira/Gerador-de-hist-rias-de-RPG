@@ -1383,3 +1383,40 @@ body[data-mesa-tema=escuro]:not(.mesa-alto-contraste) :is(.solo-mensagem,.folha,
 #solo-encerrar { margin-top: 16px; }
 #solo-jogo-concluida { margin: 0; }
 #solo-ficha-final { overflow-wrap: anywhere; }
+
+/* Entrada do Solo e comandos de partida: sem sobreposição no celular. */
+.mesa-home-modos{margin-bottom:24px}
+.mesa-home-modos .mesa-home-card{border-color:#d4b37a99}
+.mesa-home-ferramentas-titulo{font:600 1.15rem/1.35 Cinzel,Georgia,serif;color:#f3e2bd;margin:0 0 14px}
+.solo-entrada-acoes{display:flex;flex-wrap:wrap;gap:8px}
+.solo-entrada-acoes button{flex:1 1 145px;min-height:46px}
+.solo-entrada-acoes button[aria-pressed=true]{background:#215447;color:#fff6e4;border-color:#215447}
+body.mesa-alto-contraste .solo-entrada-acoes button[aria-pressed=true]{background:#000;color:#fff;border-color:#000}
+.solo-apresentacao .solo-lista-cabecalho{border-top:0;margin-top:16px;padding-top:0}
+.solo-apresentacao form h2{margin:0}
+#solo-criacao-status:empty{display:none}
+.solo-arquivo,.solo-opcoes-criacao{border:1px solid #c3ac80;border-radius:10px;padding:0 12px}
+.solo-arquivo{margin-top:18px}
+.solo-arquivo>summary,.solo-opcoes-criacao>summary{min-height:44px;align-content:center;font-weight:700;cursor:pointer;overflow-wrap:anywhere}
+.solo-opcoes-criacao .solo-iniciacao{background:transparent;border:0;padding:4px 0 12px}
+body[data-mesa-tema=escuro]:not(.mesa-alto-contraste) .solo-iniciacao{background:#202b2c;border-color:#566866}
+body[data-mesa-tema=escuro]:not(.mesa-alto-contraste) .solo-iniciacao legend{color:#e9e4d9}
+.solo-menu-acoes{display:grid;gap:8px}
+.solo-menu-acoes button{min-height:44px;text-align:left}
+#solo-jogo .solo-topo-acoes .mesa-acessibilidade{position:relative;inset:auto;z-index:105;max-width:none}
+#solo-jogo .solo-topo-acoes .mesa-acessibilidade-atalho{height:44px;min-height:44px;min-width:44px;justify-content:center;padding:4px 9px;border-radius:10px;box-shadow:none}
+#solo-jogo .solo-topo-acoes .mesa-acessibilidade-atalho span{display:none}
+#solo-jogo .solo-topo-acoes .mesa-acessibilidade-painel{bottom:auto;top:calc(100% + 6px);width:min(370px,calc(100vw - 38px));max-height:62dvh}
+@media(max-width:850px){
+ .mesa-home-modos{grid-template-columns:1fr}
+ .mesa-home-modos .mesa-home-card{display:grid;grid-template-columns:28px minmax(0,1fr);align-items:center;gap:4px 11px;min-height:0;padding:12px 14px}
+ .mesa-home-modos .mesa-home-icone{grid-row:span 2;font-size:1.45rem}
+ #solo-jogo .solo-jogo-topo{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:4px 8px}
+ #solo-jogo .solo-titulo-compacto{grid-column:1/-1;grid-row:1}
+ #solo-voltar{grid-column:1;justify-self:start}
+ #solo-jogo .solo-topo-acoes{grid-column:2;justify-self:end}
+ .mesa-cookies-aviso{position:static;inset:auto;width:auto;max-width:680px;margin:18px auto;box-shadow:none}
+}
+@media(min-width:851px){
+ #solo-jogo .solo-jogo-topo{padding-inline-end:56px}
+}
