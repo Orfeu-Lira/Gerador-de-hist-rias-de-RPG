@@ -1665,7 +1665,11 @@ const retratoIA=require('./retrato-ia');
 app.get('/api/avatar-ia/status',asyncHandler(async(req,res)=>{
  const u=await atual(req);
  const habilitado=await retratoIA.habilitado(u);
- res.set('Cache-Control','private, no-store').json({habilitado,provedor:habilitado?retratoIA.provedor():null});
+ res.set('Cache-Control','private, no-store');
+ if(!habilitado)return res.json({habilitado:false,provedor:null});
+ try{await retratoIA.verificarSaldo();}
+ catch(e){return res.json({habilitado:false,provedor:retratoIA.provedor(),motivo:e.status===402?'saldo_insuficiente':'consulta_indisponivel'});}
+ return res.json({habilitado:true,provedor:retratoIA.provedor()});
 }));
 app.post('/api/personagens/:id/avatar/gerar',asyncHandler(async(req,res)=>{
  res.set('Cache-Control','private, no-store');
@@ -1673,9 +1677,11 @@ app.post('/api/personagens/:id/avatar/gerar',asyncHandler(async(req,res)=>{
  if(!await retratoIA.habilitado(acesso.u))return res.status(503).json({erro:'Geração de retratos por IA indisponível nesta conta.'});
  const prompt=retratoIA.promptRetrato(req.body);
  if(!prompt)return res.status(400).json({erro:'Descreva a aparência em até 420 caracteres e selecione um estilo.'});
- // Reserva atômica. Não repetir nem devolver a cota no timeout: o provedor pode já ter cobrado.
- if(!await retratoIA.reservar(query,acesso.u))return res.status(429).json({erro:'Limite de dois retratos por dia no piloto. Tente novamente amanhã (UTC).'});
  try{
+  // O saldo é verificado sem consumir cota, antes de qualquer requisição de imagem.
+  await retratoIA.verificarSaldo();
+  // Não devolver a cota depois de enviar: o provedor pode ter processado a imagem.
+  if(!await retratoIA.reservar(query,acesso.u))return res.status(429).json({erro:'Limite de dois retratos por dia no piloto. Tente novamente amanhã (UTC).'});
   const imagem=await retratoIA.gerarConfigurado(prompt);
   res.json({imagem});
  }catch(e){

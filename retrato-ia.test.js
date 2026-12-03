@@ -76,3 +76,18 @@ test('erros do Gateway não repetem chamadas e nunca seguem URLs retornadas',asy
  await assert.rejects(executar(async()=>Response.json({images:['x'.repeat(560000)]})),{status:503});
  await assert.rejects(gerarConfigurado('test',{env:gatewayEnv,lerOidc:async()=>null,fetchProvider:async()=>assert.fail('não deve chamar a rede')}),{status:503});
 });
+
+test('verificação de saldo usa GET e não autoriza geração com saldo zero ou inválido',async()=>{
+ const {verificarSaldo}=require('./retrato-ia');
+ const env=gatewayEnv;
+ const fazer=valor=>verificarSaldo({env,lerOidc:async()=>'oidc-mock',fetchProvider:async(url,init)=>{
+  assert.equal(url,'https://ai-gateway.vercel.sh/v1/credits');
+  assert.equal(init.method,'GET');assert.equal(init.redirect,'error');
+  assert.equal(init.headers.Authorization,'Bearer oidc-mock');
+  return Response.json({balance:valor});
+ }});
+ await fazer('0.50');
+ await assert.rejects(fazer('0.00'),{status:402});
+ await assert.rejects(fazer('saldo desconhecido'),{status:503});
+ await verificarSaldo({env:config,fetchProvider:async()=>assert.fail('modo direto não consulta a Vercel')});
+});

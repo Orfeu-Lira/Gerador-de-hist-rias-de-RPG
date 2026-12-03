@@ -11,7 +11,7 @@ HOST = "https://mesa-retratos.test"
 FOTO = "UklGRkwAAABXRUJQVlA4IEAAAABwAwCdASogACAAPm00lkekIyIhKAgAgA2JZQDKLoB+AABBlBAA/vCbQ//ILlhdcjX/8gP+QH/ID/+PfYwoMAAA"
 TYPES = {".js":"application/javascript", ".html":"text/html", ".css":"text/css", ".svg":"image/svg+xml"}
 
-def testar(browser, width, permitido, papel):
+def testar(browser, width, permitido, papel, motivo=None):
     page=browser.new_page(viewport={"width":width,"height":740}, is_mobile=width<850,
                           has_touch=width<850, service_workers="block", reduced_motion="reduce")
     errors, writes=[], []
@@ -39,7 +39,7 @@ def testar(browser, width, permitido, papel):
                 return r.fulfill(json={"imagem":FOTO})
             fixtures={
                 "/api/eu":{"logado":True,"papel":papel,"perfilSessao":"retrato","nome":"Orfeu"},
-                "/api/avatar-ia/status":{"habilitado":permitido},
+                "/api/avatar-ia/status":{"habilitado":permitido,"motivo":motivo},
                 "/api/personagens":[{"id":7,"nome":"Lyra","dados":{"nome":"Lyra","classe":"Mago","nivel":1,"atributos":{"FOR":8,"DES":12,"CON":10,"INT":15,"SAB":14,"CAR":8}},"aquisicoes_rpg":{}}],
                 "/api/personagens/7/xp":{"xp":None,"historico":[]},
                 "/api/publico/informacoes":{"conteudos":[],"avisos":[],"config":{}},
@@ -60,7 +60,11 @@ def testar(browser, width, permitido, papel):
     else:
         painel.locator("summary").click()
         if not permitido:
-            expect(page.locator("#p-avatar-ia-estado")).to_have_text("Geração de retratos ainda não ativada. O envio manual continua disponível.")
+            if motivo=="saldo_insuficiente":
+                expect(page.locator("#p-avatar-ia-estado")).to_contain_text("Sem créditos")
+                expect(page.locator("#p-avatar-ia-estado")).to_contain_text("Nenhuma tentativa foi usada")
+            else:
+                expect(page.locator("#p-avatar-ia-estado")).to_have_text("Geração de retratos ainda não ativada. O envio manual continua disponível.")
             expect(page.locator("#p-avatar-ia-gerar")).to_be_hidden()
             assert not writes
         else:
@@ -93,5 +97,6 @@ if __name__=="__main__":
             testar(browser,width,True,"admin")
             print(f"Retrato: {width}px OK")
         testar(browser,390,False,"admin")
+        testar(browser,390,False,"admin","saldo_insuficiente")
         testar(browser,1280,False,"usuario")
         print("Piloto desligado e conta não autorizada: OK")

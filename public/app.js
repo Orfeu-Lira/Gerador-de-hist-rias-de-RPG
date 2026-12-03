@@ -2385,7 +2385,7 @@ let avatarObjectUrl=null,avatarEnviando=false,avatarVersao=0;
 function fecharAvatarAmpliado(){const d=$('p-avatar-dialog');if(d?.open)d.close();$('p-avatar-grande')?.removeAttribute('src');}
 $('p-avatar-ampliar').onclick=()=>{const img=$('p-avatar-img');if(img.hidden||!avatarObjectUrl||!eu.logado||mesaTelaVisivel!=='personagens')return;$('p-avatar-grande').src=avatarObjectUrl;$('p-avatar-dialog').showModal();};
 $('p-avatar-fechar').onclick=fecharAvatarAmpliado;$('p-avatar-dialog').addEventListener('close',()=>$('p-avatar-grande').removeAttribute('src'));$('p-avatar-dialog').addEventListener('click',e=>{if(e.target===$('p-avatar-dialog'))fecharAvatarAmpliado();});
-let retratoIAArquivo=null,retratoIAUrl=null,retratoIAOcupado=false,retratoIAToken=0,retratoIASessao=null,retratoIAAtivo=false;
+let retratoIAArquivo=null,retratoIAUrl=null,retratoIAOcupado=false,retratoIAToken=0,retratoIASessao=null,retratoIAAtivo=false,retratoIAMotivo=null;
 function retratoIALimpar(){
  retratoIAToken++;retratoIAOcupado=false;retratoIAArquivo=null;
  if(retratoIAUrl)URL.revokeObjectURL(retratoIAUrl);
@@ -2402,18 +2402,18 @@ async function retratoIAAtualizar(){
  c.hidden=eu.papel!=='admin';
  if(c.hidden){campos.hidden=true;return;}
  if(retratoIASessao!==s){
-  retratoIASessao=s;retratoIAAtivo=false;
+  retratoIASessao=s;retratoIAAtivo=false;retratoIAMotivo=null;
   campos.hidden=true;$('p-avatar-ia-estado').textContent='Verificando disponibilidade…';
   try{
    const r=await api('/api/avatar-ia/status');
    if(eu.perfilSessao!==s)return;
-   retratoIAAtivo=r?.habilitado===true;
+   retratoIAAtivo=r?.habilitado===true;retratoIAMotivo=r?.motivo??null;
   }catch{retratoIASessao=null;if(eu.perfilSessao===s)$('p-avatar-ia-estado').textContent='Não foi possível verificar a geração de retratos.';return;}
  }
  if(retratoIAOcupado||retratoIAArquivo)return;
  campos.hidden=!retratoIAAtivo||!fichaAbertaId;
  $('p-avatar-ia-gerar').disabled=avatarEnviando;
- $('p-avatar-ia-estado').textContent=!retratoIAAtivo?'Geração de retratos ainda não ativada. O envio manual continua disponível.':!fichaAbertaId?'Salve a ficha antes de gerar uma prévia.':'Piloto de até dois retratos por dia.';
+ $('p-avatar-ia-estado').textContent=!retratoIAAtivo?(retratoIAMotivo==='saldo_insuficiente'?'Sem créditos para gerar retratos na Vercel. Nenhuma tentativa foi usada nesta verificação. O envio manual continua disponível.':retratoIAMotivo==='consulta_indisponivel'?'Não foi possível verificar o serviço de retratos. Atualize a página ou envie uma imagem manualmente.':'Geração de retratos ainda não ativada. O envio manual continua disponível.'):!fichaAbertaId?'Salve a ficha antes de gerar uma prévia.':'Piloto de até dois retratos por dia.';
 }
 $('p-avatar-ia-gerar').onclick=async()=>{
  if(!retratoIAAtivo||!fichaAbertaId||retratoIAOcupado||avatarEnviando)return;

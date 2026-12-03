@@ -98,11 +98,33 @@ async function gerarGateway(prompt,token,fetchProvider){
  }catch(e){
   const status=e?.statusCode;
   if(status===402)throw falha(402,'O Vercel AI Gateway está sem créditos para este modelo.');
+  if(status===403)throw falha(503,'O Vercel não liberou o modelo de retratos para este projeto.');
   throw falha(status===400?422:503,status===400?'O provedor não aceitou esta descrição. Tente reformular.':'A geração de retratos está temporariamente indisponível.');
  }
  const imagem=resultado.image?.base64;
  if(!validarAvatar(imagem))throw falha(502,'O serviço não retornou um retrato WebP válido.');
  return imagem;
+}
+// A consulta é sem geração e precede a reserva da cota. O saldo não sai do servidor.
+async function verificarSaldo({env=process.env,lerOidc=tokenOidc,fetchProvider=fetch}={}){
+ if(provedor(env)!=='vercel')return;
+ const token=await credencial(env,lerOidc);
+ if(!token)throw falha(503,'O Mesa não conseguiu autenticar o serviço de retratos.');
+ let r;
+ try{
+  r=await fetchProvider('https://ai-gateway.vercel.sh/v1/credits',{
+   method:'GET',redirect:'error',signal:AbortSignal.timeout(5000),
+   headers:{Authorization:'Bearer '+token,'ai-gateway-auth-method':'oidc'}
+  });
+ }catch{throw falha(503,'Não foi possível consultar o saldo de retratos agora. Nenhuma tentativa foi usada.');}
+ if(r.status===402){await r.body?.cancel().catch(()=>{});throw falha(402,'O Vercel AI Gateway está sem créditos para gerar retratos. Nenhuma tentativa foi usada.');}
+ if(!r.ok){await r.body?.cancel().catch(()=>{});throw falha(503,'Não foi possível consultar o saldo de retratos agora. Nenhuma tentativa foi usada.');}
+ let dados;
+ try{dados=await respostaLimitada(r);}
+ catch{throw falha(503,'Não foi possível consultar o saldo de retratos agora. Nenhuma tentativa foi usada.');}
+ const saldo=typeof dados?.balance==='string'&&dados.balance.trim()?Number(dados.balance):NaN;
+ if(!Number.isFinite(saldo))throw falha(503,'Não foi possível consultar o saldo de retratos agora. Nenhuma tentativa foi usada.');
+ if(saldo<=0)throw falha(402,'O Vercel AI Gateway está sem créditos para gerar retratos. Nenhuma tentativa foi usada.');
 }
 async function gerarConfigurado(prompt,{env=process.env,lerOidc=tokenOidc,fetchProvider=fetch}={}){
  if(env.MESA_RETRATO_IA_ATIVO!=='true')throw falha(503,'A geração de retratos está temporariamente indisponível.');
@@ -110,4 +132,4 @@ async function gerarConfigurado(prompt,{env=process.env,lerOidc=tokenOidc,fetchP
  if(!chave)throw falha(503,'A geração de retratos está temporariamente indisponível.');
  return provedor(env)==='vercel'?gerarGateway(prompt,chave,fetchProvider):gerar(prompt,chave,fetchProvider);
 }
-module.exports={MODELO,MODELO_GATEWAY,LIMITE_DIARIO,provedor,habilitado,promptRetrato,reservar,gerar,gerarConfigurado};
+module.exports={MODELO,MODELO_GATEWAY,LIMITE_DIARIO,provedor,habilitado,promptRetrato,reservar,gerar,gerarConfigurado,verificarSaldo};
