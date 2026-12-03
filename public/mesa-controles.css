@@ -1,0 +1,178 @@
+/* Camada visual das ações. Não muda geometria de navegação, lógica nem estados nativos. */
+@layer mesa-controles {
+ :root {
+  --acao-fundo:#315e50;
+  --acao-tinta:#fff5de;
+  --acao-borda:#c2aa76;
+  --acao-sombra:#0c231f;
+  --acao-ouro:#eac586;
+  --acao-ouro-tinta:#271b0d;
+  --acao-ouro-borda:#ffdf9e;
+  --acao-selecao:#b7dfcd;
+  --acao-selecao-tinta:#122c23;
+  --acao-foco:#ffdb8e;
+ }
+ /* A malha clara em todos os controles, inclusive aqueles mantidos fora da página. */
+ :where(section[id^="v-"],dialog,.mesa-acessibilidade-painel,.notificacoes-painel,.mesa-cookies-aviso,#musica-mini)
+ :where(button:not(.link,.dado,.menu-fundo),input[type="submit"],a:is(.guia-abrir,.improviso-atalho)) {
+  --controle-fundo:var(--acao-fundo);
+  --controle-tinta:var(--acao-tinta);
+  --controle-borda:var(--acao-borda);
+  --controle-relevo:0 2px 0 var(--acao-sombra);
+  background:var(--controle-fundo)!important;
+  color:var(--controle-tinta)!important;
+  border-color:var(--controle-borda)!important;
+  border-style:solid!important;
+  border-width:1px!important;
+  border-radius:9px!important;
+  box-shadow:var(--controle-relevo)!important;
+  cursor:pointer;
+ }
+ :where(section[id^="v-"],dialog,.mesa-acessibilidade-painel,.notificacoes-painel,.mesa-cookies-aviso,#musica-mini)
+ :where(button.principal,input[type="submit"],button[data-mesa-acao="principal"]) {
+  --controle-fundo:var(--acao-ouro);
+  --controle-tinta:var(--acao-ouro-tinta);
+  --controle-borda:var(--acao-ouro-borda);
+  --controle-relevo:0 2px 0 #87663a;
+ }
+ :where(section[id^="v-"],dialog)
+ :where(button[data-mesa-acao="perigo"],.mesa-exclusao-conta button) {
+  --controle-fundo:#702e29;
+  --controle-tinta:#fff3e9;
+  --controle-borda:#efad96;
+  --controle-relevo:0 2px 0 #391713;
+ }
+ :where(#v-inicio) :where(.mesa-home-card) {
+  --controle-fundo:linear-gradient(145deg,#315c50,#1d4339);
+  --controle-borda:#d7bb7d;
+  border-radius:14px!important;
+ }
+ body.mesa-alto-contraste :where(#v-inicio) :where(.mesa-home-card) {
+  --controle-fundo:#111;
+  --controle-tinta:#fff;
+  --controle-borda:#111;
+ }
+ :where(#campanha-mestre-painel) :where(.mestre-atalho strong,.mestre-atalho small) { color:inherit!important; }
+ :where(section[id^="v-"],dialog) :where(button:not(.link,.dado)) {
+  min-height:44px!important;
+ }
+ :where(section[id^="v-"],dialog,.mesa-acessibilidade-painel)
+ :where(button:is([aria-pressed="true"],[aria-selected="true"]),a[aria-current="page"]) {
+  --controle-fundo:var(--acao-selecao);
+  --controle-tinta:var(--acao-selecao-tinta);
+  --controle-borda:var(--acao-selecao);
+  --controle-relevo:inset 0 -4px 0 #396a56;
+ }
+ :where(section[id^="v-"],dialog,.mesa-acessibilidade-painel,.mesa-cookies-aviso)
+ :where(button:disabled,button[aria-disabled="true"],input[type="submit"]:disabled) {
+  --controle-fundo:#253d34;
+  --controle-tinta:#c1cfc5;
+  --controle-borda:#829186;
+  --controle-relevo:none;
+  border-style:dashed!important;
+  box-shadow:none!important;
+  filter:none!important;
+  opacity:.74!important;
+  cursor:not-allowed!important;
+  transform:none!important;
+ }
+ :where(section[id^="v-"],dialog) :where(button.link) {
+  text-decoration:underline!important;
+  text-underline-offset:.2em;
+  text-decoration-thickness:1.5px;
+  cursor:pointer;
+ }
+ :where(section[id^="v-"],dialog,.mesa-legal-links) :where(a[href]:not(.marca)) {
+  text-decoration-line:underline!important;
+  text-underline-offset:.19em;
+ }
+ /* Um contorno e um marcador permanente fazem os resumos parecerem expansíveis no toque. */
+ :where(section[id^="v-"],dialog) :where(details > summary) {
+  background:#294f43!important;
+  color:#fff4de!important;
+  border:1px solid #b8a06d!important;
+  border-radius:8px!important;
+  display:list-item!important;
+  list-style:disclosure-closed inside!important;
+  padding:8px 10px!important;
+  min-height:44px!important;
+  cursor:pointer;
+ }
+ :where(section[id^="v-"],dialog) :where(details[open] > summary) {
+  background:#406b5b!important;
+  list-style-type:disclosure-open!important;
+ }
+ :where(section[id^="v-"],dialog) :where(details > summary)::marker { color:#ffdf9e!important; }
+ :where(section[id^="v-"],dialog) :where(details > summary) > :where(h2,h3,h4) { display:inline; }
+ :where(section[id^="v-"],dialog) :where(details > summary) :where(strong,span,small,h2,h3,h4) {
+  color:inherit!important;
+ }
+ /* Em campos não retiramos o indicador do navegador, nem copiamos a aparência dos botões. */
+ :where(section[id^="v-"],dialog) :where(input:not([type="checkbox"],[type="radio"],[type="range"],[type="hidden"],[type="submit"],[type="button"],[type="reset"]),select,textarea) {
+  border-color:#adbbab!important;
+ }
+ :where(section[id^="v-"],dialog) :where(input,textarea)::placeholder { opacity:1; }
+ :where(section[id^="v-"],dialog) :where(input[type="file"])::file-selector-button {
+  background:var(--acao-fundo);
+  color:var(--acao-tinta);
+  border:1px solid var(--acao-borda);
+  border-radius:7px;
+  min-height:34px;
+  padding-inline:7px;
+  margin-inline-end:6px;
+  cursor:pointer;
+ }
+ :where(section[id^="v-"],dialog) :where(input[type="file"]:disabled)::file-selector-button { cursor:not-allowed; opacity:.65; }
+ :where(section[id^="v-"],dialog) :where(input[type="checkbox"],input[type="radio"],input[type="range"]) { accent-color:#a47730; }
+ :where(section[id^="v-"],dialog) :where(input[aria-invalid="true"],textarea[aria-invalid="true"]) { border-color:#ed997d!important; }
+ body:not(.mesa-alto-contraste) :where(#nav .menu-item,.mesa-mobile-nav button):not([aria-current="page"],[aria-expanded="true"]) {
+  border-color:#7c9d8a85!important;
+ }
+ :where(#nav,.mesa-mobile-nav) :where(button[aria-current="page"],button[aria-expanded="true"]) {
+  border-color:#e7c689!important;
+  box-shadow:inset 0 -3px #e7c689!important;
+ }
+ :where(#nav,.mesa-mobile-nav) :where(button:focus-visible),
+ :where(#notificacoes-abrir,#mesa-acessibilidade-abrir,#mesa-comunicacao-abrir,#menu-abrir-mobile,#menu-retrair):focus-visible,
+ :where(section[id^="v-"],dialog,.mesa-acessibilidade-painel,.notificacoes-painel,#musica-mini)
+ :where(button,a[href],summary,input,select,textarea):focus-visible {
+  outline:2px solid #0c211c!important;
+  outline-offset:1px!important;
+  box-shadow:0 0 0 5px var(--acao-foco)!important;
+ }
+ @media(hover:hover) {
+  :where(section[id^="v-"],dialog) :where(button:not(:disabled,[aria-disabled="true"],.dado),summary,a:is(.guia-abrir,.improviso-atalho)):hover { filter:brightness(1.13); }
+ }
+ :where(section[id^="v-"],dialog) :where(button:not(:disabled,[aria-disabled="true"],.dado),summary):active { filter:brightness(.88); }
+ body.mesa-alto-contraste {
+  --acao-fundo:#fff;
+  --acao-tinta:#111;
+  --acao-borda:#111;
+  --acao-sombra:#111;
+  --acao-ouro:#151515;
+  --acao-ouro-tinta:#fff;
+  --acao-ouro-borda:#151515;
+  --acao-selecao:#073e2a;
+  --acao-selecao-tinta:#fff;
+ }
+ body.mesa-alto-contraste :where(section[id^="v-"],dialog) :where(details > summary) {
+  background:#fff!important;
+  color:#111!important;
+  border-color:#111!important;
+ }
+ body.mesa-alto-contraste :where(section[id^="v-"],dialog) :where(details[open] > summary) { background:#e2e2e2!important; }
+ body.mesa-alto-contraste :where(section[id^="v-"],dialog) :where(details > summary)::marker { color:#111!important; }
+ body.mesa-alto-contraste :where(section[id^="v-"],dialog) :where(input:not([type="checkbox"],[type="radio"],[type="range"]),select,textarea) { border-color:#111!important; }
+ body.mesa-alto-contraste :where(section[id^="v-"],dialog) :where(input[aria-invalid="true"],textarea[aria-invalid="true"]) { border-color:#9b2119!important; }
+ body.mesa-alto-contraste :where(section[id^="v-"],dialog) :where(button:disabled,button[aria-disabled="true"],input[type="submit"]:disabled) {
+  --controle-fundo:#eee;
+  --controle-tinta:#424242;
+  --controle-borda:#424242;
+  opacity:1!important;
+ }
+ @media(forced-colors:active) {
+  :where(button,a[href],summary,input,select,textarea):focus-visible {
+   outline:3px solid Highlight!important; box-shadow:none!important;
+  }
+ }
+}

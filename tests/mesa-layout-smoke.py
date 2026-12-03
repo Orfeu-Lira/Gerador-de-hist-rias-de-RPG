@@ -10,6 +10,7 @@ from playwright.sync_api import expect, sync_playwright
 PUBLIC = Path(__file__).resolve().parents[1] / "public"
 HOST = "https://mesa-layout.test"
 NOW = "2026-12-03T13:00:00Z"
+AUDIT_CONTROLES = (Path(__file__).with_name("controles-visuais.cjs")).read_text()
 
 
 def verificar(browser, width, admin=False):
@@ -81,6 +82,25 @@ def verificar(browser, width, admin=False):
         else:
             assert width_actual <= width_available + 1, (tela, width_actual, width_available)
             assert not overflow, (tela, overflow)
+        # Confere cor de texto e contorno nas ações de maior prioridade em cada estado.
+        controles = page.evaluate(AUDIT_CONTROLES, f"#v-{tela} button.principal, #v-{tela} summary")
+        for c in controles:
+            if c["disabled"]:
+                assert c["tipoBorda"] == "dashed", (tela,c)
+            else:
+                assert c["contraste"] >= 4.5 and c["larguraBorda"] >= 1, (tela,c)
+                assert c["altura"] >= 43.9, (tela,c)
+        if tela in ("gerador","amigos","musica","tutorial","suporte") and width==390:
+            selecao=f"#v-{tela} button.principal:not(:disabled), #v-{tela} summary"
+            page.evaluate("document.body.dataset.mesaTema='escuro'")
+            assert all(c["contraste"]>=4.5 for c in page.evaluate(AUDIT_CONTROLES,selecao)),(tela,"escuro")
+            page.evaluate("document.body.classList.add('mesa-alto-contraste')")
+            assert all(c["contraste"]>=7 for c in page.evaluate(AUDIT_CONTROLES,selecao)),(tela,"alto contraste")
+            page.evaluate("document.body.classList.remove('mesa-alto-contraste'); document.body.dataset.mesaTema='claro'")
+        if os.getenv("AUDIT_CONTROLES"):
+            todos=page.evaluate(AUDIT_CONTROLES,f"#v-{tela} button:not(.dado,.link)")
+            criticos=[(x["id"],round(x["contraste"],2)) for x in todos if x["contraste"]<4.5 and not x["disabled"]]
+            print(f"{width}/{tela} {len(todos)} controles, contraste insuficiente: {criticos}",flush=True)
         visited.append(tela)
 
     def navegar(tela, modo=None):
@@ -208,6 +228,17 @@ def verificar(browser, width, admin=False):
     data["/api/eu"] = {"logado": False}
     page.goto(HOST)
     medir("conta")
+    link=page.locator("#ir-cadastro")
+    assert "underline" in link.evaluate("(b)=>getComputedStyle(b).textDecorationLine")
+    # Foco de teclado independente de hover nas duas aparências e no alto contraste.
+    page.keyboard.press("Tab")
+    link.focus()
+    assert link.evaluate("(e)=>e.matches(':focus-visible') && getComputedStyle(e).outlineStyle==='solid'")
+    page.evaluate("document.body.dataset.mesaTema='escuro'")
+    assert page.evaluate(AUDIT_CONTROLES,"#f-login button.principal")[0]["contraste"]>=4.5
+    page.evaluate("document.body.classList.add('mesa-alto-contraste')")
+    acoes=page.evaluate(AUDIT_CONTROLES,"#f-login button.principal")
+    assert acoes[0]["contraste"]>=7 and acoes[0]["bg"]=="rgb(21, 21, 21)",acoes
     assert not errors, errors
     print(f"{width}px: {len(set(visited))} telas; {len(visited)} estados")
     page.close()

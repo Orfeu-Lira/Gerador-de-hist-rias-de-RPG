@@ -8,6 +8,7 @@ from playwright.sync_api import expect, sync_playwright
 
 PUBLIC = Path(__file__).resolve().parents[1] / "public"
 HOST = "https://mesa-online-ui.test"
+AUDIT_CONTROLES = Path(__file__).with_name("controles-visuais.cjs").read_text()
 BASE = "/api/comunidade/campanhas"
 TYPES = {".svg": "image/svg+xml", ".html": "text/html", ".css": "text/css", ".js": "application/javascript"}
 NOW = "2026-12-03T12:00:00Z"
@@ -269,6 +270,14 @@ def testar(browser, largura, altura, mobile):
     expect(page.locator("#campanha-mestre-painel")).to_be_visible()
     expect(page.locator("#campanha-mestre-titulo")).to_be_focused()
     expect(page.locator("#campanha-mestre-status")).to_have_text("Painel pronto.")
+    acoes=page.evaluate(AUDIT_CONTROLES,"#campanha-mestre-narrar, #pistas-mestre-atalho, .mestre-seletor button, #campanha-mestre-salvar")
+    ativos=[c for c in acoes if not c["disabled"]]
+    assert all(c["contraste"]>=4.5 and c["bordaContraste"]>=3 and c["altura"]>=44 for c in ativos),acoes
+    principal=next(c for c in acoes if c["id"]=="campanha-mestre-narrar")
+    secundario=next(c for c in acoes if c["id"]=="pistas-mestre-atalho")
+    assert principal["bg"]=="rgb(234, 197, 134)" and principal["bg"]!=secundario["bg"],acoes
+    assert next(c for c in acoes if c["marcado"])["bg"]!=secundario["bg"],acoes
+    assert next(c for c in acoes if c["id"]=="campanha-mestre-salvar")["tipoBorda"]=="dashed",acoes
     expect(page.locator("#campanha-mestre-participantes #campanha-membros")).to_be_visible()
     expect(page.locator("[data-mestre-area=sessao]")).to_have_attribute("aria-pressed","true")
     expect(page.locator("#campanha-mestre-notas")).to_be_hidden()
