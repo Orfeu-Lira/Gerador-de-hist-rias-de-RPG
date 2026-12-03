@@ -8,6 +8,7 @@
     document.removeEventListener('pointerdown',fechar);
     document.removeEventListener('keydown',fechar);
     intro.remove();
+    document.dispatchEvent(new Event('mesa:abertura-concluida'));
   }
   let reduzir=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   try{reduzir=reduzir||JSON.parse(localStorage.getItem('mesa-a11y-v1')||'{}').movimento===true;}catch{}

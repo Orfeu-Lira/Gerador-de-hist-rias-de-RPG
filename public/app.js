@@ -110,6 +110,22 @@ let mesaAntesDaMusica='inicio';
  }
  pagina.append(hero,el('h2','O que vamos jogar?', 'mesa-home-ferramentas-titulo'),grade,el('h2','Suas ferramentas','mesa-home-ferramentas-titulo'),ferramentas);$('v-gerador').before(pagina);
 })();
+let mesaPortalFrame=0;
+function mesaPortalAnimar(){
+ const arte=document.querySelector('.mesa-portal-arte');
+ if(!arte||mesaTelaVisivel!=='inicio'||document.hidden||$('mesa-abertura'))return;
+ cancelAnimationFrame(mesaPortalFrame);
+ arte.classList.remove('mesa-portal-animada');
+ if(mesaMovimentoReduzido())return;
+ const retomar=()=>mesaTelaVisivel==='inicio'&&!document.hidden&&!mesaMovimentoReduzido();
+ mesaPortalFrame=requestAnimationFrame(()=>{
+  mesaPortalFrame=requestAnimationFrame(()=>{
+   if(retomar())arte.classList.add('mesa-portal-animada');
+  });
+ });
+}
+document.addEventListener('mesa:abertura-concluida',mesaPortalAnimar);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)mesaPortalAnimar();});
 function mesaMenuAtualizar(tela){
  document.querySelectorAll('#nav button[data-tela],#mesa-mobile-nav button[data-tela]').forEach(b=>{
   const ativo=b.dataset.tela===tela && (!b.hasAttribute('data-modo-gerador') || b.dataset.modoGerador===String(!$('f-gerar-npc').hidden));
@@ -334,7 +350,7 @@ function mostrar(tela, restaurando=false) {
   if (tela === 'compartilhadas') carregarCompartilhadas();
   if (tela === 'mensagens') iniciarMensagens();
   if (tela === 'campanhas') iniciarCampanhas();
-  if (tela === 'inicio') mesaSaudacao();
+  if (tela === 'inicio') {mesaSaudacao();if(mudou)mesaPortalAnimar();}
 }
 $('abrir-tutorial-menu').onclick=()=>navegarMesa('tutorial');
 $('solo-ir-gerador')?.addEventListener('click',()=>navegarMesa('gerador'));

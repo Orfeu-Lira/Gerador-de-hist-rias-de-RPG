@@ -49,6 +49,12 @@ O servidor local entrega o HTML de `public/` na raiz, mas não serve seus arquiv
 
 Execute `npm test` para os testes de módulos, dados e sessões. O workflow de segurança também verifica sintaxe e fontes protegidas e executa um teste anônimo em uma URL configurada. Testes autenticados, integração com o banco, chamadas reais de IA e uso em navegador precisam de ambiente e contas de teste adequados; aprovação dos testes unitários não prova que esses fluxos funcionam em produção.
 
+## Validação da interface: celular e desktop
+
+Toda atualização de interface do Mesa deve incluir o mesmo fluxo em celular e desktop. Confira pelo menos uma tela estreita (320 ou 390 px) e uma larga (1280 px), sem depender de passar o mouse para acessar ações. Alterações de animação devem ser testadas com movimento ativo e com a preferência de reduzir movimento, incluindo a passagem da tela de carregamento para o início.
+
+Os cenários do navegador ficam em `tests/solo-mobile-smoke.py`. Com Python, Playwright e Chromium instalados, execute `CHROMIUM=/caminho/do/chromium python tests/solo-mobile-smoke.py`. Essa suíte usa respostas simuladas da API, sem escrever nas campanhas reais.
+
 ## Segurança e operação
 
 - Mantenha os cookies e a configuração de origem coerentes com o endereço HTTPS utilizado. Quando frontend e API estão em sites diferentes, navegadores podem bloquear cookies de terceiros.

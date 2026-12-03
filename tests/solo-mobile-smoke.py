@@ -24,9 +24,10 @@ RECURSOS = dict(pv=7, pvMax=7, mana=10, manaMax=10, nivel=1, dnd=True, itens=[TO
 TYPES = {".svg": "image/svg+xml",".html": "text/html", ".css": "text/css", ".js": "application/javascript"}
 
 
-def open_page(browser, width, logged_in, height=844, large_text=False):
+def open_page(browser, width, logged_in, height=844, large_text=False, motion=None, mobile_emulation=False):
     page = browser.new_page(viewport={"width": width, "height": height}, service_workers="block",
-                            reduced_motion="no-preference" if width in (320, 390) and logged_in else "reduce", has_touch=width < 851)
+                            reduced_motion=motion or ("no-preference" if width in (320, 390) and logged_in else "reduce"),
+                            has_touch=width < 851, is_mobile=mobile_emulation)
     page.set_default_timeout(7000)
     errors, created = [], []
     persisted = {}
@@ -37,7 +38,11 @@ def open_page(browser, width, logged_in, height=844, large_text=False):
     test = {"nome": "Examinar fechadura", "dado": 20, "quantidade": 1, "modificador": 3,
             "dificuldade": 12, "explicacao": "A fechadura está escondida.", "tipo": "teste"}
     page.add_init_script("""window.mesaMotionEvents = [];
-        document.addEventListener('animationstart', event => window.mesaMotionEvents.push(event.animationName));""")
+        window.mesaPortalStarts = [];
+        document.addEventListener('animationstart', event => {
+            window.mesaMotionEvents.push(event.animationName);
+            if (event.animationName === 'mesa-d20-orbitar') window.mesaPortalStarts.push(Boolean(document.querySelector('#mesa-abertura')));
+        });""")
     if large_text:
         page.add_init_script("localStorage.setItem('mesa-a11y-v1', JSON.stringify({fonte:true,movimento:true}));")
     if width == 1280:
@@ -151,6 +156,26 @@ with sync_playwright() as playwright:
     expect(notice).to_be_hidden()
     assert not errors, errors
     page.close()
+    for width, mobile in ((390, True), (1280, False)):
+        page, errors, _ = open_page(browser, width, True, 840, motion="no-preference", mobile_emulation=mobile)
+        portal = page.locator(".mesa-portal-arte img")
+        expect(portal).to_be_visible()
+        page.wait_for_function("window.mesaPortalStarts.length >= 1")
+        assert page.evaluate("window.mesaPortalStarts") == [False], "O dado começou por baixo da abertura"
+        page.wait_for_function("""() => {
+            const transform = getComputedStyle(document.querySelector('.mesa-portal-arte img')).transform;
+            return transform !== 'none' && transform !== 'matrix(1, 0, 0, 1, 0, 0)';
+        }""")
+        if mobile:
+            assert portal.bounding_box()["width"] >= 85, "O d20 no celular ficou pequeno demais"
+        nav = "#mesa-mobile-nav" if mobile else "#nav"
+        page.locator(".mesa-home-modos").get_by_role("button", name="Criar NPC").click()
+        expect(page.locator("#f-gerar-npc")).to_be_visible()
+        page.locator(nav + " button[data-tela=inicio]").click()
+        page.wait_for_function("window.mesaPortalStarts.length >= 2")
+        assert not any(page.evaluate("window.mesaPortalStarts"))
+        assert not errors, errors
+        page.close()
     for width, height, large_text in ((320, 620, True), (390, 800, False), (1280, 844, False)):
         print(f"Testando {width}×{height}, texto ampliado: {large_text}", flush=True)
         page, errors, created = open_page(browser, width, True, height, large_text)
@@ -165,6 +190,8 @@ with sync_playwright() as playwright:
         page.wait_for_function("document.querySelector('.mesa-portal-arte img').naturalWidth > 0")
         expect(portal).to_have_css("animation-name", "mesa-d20-orbitar" if width == 390 else "none")
         expect(page.locator(".mesa-portal-orbita")).to_have_css("animation-name", "mesa-runa-orbita" if width == 390 else "none")
+        if width != 390:
+            assert page.evaluate("window.mesaPortalStarts") == [], "A redução de movimento deve impedir o efeito"
 
         if os.getenv("MESA_SCREENSHOTS") and width in (390, 1280):
             page.screenshot(path=f"/tmp/mesa-home-{width}.png", full_page=True)
