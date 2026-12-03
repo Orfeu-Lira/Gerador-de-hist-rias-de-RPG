@@ -1,6 +1,7 @@
 const painelMestre=require('./campanha-mestre');
 const discordVoz=require('./discord-voz');
 const campanhaConversa=require('./campanha-conversa');
+const campanhaSessao=require('./campanha-sessao');
 // Mesa — backend Express preparado para Vercel com PostgreSQL/Supabase.
 const crypto = require('crypto');
 const comunidadeUtil=require('./comunidade-util');
@@ -591,13 +592,14 @@ app.get('/api/comunidade/campanhas/:id',asyncHandler(async(req,res)=>{
  const minhaFicha=fichas.find(f=>f.eu),grupo=fichas.map(f=>({apelido:f.apelido,eu:f.eu,...grupoRpg.ficha(f,f.recursos,s.modo_recursos,true)}));
  const rodada=s.modo_mestre==='ia'?await campanhaRodada(client,s):null;const pendentes=rodada?.estado.prontos||0;
  const conversaDaMesa=conversa?await campanhaConversa.listar(client,s.id,u.id,conversaDepois):null;
- if(conversa)res.set('Cache-Control','private, no-store');
- return {dados:{...(conversa?{conversa:conversaDaMesa}:{}),discordVoz:s.encerrada?null:(s.discord_voz??null),titulo:s.titulo,descricao:s.descricao,minha:s.minha,encerrada:s.encerrada,membros:membros.rows,eventos:depois?eventos.rows:eventos.rows.reverse(),modoMestre:s.modo_mestre,modoRecursos:s.modo_recursos,origem:s.minha&&s.modo_mestre==='humano'?s.origem_historia:{titulo:s.origem_historia?.titulo,trilha:s.origem_historia?.trilha},iaIniciada:s.ia_iniciada,iaOcupada:grupoRpg.ocupado(s),pendentes,rodada:rodada?rodadaPublica(rodada,u):null,grupo,compartilhar:!!minhaFicha?.compartilhar_ficha,opcoes:grupoRpg.opcoes(minhaFicha,minhaFicha?.recursos,s.modo_recursos),grimorio:minhaFicha?recursosRpg.estado(minhaFicha,minhaFicha.recursos,s.modo_recursos).grimorio:null}};
+ res.set('Cache-Control','private, no-store');
+ return {dados:{...(conversa?{conversa:conversaDaMesa}:{}),discordVoz:s.encerrada?null:(s.discord_voz??null),sessao:campanhaSessao.estado(s),titulo:s.titulo,descricao:s.descricao,minha:s.minha,encerrada:s.encerrada,membros:membros.rows,eventos:depois?eventos.rows:eventos.rows.reverse(),modoMestre:s.modo_mestre,modoRecursos:s.modo_recursos,origem:s.minha&&s.modo_mestre==='humano'?s.origem_historia:{titulo:s.origem_historia?.titulo,trilha:s.origem_historia?.trilha},iaIniciada:s.ia_iniciada,iaOcupada:grupoRpg.ocupado(s),pendentes,rodada:rodada?rodadaPublica(rodada,u):null,grupo,compartilhar:!!minhaFicha?.compartilhar_ficha,opcoes:grupoRpg.opcoes(minhaFicha,minhaFicha?.recursos,s.modo_recursos),grimorio:minhaFicha?recursosRpg.estado(minhaFicha,minhaFicha.recursos,s.modo_recursos).grimorio:null}};
  });
 }));
 const rotasPainelMestre=painelMestre.rotas(comCampanha);
 app.get('/api/comunidade/campanhas/:id/painel-mestre',asyncHandler(rotasPainelMestre.ler));
 app.patch('/api/comunidade/campanhas/:id/painel-mestre',asyncHandler(rotasPainelMestre.editar));
+app.patch('/api/comunidade/campanhas/:id/sessao/:tipo',asyncHandler(campanhaSessao.rota(comCampanha)));
 app.patch('/api/comunidade/campanhas/:id/discord-voz',asyncHandler(discordVoz.rota(comCampanha)));
 app.post('/api/comunidade/campanhas/:id/conversa',asyncHandler(async(req,res)=>{
  const d=campanhaConversa.mensagem(req.body);if(!d)return res.status(400).json({erro:'Escreva uma mensagem de até 1.200 caracteres.'});

@@ -17,6 +17,12 @@ HIST = "O salão da fortaleza está frio. A luz das brasas revela uma inscriçã
 def testar(browser, largura, altura, mobile):
     page = browser.new_page(viewport={"width": largura, "height": altura}, has_touch=mobile, is_mobile=mobile,
                             service_workers="block", reduced_motion="reduce")
+    page.add_init_script("""window.scenePlays=0;
+      Object.defineProperty(HTMLMediaElement.prototype,'paused',{get(){return !this._playing}});
+      HTMLMediaElement.prototype.play=function(){if(this.src.includes("Snowdrop"))window.scenePlays++;this._playing=true;return Promise.resolve()};
+      HTMLMediaElement.prototype.pause=function(){this._playing=false};
+      HTMLMediaElement.prototype.load=function(){};
+    """)
     page.set_default_timeout(8500)
     erros, mutacoes = [], []
     page.on("pageerror", lambda erro: erros.append(str(erro)))
@@ -39,6 +45,7 @@ def testar(browser, largura, altura, mobile):
 
     conversa = {m["id"]: [] for m in todas+[outra]}
     voz = {}
+    sessoes = {"14": {k:dict(revisao=0,conteudo=None) for k in ("cena","resumo")}}
     painel_mestre = dict(revisao=0,notas="",encontro=dict(rodada=1,atual=None,combatentes=[]))
     historicos = {"11": [evento(i, str(i)+" "+HIST) for i in range(1, 9)], "12": [], "13": [evento(1, "Fim da aventura.")], "14": []}
 
@@ -82,10 +89,17 @@ def testar(browser, largura, altura, mobile):
                     resp = dict(m, modoMestre=m["modo_mestre"], modoRecursos="mana" if id=="11" else "padrao",
                               membros=membros, grupo=[ficha] if id=="11" else [], iaOcupada=False, iaIniciada=estado["iniciar"],
                               rodada=rodada() if id=="11" else None, compartilhar=False,
-                              eventos=[e for e in historicos[id] if int(e["id"])>depois], origem={}, discordVoz=voz.get(id),
+                              eventos=[e for e in historicos[id] if int(e["id"])>depois], origem={}, discordVoz=voz.get(id), sessao=sessoes.get(id),
                               conversa=[c for c in conversa[id] if int(c["id"])>int(parse_qs(u.query).get("conversaDepois",[0])[0])])
                 else:
                     op=pedacos[1]
+                    if op=="sessao":
+                        assert id=="14" and m["minha"] and method=="PATCH"
+                        body=json.loads(route.request.post_data); k=pedacos[2]; publi=sessoes[id]
+                        if body["revisao"]!=publi[k]["revisao"]:
+                            return route.fulfill(status=409,json={"erro":"A sessão mudou em outra aba."})
+                        publi[k]=dict(revisao=body["revisao"]+1,conteudo=body["conteudo"])
+                        return route.fulfill(json=publi)
                     if op=="painel-mestre":
                         assert id=="14", "Somente a campanha com mestre humano pode consultar o painel no teste"
                         if method=="PATCH":
@@ -229,11 +243,16 @@ def testar(browser, largura, altura, mobile):
     page.locator("#campanha-narrar-ia").click()
     expect(page.locator("#campanha-teste-calculo")).to_contain_text("1d20 + 3 · CD/CA 13")
     expect(page.locator("#campanha-ia-status")).to_contain_text("role o teste")
+    page.locator("#sessao-foco").click()
+    expect(page.locator("[data-sessao-atalho=dados]")).to_be_visible()
+    page.locator("[data-sessao-atalho=dados]").click()
+    expect(page.locator("#campanha-teste-rolar")).to_be_focused()
     page.locator("#campanha-teste-rolar").click()
     expect(historico).to_contain_text("Resposta do Mestre após o teste.")
     expect(page.locator("#campanha-evento")).to_be_visible()
     expect(page.locator("#campanha-teste-ia")).to_be_hidden()
     assert len([x for x in mutacoes if x[1]=="narrar"])==2
+    page.locator("#sessao-foco").click()
     page.locator("#campanha-voltar").click()
     lobby.locator("#campanha-criacao summary").click()
     page.locator("#campanha-origem").select_option("8")
@@ -269,7 +288,65 @@ def testar(browser, largura, altura, mobile):
     expect(page.locator("#campanha-tipo")).to_have_value("narracao")
     expect(page.locator("#campanha-texto")).to_be_focused()
     expect(page.locator("#campanha-texto")).to_have_value("")
+    # A fase de jogo e o rascunho não se perdem ao alternar a interface.
+    page.locator("#campanha-texto").fill("Meu rascunho.")
+    page.locator("#sessao-foco").click()
+    expect(page.locator("#sessao-foco")).to_have_attribute("aria-pressed","true")
+    page.locator("[data-sessao-atalho=dados]").click()
+    expect(page.locator("#campanha-dados-livres")).to_have_js_property("open",True)
+    page.locator("[data-sessao-atalho=grupo]").click()
+    expect(page.locator("#campanha-grupo")).to_be_visible()
+    page.locator("[data-campanha-aba=narrativa]").click()
+    expect(page.locator("#campanha-texto")).to_have_value("Meu rascunho.")
+    page.locator("[data-sessao-atalho=som]").click()
+    expect(page.locator("#campanha-trilha")).to_be_visible()
+    page.locator("[data-campanha-aba=narrativa]").click()
+    page.locator("[data-sessao-atalho=mestre]").click()
+    page.locator("#sessao-editor summary").click()
+    page.locator("#sessao-ed-titulo").fill("A Cripta do Rei")
+    page.locator("#sessao-ed-texto").fill("O portão se abriu.")
+    page.locator("#sessao-ed-arte").select_option("cripta")
+    page.locator("#sessao-ed-trilha").select_option("misterio")
+    page.get_by_role("button",name="Revelar ao grupo").click()
+    expect(page.locator("#sessao-form-cena [role=status]")).to_contain_text("publicada")
+    page.locator("#sessao-ed-decisoes").fill("Entrar pela escadaria")
+    page.locator("#sessao-ed-pistas").fill("Brasão dourado")
+    page.locator("#sessao-ed-pendencias").fill("Achar a chave")
+    page.get_by_role("button",name="Publicar resumo").click()
+    expect(page.locator("#sessao-form-resumo [role=status]")).to_contain_text("publicado")
+    # Um poll de outra aba não pisa no rascunho local.
+    page.locator("#sessao-ed-titulo").fill("Cena em preparo")
+    sessoes["14"]["cena"]={"revisao":2,"conteudo":dict(sessoes["14"]["cena"]["conteudo"],titulo="A Cripta do Rei · noite")}
+    expect(page.locator("#sessao-form-cena [data-sessao-recarregar]")).to_be_visible(timeout=9000)
+    expect(page.locator("#sessao-ed-titulo")).to_have_value("Cena em preparo")
+    page.locator("#sessao-form-cena [data-sessao-recarregar]").click()
+    expect(page.locator("#sessao-ed-titulo")).to_have_value("A Cripta do Rei · noite")
+    # Reabra como jogador: nada do mestre e nenhum áudio automático.
+    outra["minha"]=False
+    page.locator("#campanha-voltar").click()
+    lobby.locator(".campanha-cartao").filter(has_text="Mesa nova").get_by_role("button",name="Abrir mesa").click()
+    expect(page.locator("#campanha-mestre-aba")).to_be_hidden()
+    expect(page.locator("#sessao-cena-titulo")).to_contain_text("A Cripta do Rei · noite")
+    expect(page.locator("#sessao-resumo")).to_be_visible()
+    expect(page.locator("#campanha-passar")).to_be_hidden()
+    page.locator("#sessao-foco").click()
+    expect(page.locator(".campanha-abas")).to_be_hidden()
+    assert page.evaluate("window.scenePlays")==0
+    page.locator("#sessao-cena summary").click()
+    expect(page.locator("#sessao-cena img")).to_have_js_property("complete",True)
+    assert page.locator("#sessao-cena img").evaluate("(img)=>img.naturalWidth")>0
+    expect(page.locator("#sessao-cena-conteudo")).to_contain_text("O portão se abriu.")
+    page.get_by_role("button",name="Ouvir Snowdrop").click()
+    expect(page.locator("#musica-mini")).to_be_visible()
+    expect(page.locator("#musica-mini-nome")).to_contain_text("Snowdrop")
+    expect(page.locator("#campanha-narrativa-painel")).to_be_visible()
+    page.locator("#musica-mini-fechar").click()
+    page.locator("#sessao-resumo summary").click()
+    expect(page.locator("#sessao-resumo-conteudo")).to_contain_text("Brasão dourado")
+    expect(page.locator("#sessao-resumo-conteudo")).not_to_contain_text("Pista privada")
     assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+    if largura==390 and os.getenv("MESA_SESSAO_SCREENSHOT"):
+        page.screenshot(path=os.environ["MESA_SESSAO_SCREENSHOT"],full_page=True)
     assert not erros, erros
     page.close()
 

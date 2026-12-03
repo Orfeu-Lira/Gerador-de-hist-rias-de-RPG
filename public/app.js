@@ -3413,7 +3413,7 @@ function detectarCinema(texto){
 }
 function limparCampanha(){
  clearInterval(campanhaTimer);campanhaTimer=null;$('campanha-membros').replaceChildren();delete $('campanha-membros')._mesaHash;campanhaVersao++;campanhaId=null;campanhaCursor=null;campanhaCarregando=false;campanhaPendente=null;campanhaPersonagemAtual='';campanhaIA=false;campanhaIABusy=false;campanhaBloqueada=false;campanhaRodadaDados=null;campanhaAutoChave='';campanhaIniciada=false;campanhaEnviando=false;delete $('campanha-hud').dataset.hash;delete $('campanha-rodada-lista').dataset.hash;$('campanha-hud').replaceChildren();$('campanha-rodada-lista').replaceChildren();campanhaGrupoCache='';campanhaGrimorioCache='';campanhaTrilhaCache='';$('campanha-historia-base').hidden=true;$('campanha-historia-base-texto').replaceChildren();delete $('campanha-historia-base-texto').dataset.hash;$('campanha-grupo-lista').replaceChildren();$('campanha-grimorio').replaceChildren();$('campanha-trilha').replaceChildren();$('campanha-ficha-dialog').close();$('campanha-compartilhar').checked=false;delete $('campanha-uso').dataset.hash;$('campanha-personagem').replaceChildren(new Option('Sem personagem vinculado',''));
- fecharCinema();mesaPainelMestre.limpar();mesaDiscordVoz.limpar();mesaComunicacao.limpar();campanhaHistoricoLimpar();campanhaListaHash=null;campanhaListaDados=[];$('campanha-historico').replaceChildren();$('campanha-membros').replaceChildren();$('campanha-amigo').replaceChildren();$('campanhas-lista').replaceChildren();$('campanha-texto').value='';$('campanha-sala').hidden=true;$('campanhas-lobby').hidden=false;campanhaStatus('');mesaComunicacao.atualizar();
+ fecharCinema();mesaPainelMestre.limpar();mesaCampanhaSessao.limpar();mesaDiscordVoz.limpar();mesaComunicacao.limpar();campanhaHistoricoLimpar();campanhaListaHash=null;campanhaListaDados=[];$('campanha-historico').replaceChildren();$('campanha-membros').replaceChildren();$('campanha-amigo').replaceChildren();$('campanhas-lista').replaceChildren();$('campanha-texto').value='';$('campanha-sala').hidden=true;$('campanhas-lobby').hidden=false;campanhaStatus('');mesaComunicacao.atualizar();
 }
 let campanhaListaDados=[],campanhaFiltro='ativas',campanhaListaHash=null,campanhaListaCarregando=false,campanhaListaUltima=0;
 const campanhaFiltros={ativas:['Em jogo','Nenhuma mesa em jogo. Crie uma campanha ou aceite um convite.'],convites:['Convites','Nenhum convite pendente.'],arquivo:['Arquivo','Nenhuma mesa encerrada.']};
@@ -3474,7 +3474,7 @@ async function carregarCampanhas(){
 let campanhaPersonagemAtual='',campanhaFichas=[],campanhaIA=false,campanhaIABusy=false,campanhaIaLocal=false,campanhaOrigemDados=[],campanhaGrupoCache='',campanhaGrimorioCache='',campanhaFichaRetorno=null,campanhaTrilhaCache='',campanhaBloqueada=false,campanhaRodadaDados=null,campanhaAutoChave='',campanhaIniciada=false,campanhaEnviando=false;
 const campanhaAbas={mestre:'campanha-mestre-painel',conversa:'campanha-chat',narrativa:'campanha-narrativa-painel',grupo:'campanha-grupo',som:'campanha-som-painel',mesa:'campanha-config'};
 function campanhaAba(k){for(const [n,id] of Object.entries(campanhaAbas))$(id).hidden=n!==k;for(const b of document.querySelectorAll('[data-campanha-aba]'))b.setAttribute('aria-pressed',String(b.dataset.campanhaAba===k));mesaComunicacao.atualizar();if(k==='mestre')mesaPainelMestre.abrir();}
-for(const b of document.querySelectorAll('[data-campanha-aba]'))b.onclick=()=>{campanhaAba(b.dataset.campanhaAba);if(b.dataset.campanhaAba==='narrativa'){if(campanhaSeguir)campanhaIrFim();else campanhaPintarHistorico();}};
+for(const b of document.querySelectorAll('[data-campanha-aba]'))b.onclick=()=>{campanhaAba(b.dataset.campanhaAba);if(b.dataset.campanhaAba==='narrativa'){if(campanhaSeguir)campanhaIrFim();else campanhaPintarHistorico();if($('campanha-sala').dataset.sessaoFoco==='true')$('sessao-foco').focus({preventScroll:true});}};
 $('campanha-som-painel').append($('campanha-efeitos-controles'));
 for(const g of GENEROS)$('campanha-genero').add(new Option(g,g));for(const t of TONS)$('campanha-tom').add(new Option(t,t));for(const c of Object.keys(classesVidaDnd))$('campanha-ficha-classe').add(new Option(c,c));
 async function campanhaCarregarOrigens(){const v=campanhaVersao,sel=$('campanha-origem'),ant=sel.value;const a=await api('/api/aventuras');if(v!==campanhaVersao||mesaTelaVisivel!=='campanhas')return;campanhaOrigemDados=a;sel.replaceChildren(new Option('Criar nova jornada',''));for(const x of a)sel.add(new Option(x.conteudo?.titulo||'Aventura '+x.id,String(x.id)));if([...sel.options].some(o=>o.value===ant))sel.value=ant;}
@@ -3489,7 +3489,8 @@ function campanhaPintarRodada(d){
  $('campanha-rodada').hidden=!campanhaIA||!r;$('campanha-dados-livres').hidden=campanhaIA||d.encerrada;
  campanhaBloqueada=campanhaIA&&(!d.iaIniciada||ocupada||r?.fase!=='acoes'||!euRodada?.precisa||euRodada.feito);
  $('campanha-teste-ia').hidden=!campanhaIA||!d.iaIniciada||!euRodada?.teste||euRodada.feito||d.encerrada;
- if(!campanhaIA||!r)return;
+ mesaCampanhaSessao.atualizarAtalhos();
+ if(!campanhaIA||!r){$('campanha-passar').hidden=true;return;}
  const a=$('campanha-rodada-lista'),hash=JSON.stringify([r,d.minha,ocupada]);if(a.dataset.hash!==hash){a.dataset.hash=hash;a.replaceChildren();for(const j of r.jogadores){const linha=el('div','','campanha-rodada-jogador'),s=j.feito?(j.passou?'Passou a vez':'Confirmado'):!j.precisa?(r.fase==='testes'?'Sem teste':'Ausente'):(r.fase==='testes'?'Aguardando teste':'Aguardando ação');linha.append(el('strong',j.apelido+(j.eu?' (você)':'')),el('span',s,'campanha-jogador-estado'+(j.feito?' campanha-confirmado':'')));if(d.minha&&!j.eu&&!j.feito&&(r.fase==='acoes'||(j.precisa&&j.disponivel))&&!ocupada){const b=el('button',j.disponivel?'Marcar ausente':'Marcar disponível');b.type='button';b.onclick=()=>campanhaDisponibilidade(!j.disponivel,j.apelido);linha.append(b);}a.append(linha);}}
  const titulo=!d.iaIniciada?'Preparando a mesa':(r.fase==='testes'?'Testes da rodada':'Ações da rodada');
  const tituloEl=$('campanha-rodada-titulo'),tituloTexto=titulo+' · '+r.prontos+'/'+r.total;
@@ -3559,7 +3560,7 @@ $('campanha-historico').addEventListener('scroll',()=>{
 },{passive:true});
 $('campanha-ir-fim').onclick=()=>{$('campanha-historico').focus({preventScroll:true});campanhaIrFim();};
 async function abrirCampanha(id){
- campanhaVersao++;$('campanha-membros').replaceChildren();delete $('campanha-membros')._mesaHash;mesaPainelMestre.limpar();mesaDiscordVoz.limpar();mesaComunicacao.limpar();campanhaAutoChave='';campanhaRodadaDados=null;campanhaIniciada=false;campanhaEnviando=false;delete $('campanha-hud').dataset.hash;delete $('campanha-rodada-lista').dataset.hash;campanhaGrupoCache='';campanhaGrimorioCache='';campanhaTrilhaCache='';delete $('campanha-uso').dataset.hash;campanhaAba('narrativa');$('campanha-rodada-detalhes').open=false;$('campanha-dados-livres').open=false;campanhaHistoricoLimpar();$('campanha-rodada').hidden=true;$('campanha-hud').hidden=true;$('campanha-evento').hidden=true;$('campanha-teste-ia').hidden=true;$('campanha-dados-livres').hidden=true;$('campanha-sala-titulo').textContent='Abrindo mesa…';$('campanha-modo-label').textContent='';$('campanha-tipo').value='acao';campanhaId=String(id);campanhaCursor=null;campanhaPendente=null;campanhaCarregando=false;$('campanha-historico').replaceChildren();$('campanha-texto').value='';$('campanhas-lobby').hidden=true;$('campanha-sala').hidden=false;
+ campanhaVersao++;$('campanha-membros').replaceChildren();delete $('campanha-membros')._mesaHash;mesaPainelMestre.limpar();mesaCampanhaSessao.limpar();mesaDiscordVoz.limpar();mesaComunicacao.limpar();campanhaAutoChave='';campanhaRodadaDados=null;campanhaIniciada=false;campanhaEnviando=false;delete $('campanha-hud').dataset.hash;delete $('campanha-rodada-lista').dataset.hash;campanhaGrupoCache='';campanhaGrimorioCache='';campanhaTrilhaCache='';delete $('campanha-uso').dataset.hash;campanhaAba('narrativa');$('campanha-rodada-detalhes').open=false;$('campanha-dados-livres').open=false;campanhaHistoricoLimpar();$('campanha-rodada').hidden=true;$('campanha-hud').hidden=true;$('campanha-evento').hidden=true;$('campanha-teste-ia').hidden=true;$('campanha-dados-livres').hidden=true;$('campanha-sala-titulo').textContent='Abrindo mesa…';$('campanha-modo-label').textContent='';$('campanha-tipo').value='acao';campanhaId=String(id);campanhaCursor=null;campanhaPendente=null;campanhaCarregando=false;$('campanha-historico').replaceChildren();$('campanha-texto').value='';$('campanhas-lobby').hidden=true;$('campanha-sala').hidden=false;
  campanhaStatus('');mesaComunicacao.atualizar();$('campanha-sala-titulo').focus({preventScroll:true});await atualizarCampanha();if(campanhaId===String(id)){await carregarPersonagensCampanha().catch(e=>campanhaStatus(e.message));if(campanhaMestre&&!campanhaEncerrada)await preencherConvites().catch(e=>campanhaStatus(e.message));}
 }
 async function atualizarCampanha(){
@@ -3571,6 +3572,20 @@ async function atualizarCampanha(){
  if(v!==campanhaVersao||mesaTelaVisivel!=='campanhas')return;
  mesaComunicacao.receber(d.conversa,d.encerrada);
  mesaDiscordVoz.mostrar({id,link:d.discordVoz,anfitriao:d.minha,encerrada:d.encerrada,salvar:link=>api(campanhaBase+'/'+id+'/discord-voz','PATCH',{link})});
+ mesaCampanhaSessao.mostrar({id,escopo:v,dados:d.sessao,editar:d.minha&&d.modoMestre==='humano',arquivada:d.encerrada,
+  segue:()=>campanhaSeguir,irFim:campanhaIrFim,atualizar:atualizarCampanha,
+  salvar:(k,corpo)=>api(campanhaBase+'/'+id+'/sessao/'+k,'PATCH',corpo),
+  abrirAba:k=>{const b=document.querySelector('[data-campanha-aba="'+k+'"]');b?.click();b?.focus();},
+  nomeTrilha:k=>k&&Object.hasOwn(sons,k)&&!musicaFaixaExterna(sons[k])?sons[k][0]:null,
+  tocar:async k=>{
+   if(musicaBotao.disabled)return 'Aguarde a música atual carregar.';
+   if(musicaSelecionada.value===k&&!musicaGlobal.paused)return 'Esta trilha já está tocando.';
+   if(musicaSelecionada.value!==k){musicaSelecionada.value=k;musicaSelecionada.onchange();}
+   await musicaBotao.onclick();
+   return musicaGlobal.paused?musicaStatus.textContent:'';
+  }
+ });
+
  campanhaMestre=d.minha;campanhaEncerrada=d.encerrada;campanhaIA=d.modoMestre==='ia';mesaPainelMestre.sala(id,d.minha&&d.modoMestre==='humano',d.encerrada);campanhaIABusy=d.iaOcupada;campanhaBloqueada=false;$('campanha-modo-label').textContent=(campanhaIA?'Mestre IA':'Mestre humano')+' · '+(d.modoRecursos==='mana'?'Mana':'Recursos padrão')+(d.encerrada?' · Arquivo':' · Mesa privada');
  const base=$('campanha-historia-base');base.hidden=campanhaIA||!d.minha||!d.origem?.titulo;const origemTexto=$('campanha-historia-base-texto'),historia=JSON.stringify(d.origem||{});if(origemTexto.dataset.hash!==historia){origemTexto.dataset.hash=historia;origemTexto.replaceChildren();if(!base.hidden){origemTexto.append(el('h3',d.origem.titulo),el('p',d.origem.gancho||''));for(const l of d.origem.locais||[])origemTexto.append(el('p',l));for(const n of d.origem.npcs||[])origemTexto.append(el('p',n.nome+' — '+n.descricao));if(d.origem.vilao)origemTexto.append(el('p','Vilão: '+d.origem.vilao));}}
  const trilha=JSON.stringify([d.titulo,d.origem?.trilha]);if(trilha!==campanhaTrilhaCache){campanhaTrilhaCache=trilha;$('campanha-trilha').replaceChildren();playerDaHistoria($('campanha-trilha'),'','',d.origem?.trilha||'',d.titulo);}
