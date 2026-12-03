@@ -2,6 +2,7 @@ const painelMestre=require('./campanha-mestre');
 const discordVoz=require('./discord-voz');
 const campanhaConversa=require('./campanha-conversa');
 const campanhaSessao=require('./campanha-sessao');
+const campanhaPistas=require('./campanha-pistas');
 // Mesa — backend Express preparado para Vercel com PostgreSQL/Supabase.
 const crypto = require('crypto');
 const comunidadeUtil=require('./comunidade-util');
@@ -600,6 +601,9 @@ const rotasPainelMestre=painelMestre.rotas(comCampanha);
 app.get('/api/comunidade/campanhas/:id/painel-mestre',asyncHandler(rotasPainelMestre.ler));
 app.patch('/api/comunidade/campanhas/:id/painel-mestre',asyncHandler(rotasPainelMestre.editar));
 app.patch('/api/comunidade/campanhas/:id/sessao/:tipo',asyncHandler(campanhaSessao.rota(comCampanha)));
+const rotasPistas=campanhaPistas.rotas(comCampanha);
+app.get('/api/comunidade/campanhas/:id/pistas',asyncHandler(rotasPistas.ler));
+app.post('/api/comunidade/campanhas/:id/pistas',asyncHandler(rotasPistas.escrever));
 app.patch('/api/comunidade/campanhas/:id/discord-voz',asyncHandler(discordVoz.rota(comCampanha)));
 app.post('/api/comunidade/campanhas/:id/conversa',asyncHandler(async(req,res)=>{
  const d=campanhaConversa.mensagem(req.body);if(!d)return res.status(400).json({erro:'Escreva uma mensagem de até 1.200 caracteres.'});

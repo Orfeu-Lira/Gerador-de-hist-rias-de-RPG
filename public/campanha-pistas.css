@@ -1,0 +1,32 @@
+#campanha-pistas { min-width:0; }
+#campanha-pistas .pistas-capa {
+ display:flex; flex-wrap:wrap; justify-content:space-between; align-items:flex-end; gap:12px;
+ padding:clamp(12px,3vw,24px); border:1px solid currentColor; border-radius:14px;
+}
+#campanha-pistas .pistas-capa > div { min-width:0; }
+.pistas-capa :is(h2,p) { margin:.2rem 0; }
+#campanha-pistas :is(.pistas-acoes,.pistas-filtros) { display:flex; flex-wrap:wrap; gap:7px; margin-block:7px; }
+#campanha-pistas .pistas-filtros { margin-block:12px; }
+#campanha-pistas button,#pistas-editor button { min-height:44px; max-width:100%; overflow-wrap:anywhere; }
+#campanha-pistas [aria-pressed=true] { border:2px solid currentColor; font-weight:800; }
+.pistas-grade { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr)); align-items:start; gap:12px; }
+.pistas-carta { border:1px solid currentColor; border-radius:13px; min-width:0; padding:12px; }
+.pistas-carta :is(h3,p,li,strong) { overflow-wrap:anywhere; }
+.pistas-carta h3 { margin:.3rem 0; }
+.pistas-carta [data-pista-texto],.pistas-teorias p { white-space:pre-wrap; }
+.pistas-carta .pistas-etiqueta { font-size:.83rem; font-weight:800; }
+.pistas-carta details { border-top:1px solid currentColor; margin-top:9px; }
+.pistas-teorias { list-style:none; padding:0; margin:.3rem 0; }
+.pistas-teorias li { border-inline-start:2px solid currentColor; padding:3px 8px; margin:6px 0; }
+.pistas-teorias p { margin:.4rem 0; }
+#pistas-editor :is(input,textarea,select) { font-size:16px; }
+#pistas-editor-status:empty { display:none; }
+body:not(.mesa-alto-contraste) #campanha-pistas :is(.pistas-capa,.pistas-carta) { background:#102722; color:var(--console-copy); border-color:var(--console-line); }
+body:not(.mesa-alto-contraste) #campanha-pistas .pistas-capa {
+ background:radial-gradient(ellipse at top right,#326354 0,transparent 68%),#102722;
+}
+body:not(.mesa-alto-contraste) #campanha-pistas .pistas-etiqueta { color:var(--console-ice); }
+body:not(.mesa-alto-contraste) #campanha-pistas button:not(.principal) { background:#193b32; color:var(--console-copy); border:1px solid var(--console-line); border-radius:8px; padding:6px 9px; }
+body:not(.mesa-alto-contraste) #campanha-pistas [aria-pressed=true]:not(.principal) { background:#315d4d; box-shadow:inset 0 -3px 0 #e6c589; border-color:#bd9a62; }
+#campanha-pistas .pistas-filtros { justify-content:flex-start; }
+#campanha-pistas .pistas-filtros button { padding-inline:7px; font-size:.84rem; }

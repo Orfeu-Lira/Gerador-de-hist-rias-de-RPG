@@ -26,6 +26,7 @@
 <link rel="stylesheet" href="./mesa-refino.css?v=1">
 <link rel="stylesheet" href="./mesa-improviso.css?v=1">
 <link rel="stylesheet" href="./campanha-sessao.css?v=1">
+<link rel="stylesheet" href="./campanha-pistas.css?v=1">
 </head>
 <body class="mesa-sem-sessao tela-acesso">
 <div id="mesa-abertura" class="mesa-intro" aria-hidden="true" inert>
@@ -663,13 +664,28 @@
     <details class="folha campanha-painel" id="campanha-criacao"><summary>＋ Criar campanha</summary>
 <form id="campanhas-criar" class="formulario"><label for="campanha-nome">Nome da campanha</label><input id="campanha-nome" required maxlength="100"><label for="campanha-desc">Descrição</label><textarea id="campanha-desc" maxlength="1000" rows="3"></textarea><label for="campanha-origem">História</label><select id="campanha-origem"><option value="">Criar nova jornada</option></select><label for="campanha-genero">Gênero</label><select id="campanha-genero"></select><label for="campanha-tom">Tom</label><select id="campanha-tom"></select><label for="campanha-mestre-modo">Narrador</label><select id="campanha-mestre-modo"><option value="ia">Mestre IA (todos são jogadores)</option><option value="humano">Mestre humano</option></select><label for="campanha-modo-recursos">Recursos</label><select id="campanha-modo-recursos"><option value="padrao">Padrão / espaços de magia</option><option value="mana">Sistema de mana do Mesa</option></select><p class="suave">Uma história selecionada será copiada para a mesa privada. Convide amigos após criar. Cada narração IA usa uma cota Solo de quem a solicita.</p><button class="principal" type="submit">Criar e abrir mesa</button></form></details></div>
   <div id="campanha-sala" hidden>
-    <header class="folha campanha-painel campanha-sala-topo"><button id="campanha-voltar" type="button">‹ Minhas mesas</button><div><h2 id="campanha-sala-titulo" tabindex="-1"></h2><p id="campanha-modo-label"></p></div><nav class="campanha-abas" aria-label="Abas da mesa"><button type="button" data-campanha-aba="narrativa" aria-controls="campanha-narrativa-painel" aria-pressed="true">Narrativa</button><button id="campanha-chat-aba" type="button" data-campanha-aba="conversa" aria-controls="campanha-chat" aria-pressed="false">Chat da mesa</button><button type="button" data-campanha-aba="grupo" aria-controls="campanha-grupo" aria-pressed="false">Grupo e fichas</button><button type="button" data-campanha-aba="som" aria-controls="campanha-som-painel" aria-pressed="false">Som e efeitos</button><button type="button" data-campanha-aba="mesa" aria-controls="campanha-config" aria-pressed="false">Mesa</button><button id="campanha-mestre-aba" type="button" data-campanha-aba="mestre" aria-controls="campanha-mestre-painel" aria-pressed="false" hidden>Mestre</button></nav></header>
+    <header class="folha campanha-painel campanha-sala-topo"><button id="campanha-voltar" type="button">‹ Minhas mesas</button><div><h2 id="campanha-sala-titulo" tabindex="-1"></h2><p id="campanha-modo-label"></p></div><nav class="campanha-abas" aria-label="Abas da mesa"><button type="button" data-campanha-aba="narrativa" aria-controls="campanha-narrativa-painel" aria-pressed="true">Narrativa</button><button id="campanha-chat-aba" type="button" data-campanha-aba="conversa" aria-controls="campanha-chat" aria-pressed="false">Chat da mesa</button><button type="button" data-campanha-aba="grupo" aria-controls="campanha-grupo" aria-pressed="false">Grupo e fichas</button><button type="button" data-campanha-aba="som" aria-controls="campanha-som-painel" aria-pressed="false">Som e efeitos</button><button type="button" data-campanha-aba="mesa" aria-controls="campanha-config" aria-pressed="false">Mesa</button><button id="campanha-pistas-aba" type="button" data-campanha-aba="pistas" aria-controls="campanha-pistas" aria-pressed="false" hidden>Quadro de Pistas</button><button id="campanha-mestre-aba" type="button" data-campanha-aba="mestre" aria-controls="campanha-mestre-painel" aria-pressed="false" hidden>Mestre</button></nav></header>
     <section id="campanha-config" class="folha campanha-painel" aria-labelledby="campanha-config-titulo" hidden>
     <h2 id="campanha-config-titulo">Configuração da mesa</h2><p id="campanha-sala-desc"></p>
     <div id="campanha-participantes"><h3>Participantes</h3><div id="campanha-membros"></div></div><section id="discord-voz-config" hidden></section><form id="campanha-personagem-form" class="formulario"><label for="campanha-personagem">Meu personagem nesta mesa</label><select id="campanha-personagem"><option value="">Sem personagem vinculado</option></select><p class="suave">Para um novo vínculo, cada ficha pertence a uma aventura. Se já estiver em outra, crie uma ficha nova.</p><label><input id="campanha-compartilhar" type="checkbox"> Compartilhar inventário, magias, habilidades, XP, vida e mana nesta mesa</label><button type="submit">Salvar vínculo e visibilidade</button><button id="campanha-criar-ficha" type="button">Criar ficha agora</button><p class="suave">Notas, e-mail e retrato privado não são compartilhados. Na mesa com IA, a ficha vinculada fornece recursos ao narrador.</p></form><form id="campanha-convidar" class="formulario" hidden><label for="campanha-amigo">Convidar amigo</label><select id="campanha-amigo" required></select><button type="submit">Enviar convite</button></form><button id="campanha-sair" type="button">Sair da campanha</button></section><section id="campanha-grupo" class="folha campanha-painel" hidden><h2>Grupo de aventura</h2><div id="campanha-grupo-lista"></div><div id="campanha-grimorio"></div></section><section id="campanha-som-painel" class="folha campanha-painel" hidden><h2>Som e efeitos</h2><div id="campanha-trilha"></div></section>
+    <section id="campanha-pistas" class="folha campanha-painel" aria-labelledby="pistas-titulo" hidden>
+      <header class="pistas-capa">
+        <div><span class="sobretitulo">CADERNO DA MESA</span><h2 id="pistas-titulo" tabindex="-1">Quadro de Pistas</h2><p>Guardem o que descobriram e liguem os pontos entre sessões.</p></div>
+        <div class="pistas-acoes"><button id="pistas-nova" type="button" class="principal" hidden>Nova pista privada</button><button id="pistas-atualizar" type="button">Atualizar</button></div>
+      </header>
+      <p id="pistas-arquivo" class="suave" hidden>Mesa arquivada: quadro disponível para leitura.</p>
+      <p id="pistas-status" class="campanha-estado" role="status"></p>
+      <nav id="pistas-filtros" class="pistas-filtros" aria-label="Filtrar pistas" hidden>
+        <button type="button" data-pistas-filtro="aberta" aria-pressed="true">Em aberto</button>
+        <button type="button" data-pistas-filtro="resolvida" aria-pressed="false">Resolvidas</button>
+        <button type="button" data-pistas-filtro="rascunho" aria-pressed="false" hidden>Bastidores</button>
+      </nav>
+      <p id="pistas-vazio" class="campanha-vazio" hidden></p>
+      <div id="pistas-grade" class="pistas-grade"></div>
+    </section>
     <section id="campanha-mestre-painel" class="folha campanha-painel" aria-labelledby="campanha-mestre-titulo" hidden>
      <header class="campanha-barra"><div><span class="sobretitulo">BASTIDORES</span><h2 id="campanha-mestre-titulo">Painel do mestre</h2></div><button id="campanha-mestre-narrar" type="button">Escrever narração</button></header>
-     <a class="improviso-atalho" href="/?tela=improviso" target="_blank" rel="noopener">Kit de Improviso (nova aba) ↗</a>
+     <button id="pistas-mestre-atalho" type="button">Abrir Quadro de Pistas</button> <a class="improviso-atalho" href="/?tela=improviso" target="_blank" rel="noopener">Kit de Improviso (nova aba) ↗</a>
      <p class="suave">Notas, história-base e iniciativa ficam nos bastidores. Só os campos abaixo são publicados para esta mesa.</p>
      <details class="sessao-editor" id="sessao-editor">
       <summary>Cenas e recapitulação</summary>
@@ -720,7 +736,7 @@
       <div id="sessao-toolbar" class="sessao-toolbar" hidden>
         <button id="sessao-foco" type="button" aria-pressed="false">Modo Sessão</button>
         <nav class="sessao-atalhos" aria-label="Atalhos da sessão">
-         <button type="button" data-sessao-atalho="grupo">Fichas</button><button type="button" data-sessao-atalho="dados" hidden>Dados</button><button type="button" data-sessao-atalho="som">Música</button><button type="button" data-sessao-atalho="mestre" hidden>Mestre</button>
+         <button type="button" data-sessao-atalho="grupo">Fichas</button><button type="button" data-sessao-atalho="dados" hidden>Dados</button><button type="button" data-sessao-atalho="som">Música</button><button type="button" data-sessao-atalho="pistas" hidden>Pistas</button><button type="button" data-sessao-atalho="mestre" hidden>Mestre</button>
         </nav>
       </div>
       <details id="sessao-resumo" class="sessao-cartao" hidden><summary>No episódio anterior…</summary><div id="sessao-resumo-conteudo" class="sessao-resumo-conteudo"></div></details>
@@ -990,7 +1006,24 @@
     <button type="button" data-comunicacao-tela="campanhas">Campanhas online</button>
   </div>
 </dialog>
-<dialog id="campanha-ficha-dialog" class="solo-dialog"><div class="solo-dialog-topo"><h2>Criar ficha para a mesa</h2><button id="campanha-ficha-fechar" type="button" aria-label="Fechar">×</button></div><form id="campanha-ficha-nova" class="formulario"><label for="campanha-ficha-nome">Nome</label><input id="campanha-ficha-nome" required maxlength="100"><label for="campanha-ficha-classe">Classe D&D</label><select id="campanha-ficha-classe"></select><label for="campanha-ficha-especie">Espécie</label><input id="campanha-ficha-especie" maxlength="70"><label for="campanha-ficha-antecedente">Antecedente</label><input id="campanha-ficha-antecedente" maxlength="70"><label for="campanha-ficha-cenario">Cenário</label><select id="campanha-ficha-cenario"><option>Fantasia épica</option><option>Fantasia sombria</option></select><div id="campanha-ficha-previa"></div><p class="suave">A ficha inicial usa as sugestões de atributos e equipamentos do Mesa para a classe escolhida. Revise os itens com o mestre; personalize depois em Personagens. Outros sistemas podem usar o editor completo.</p><label><input id="campanha-ficha-publica" type="checkbox"> Compartilhar ficha nesta mesa</label><button class="principal" type="submit">Criar e vincular</button><button id="campanha-ficha-editor" type="button">Abrir editor completo de fichas</button></form></dialog><script src="./solo-recomendacoes.js?v=1"></script><script src="./campanha-conversa.js?v=1"></script><script src="./discord-voz.js?v=1"></script><script src="./campanha-mestre.js?v=1"></script><script src="./mesa-player-youtube.js?v=1"></script><script src="./mesa-improviso.js?v=1"></script><script src="./campanha-sessao.js?v=1"></script><script src="./app.js?v=sessao71"></script>
+<dialog id="pistas-editor" class="solo-dialog" aria-labelledby="pistas-editor-titulo">
+  <div class="solo-dialog-topo"><h2 id="pistas-editor-titulo">Nova pista privada</h2><button id="pistas-editor-fechar" type="button" aria-label="Fechar editor de pistas">×</button></div>
+  <form id="pistas-form-carta" class="formulario">
+    <p id="pistas-visibilidade" class="suave"></p>
+    <label for="pistas-carta-titulo">Título</label><input id="pistas-carta-titulo" name="titulo" maxlength="80" required>
+    <label for="pistas-carta-tipo">Tipo de pista</label><select id="pistas-carta-tipo" name="tipo"><option value="pista">Pista</option><option value="npc">NPC</option><option value="local">Local</option><option value="objeto">Objeto</option></select>
+    <label for="pistas-carta-texto">Descrição (opcional)</label><textarea name="texto" id="pistas-carta-texto" maxlength="500" rows="4"></textarea>
+    <button class="principal" type="submit">Salvar pista</button>
+  </form>
+  <form id="pistas-form-teoria" class="formulario" hidden>
+    <p class="suave">Só os participantes desta mesa verão sua teoria. Ela não confirma um turno nem entra na narração.</p>
+    <label for="pistas-teoria-texto">Sua teoria</label><textarea id="pistas-teoria-texto" name="texto" maxlength="300" rows="4" required></textarea>
+    <label for="pistas-teoria-alvo">Ligar a outra pista (opcional)</label><select id="pistas-teoria-alvo" name="alvo"></select>
+    <button class="principal" type="submit">Publicar teoria</button>
+  </form>
+  <p id="pistas-editor-status" class="campanha-estado" role="status"></p>
+</dialog>
+<dialog id="campanha-ficha-dialog" class="solo-dialog"><div class="solo-dialog-topo"><h2>Criar ficha para a mesa</h2><button id="campanha-ficha-fechar" type="button" aria-label="Fechar">×</button></div><form id="campanha-ficha-nova" class="formulario"><label for="campanha-ficha-nome">Nome</label><input id="campanha-ficha-nome" required maxlength="100"><label for="campanha-ficha-classe">Classe D&D</label><select id="campanha-ficha-classe"></select><label for="campanha-ficha-especie">Espécie</label><input id="campanha-ficha-especie" maxlength="70"><label for="campanha-ficha-antecedente">Antecedente</label><input id="campanha-ficha-antecedente" maxlength="70"><label for="campanha-ficha-cenario">Cenário</label><select id="campanha-ficha-cenario"><option>Fantasia épica</option><option>Fantasia sombria</option></select><div id="campanha-ficha-previa"></div><p class="suave">A ficha inicial usa as sugestões de atributos e equipamentos do Mesa para a classe escolhida. Revise os itens com o mestre; personalize depois em Personagens. Outros sistemas podem usar o editor completo.</p><label><input id="campanha-ficha-publica" type="checkbox"> Compartilhar ficha nesta mesa</label><button class="principal" type="submit">Criar e vincular</button><button id="campanha-ficha-editor" type="button">Abrir editor completo de fichas</button></form></dialog><script src="./solo-recomendacoes.js?v=1"></script><script src="./campanha-conversa.js?v=1"></script><script src="./discord-voz.js?v=1"></script><script src="./campanha-mestre.js?v=1"></script><script src="./mesa-player-youtube.js?v=1"></script><script src="./mesa-improviso.js?v=1"></script><script src="./campanha-sessao.js?v=1"></script><script src="./campanha-pistas.js?v=1"></script><script src="./app.js?v=pistas72"></script>
 
 </body>
 </html>
