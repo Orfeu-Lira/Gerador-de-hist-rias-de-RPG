@@ -2090,52 +2090,64 @@ const sons={
  tensao:['Dark Times','Kevin MacLeod','CC BY 3.0','Dark_Times_%28ISRC_USUAN1100747%29.mp3'],
  terror:['Unseen Presence','Kevin MacLeod','CC BY 4.0','Spc_X2x_%28Unseen_Presence%29_by_Kevin_MacLeod.ogg'],
  futuro:['1984','Frank Schroeter','CC BY 4.0','1984_by_Frank_Schroeter.ogg'],
- frieren:['Frieren · trilha escolhida','YouTube','Player oficial','2E_qlyy5N-I']
+ frieren:['Frieren · trilha escolhida','YouTube','Player oficial','2E_qlyy5N-I','YouTube'],
+ piratas:["He's a Pirate",'Klaus Badelt','Piratas do Caribe','BuYf0taXoNw','YouTube'],
+ harrypotter:["Hedwig’s Theme",'John Williams','Harry Potter','wtHra9tFISY','YouTube'],
+ starwars:['Main Title','John Williams','Star Wars: Uma Nova Esperança','e9lapdvLSGw','YouTube'],
+ senhoraneis:['Concerning Hobbits','Howard Shore','O Senhor dos Anéis','CL_3mlOPnGI','YouTube'],
+ got:['Main Title','Ramin Djawadi','Game of Thrones','eCemS3f-LDU','YouTube']
 };
 // A faixa global continua tocando ao navegar entre as telas, sem autoplay.
 const musicaGlobal=new Audio();musicaGlobal.loop=true;musicaGlobal.preload='none';
 const musicaUrl=v=>'https://commons.wikimedia.org/wiki/Special:Redirect/file/'+v[3];
 const musicaFonteUrl=v=>'https://commons.wikimedia.org/wiki/File:'+v[3];
 const musicaSelecionada=$('musica-faixa');
-for(const [id,faixa] of Object.entries(sons))musicaSelecionada.add(new Option(faixa[0]+' · '+faixa[1],id));
-try{const escolhida=localStorage.getItem('mesa-faixa-preferida');if(escolhida&&sons[escolhida])musicaSelecionada.value=escolhida;}catch{}
+const musicaFaixaExterna=faixa=>faixa?.[4]==='YouTube';
+const musicaNome=faixa=>musicaFaixaExterna(faixa)&&faixa[1]!=='YouTube'?faixa[2]+' · '+faixa[0]:faixa[0]+' · '+faixa[1];
+const musicaGrupoLivre=el('optgroup'),musicaGrupoCinema=el('optgroup');
+musicaGrupoLivre.label='Música ambiente · licenças abertas';
+musicaGrupoCinema.label='Filmes, séries e anime · YouTube';
+for(const [id,faixa] of Object.entries(sons))(musicaFaixaExterna(faixa)?musicaGrupoCinema:musicaGrupoLivre).append(new Option(musicaNome(faixa),id));
+musicaSelecionada.append(musicaGrupoLivre,musicaGrupoCinema);
+try{const escolhida=localStorage.getItem('mesa-faixa-preferida');if(escolhida&&Object.hasOwn(sons,escolhida))musicaSelecionada.value=escolhida;}catch{}
 const musicaStatus=$('musica-estado'),musicaBotao=$('musica-tocar'),musicaVideo=$('musica-video');
 function musicaFecharVideo(){
  musicaVideo.replaceChildren();
  musicaVideo.hidden=true;
 }
-function musicaEYouTube(){return musicaSelecionada.value==='frieren';}
+function musicaEYouTube(){return musicaFaixaExterna(sons[musicaSelecionada.value]);}
 function musicaMostrarYouTube(){
  musicaFecharVideo();
+ const faixa=sons[musicaSelecionada.value];
  // YouTube opera o reprodutor e as permissões da própria música; nenhum
  // arquivo com direitos de terceiros é baixado ou republicado pelo Mesa.
  const frame=document.createElement('iframe');
- frame.src='https://www.youtube-nocookie.com/embed/2E_qlyy5N-I?rel=0';
- frame.title='Frieren — música escolhida, reprodutor do YouTube';
+ frame.src='https://www.youtube-nocookie.com/embed/'+faixa[3]+'?rel=0&playsinline=1';
+ frame.title=musicaNome(faixa)+' · reprodutor do YouTube';
  frame.loading='lazy';frame.allow='encrypted-media; picture-in-picture';
  frame.referrerPolicy='strict-origin-when-cross-origin';
  frame.setAttribute('allowfullscreen','');
  musicaVideo.appendChild(frame);musicaVideo.hidden=false;
- musicaBotao.textContent='■ Fechar player de Frieren';
- $('musica-indicador').classList.add('tocando');
- musicaStatus.textContent='Player de Frieren aberto. Toque em reproduzir dentro do YouTube; o volume é controlado no vídeo.';
+ musicaBotao.textContent='■ Fechar player do YouTube';
+ musicaStatus.textContent='Toque em reproduzir no player. Se o vídeo não tocar aqui, use o link «Abrir no YouTube».';
 }
 function musicaAtualizarFonte(){
  const v=sons[musicaSelecionada.value];
- $('musica-fonte').href=musicaEYouTube()?'https://www.youtube.com/watch?v=2E_qlyy5N-I':musicaFonteUrl(v);
- $('musica-fonte').textContent=musicaEYouTube()?'Abrir música de Frieren no YouTube ↗':'Fonte e licença: '+v[1]+' · '+v[2]+' ↗';
+ $('musica-fonte').href=musicaEYouTube()?'https://www.youtube.com/watch?v='+v[3]:musicaFonteUrl(v);
+ $('musica-fonte').textContent=musicaEYouTube()?'Abrir no YouTube ↗'+(v[1]!=='YouTube'?' · '+v[1]:''):'Fonte e licença: '+v[1]+' · '+v[2]+' ↗';
+ if(musicaVideo.hidden&&musicaGlobal.paused)musicaBotao.textContent=musicaEYouTube()?'▶ Abrir player do YouTube':'▶ Tocar música';
  $('musica-volume').disabled=musicaEYouTube();
  $('musica-volume').title=musicaEYouTube()?'Ajuste o volume no player do YouTube':'Volume da música';
 }
 function musicaParar(){
- musicaGlobal.pause();musicaFecharVideo();musicaBotao.textContent='▶ Tocar música';
+ musicaGlobal.pause();musicaFecharVideo();musicaBotao.textContent=musicaEYouTube()?'▶ Abrir player do YouTube':'▶ Tocar música';
  $('musica-indicador').classList.remove('tocando');
 }
 musicaGlobal.onended=musicaParar;
 $('musica-fechar').onclick=()=>navegarMesa(mesaAntesDaMusica);
 musicaSelecionada.onchange=()=>{
  musicaParar();musicaGlobal.removeAttribute('src');musicaGlobal.load();
- musicaAtualizarFonte();musicaStatus.textContent='Faixa selecionada. Toque em Reproduzir.';
+ musicaAtualizarFonte();musicaStatus.textContent=musicaEYouTube()?'Faixa do YouTube selecionada. Abra o player ou use o link abaixo.':'Faixa selecionada. Toque em Reproduzir.';
  try{localStorage.setItem('mesa-faixa-preferida',musicaSelecionada.value);}catch{}
 };
 $('musica-volume').oninput=()=>{
@@ -2143,7 +2155,7 @@ $('musica-volume').oninput=()=>{
 };
 musicaBotao.onclick=async()=>{
  if(musicaEYouTube()){
-  if(!musicaVideo.hidden){musicaParar();musicaStatus.textContent='Player de Frieren fechado.';return;}
+  if(!musicaVideo.hidden){musicaParar();musicaStatus.textContent='Player do YouTube fechado.';return;}
   pararJornada();musicaGlobal.pause();musicaMostrarYouTube();return;
  }
  if(!musicaGlobal.paused){musicaParar();musicaStatus.textContent='Música pausada.';return;}
@@ -2189,7 +2201,7 @@ function playerDaHistoria(alvo,genero='',tom='',sugestao='',titulo=''){
  if(sugestao)musicaSugestoes(p,sugestao);
  p.append(el('p','Ouça uma das gravações licenciadas que combinam com o cenário. Não são necessariamente as faixas citadas pela IA.','suave'));
  const linha=el('div','','jornada-controles'),sel=document.createElement('select');sel.setAttribute('aria-label','Música da jornada');
- for(const [id,v] of Object.entries(sons))if(id!=='frieren')sel.add(new Option(v[0]+' · '+v[1],id));
+ for(const [id,v] of Object.entries(sons))if(!musicaFaixaExterna(v))sel.add(new Option(v[0]+' · '+v[1],id));
  const texto=(genero+' '+tom+' '+sugestao).toLowerCase();
  sel.value=sugestao?musicaRecomendada(sugestao):'jornada';
  const b=el('button','▶ Tocar','guia-abrir');b.type='button';
