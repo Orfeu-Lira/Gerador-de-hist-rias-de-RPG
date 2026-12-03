@@ -890,7 +890,7 @@ function soloPintarColecao(){
  if(soloFichaAba==='feiticos'&&dados.grimorio)soloPintarGrimorio(lista,dados.grimorio);
  const itens=dados[soloFichaAba]||[];if(!itens.length){lista.append(el('p',soloFichaAba==='inventario'?'Inventário vazio.':soloFichaAba==='feiticos'?'Nenhum feitiço registrado. Cadastre uma habilidade do tipo Magia na ficha.':'Nenhuma habilidade registrada.','suave'));return;}
  for(const h of itens){const card=el('article','','solo-ficha-item'),topo=el('div','','solo-ficha-item-topo');topo.append(el('strong',h.nome));const ehItem=soloFichaAba==='inventario',dom=ehItem||!h.utilizavel?null:dominioHabilidade(h);const info=ehItem?'×'+h.quantidade:dom?dom.grau:h.grimorio?(h.preparada?'Preparada':'Não preparada'):'Não habilitada';topo.append(el('span',info,'solo-ficha-marca'));card.append(topo);const meta=[h.tipo,h.origem==='ficha'?'Ficha':'Aventura'];if(ehItem){if(h.equipado)meta.push('Equipado');if(h.quantidade===0)meta.push('Esgotado');}else{meta.push('Nível mínimo '+(h.nivelMin||1));if(e.nivel<h.nivelMin)meta.push('Bloqueada');if(dom&&e.manaMax)meta.push(dom.custo+' MP');if(dom&&e.manaMax&&dom.custo>e.mana)meta.push('Mana insuficiente');}card.append(el('p',meta.filter(Boolean).join(' · '),'suave'));if(h.descricao)card.append(el('p',h.descricao));if(dom)barraRecurso(card,'Proficiência',dom.pontos,200,'mesa-proficiencia');
-  const tipo=ehItem?'item':'habilidade',op=[...$('solo-uso').options].find(o=>h.grimorio?o.value.startsWith('magia:'+h.id+':')&&!o.disabled:o.value===tipo+':'+h.id);if(!soloCampanhaEncerrada&&h.id&&op&&!op.disabled){const usar=el('button','Selecionar para ação','guia-abrir');usar.type='button';usar.onclick=()=>{if(soloOcupado)return;$('solo-tipo').value='acao';soloAtualizarCompositor();$('solo-uso').value=op.value;soloFecharPaineis();$('solo-acao').focus();};card.append(usar);}lista.append(card);
+  const tipo=ehItem?'item':'habilidade',op=[...$('solo-uso').options].find(o=>h.grimorio?o.value.startsWith('magia:'+h.id+':')&&!o.disabled:o.value===tipo+':'+h.id);if(!soloCampanhaEncerrada&&h.id&&op&&!op.disabled){const usar=el('button','Selecionar para ação','guia-abrir');usar.type='button';usar.onclick=()=>{if(soloOcupado)return;$('solo-tipo').value='acao';soloAtualizarCompositor();$('solo-uso').value=op.value;soloAtualizarGuia();soloFecharPaineis();$('solo-acao').focus();};card.append(usar);}lista.append(card);
  }
 }
 for(const b of document.querySelectorAll('[data-solo-colecao]'))b.onclick=()=>{soloFichaAba=b.dataset.soloColecao;soloPintarColecao();};
@@ -949,7 +949,7 @@ function soloAdicionarTeste(art,teste,numero,confirmarModificador=false){
  if(confirmarModificador)caixa.appendChild(el('p','A ficha mudou. Confira a nova fórmula e confirme para rolar; nenhum dado foi rolado ainda.','solo-teste-status'));
  const palco=el('div','','solo-dado-animacao');
  caixa.appendChild(palco);
-  const botao=el('button',(confirmarModificador?'Confirmar e rolar ':'🎲 Rolar ')+formula,'guia-abrir');botao.type='button';
+  const botao=el('button',(confirmarModificador?'Confirmar e rolar ':'🎲 Rolar ')+formula,'guia-abrir');botao.type='button';botao.dataset.soloRolar='';
  botao.onclick=async()=>{
   if(soloOcupado||!soloCampanhaId)return;
   soloOcupado=true;botao.disabled=true;$('solo-enviar').disabled=true;$('solo-voltar').disabled=true;
@@ -972,7 +972,7 @@ function soloAdicionarTeste(art,teste,numero,confirmarModificador=false){
    soloMensagem('jogador',resultado,'acao');
    const acompanhar=soloPertoDoFim();const art=soloMensagem('mestre',r.narracao,'acao',r.teste,r.numero);soloXP(r.xp,art);soloRecursos(r,art);if(acompanhar)soloFimLista(art);else soloBotaoFim();
    if(mesaTelaVisivel==='solo')cinemaSolo(r.narracao,art);
-   botao.remove();texto.textContent='Resultado registrado nesta campanha.';
+   botao.remove();soloAtualizarGuia();texto.textContent='Resultado registrado nesta campanha.';
    soloEstado('');
   }catch(e){
    animacao.cancelar();palco.replaceChildren();
@@ -983,7 +983,7 @@ function soloAdicionarTeste(art,teste,numero,confirmarModificador=false){
   }
   finally{soloOcupado=false;$('solo-enviar').disabled=false;$('solo-voltar').disabled=false;soloBotaoFim();}
  };
- caixa.appendChild(botao);art.appendChild(caixa);
+ caixa.appendChild(botao);art.appendChild(caixa);soloAtualizarGuia();
 }
 function soloLimparAvatar(){
  soloAvatarVersao++;if(soloAvatarPedido){soloAvatarPedido.abort();soloAvatarPedido=null;}
@@ -1068,13 +1068,13 @@ function soloAtualizarResumo(){
  barras.hidden=!e;
 }
 $('solo-avatar-botao').onclick=()=>{soloFecharPaineis();$('solo-personagem-dialog').showModal();};
-function soloFecharPaineis(){for(const id of ['solo-personagem-dialog','solo-ajustes-dialog','solo-aliados-dialog','solo-preferencias-dialog','solo-menu-dialog']){const d=$(id);if(d?.open)d.close();}}
-for(const [botao,painel] of [['solo-personagem-abrir','solo-personagem-dialog'],['solo-ajustes-abrir','solo-ajustes-dialog'],['solo-menu-abrir','solo-menu-dialog']]){
+function soloFecharPaineis(){for(const id of ['solo-personagem-dialog','solo-ajustes-dialog','solo-aliados-dialog','solo-preferencias-dialog','solo-menu-dialog','solo-guia-dialog']){const d=$(id);if(d?.open)d.close();}}
+for(const [botao,painel] of [['solo-personagem-abrir','solo-personagem-dialog'],['solo-ajustes-abrir','solo-ajustes-dialog'],['solo-menu-abrir','solo-menu-dialog'],['solo-guia-abrir','solo-guia-dialog']]){
  $(botao).onclick=()=>{soloFecharPaineis();$(painel).showModal();};
 }
 for(const b of document.querySelectorAll('[data-solo-fechar]'))b.onclick=()=>$(b.dataset.soloFechar).close();
-for(const id of ['solo-personagem-dialog','solo-ajustes-dialog','solo-aliados-dialog','solo-preferencias-dialog','solo-menu-dialog'])$(id).addEventListener('click',ev=>{const d=$(id);if(ev.target!==d)return;const b=d.getBoundingClientRect();if(ev.clientX<b.left||ev.clientX>b.right||ev.clientY<b.top||ev.clientY>b.bottom)d.close();});
-const soloPreferenciasPadrao={experiencia:'iniciante',regras:'basico',guia:'nao',tema:'exploracao',dificuldade:'equilibrada',risco:'moderado',narracao:'equilibrada',evitar:[]};
+for(const id of ['solo-personagem-dialog','solo-ajustes-dialog','solo-aliados-dialog','solo-preferencias-dialog','solo-menu-dialog','solo-guia-dialog'])$(id).addEventListener('click',ev=>{const d=$(id);if(ev.target!==d)return;const b=d.getBoundingClientRect();if(ev.clientX<b.left||ev.clientX>b.right||ev.clientY<b.top||ev.clientY>b.bottom)d.close();});
+const soloPreferenciasPadrao={experiencia:'iniciante',regras:'basico',guia:'sim',tema:'exploracao',dificuldade:'equilibrada',risco:'moderado',narracao:'equilibrada',evitar:[]};
 $('solo-preferencias-abrir').onclick=()=>{
  if(!soloCampanhaId)return;
  const p=soloPreferenciasCampanha||soloPreferenciasPadrao;
@@ -1083,6 +1083,7 @@ $('solo-preferencias-abrir').onclick=()=>{
  $('solo-preferencias-status').textContent=soloPreferenciasCampanha?'':'Esta campanha ainda não tem preferências salvas. Confira as sugestões antes de salvar.';
  soloFecharPaineis();$('solo-preferencias-dialog').showModal();
 };
+$('solo-guia-preferencias').onclick=()=>$('solo-preferencias-abrir').click();
 $('solo-preferencias-form').onsubmit=async ev=>{
  ev.preventDefault();if(!soloCampanhaId)return;
  if(soloOcupado){$('solo-preferencias-status').textContent='Aguarde a conclusão da ação em andamento para salvar.';return;}
@@ -1092,19 +1093,38 @@ $('solo-preferencias-form').onsubmit=async ev=>{
  const botao=$('solo-preferencias-salvar'),status=$('solo-preferencias-status');soloOcupado=true;botao.disabled=true;status.textContent='Salvando preferências...';
  try{
   const r=await api('/api/solo/campanhas/'+id+'/preferencias','PATCH',{preferencias});
-  if(String(id)===String(soloCampanhaId)){soloPreferenciasCampanha=r.preferencias;status.textContent='Preferências salvas para as próximas narrações.';}
+  if(String(id)===String(soloCampanhaId)){soloPreferenciasCampanha=r.preferencias;soloAtualizarGuia();status.textContent='Preferências salvas. As dicas na tela foram atualizadas.';}
  }catch(e){if(String(id)===String(soloCampanhaId))status.textContent=e.message;}
  finally{soloOcupado=false;botao.disabled=false;}
 };
+function soloAtualizarGuia(){
+ const ajuste=$('solo-tipo').value==='ajuste';
+ const dica=$('solo-modo-dica');
+ const guiaAtivo=Boolean(soloCampanhaId)&&!soloCampanhaEncerrada&&(soloPreferenciasCampanha?.guia??soloPreferenciasPadrao.guia)==='sim';
+ let texto=ajuste?'Solicite uma alteração na história.':'Descreva sua ação ou selecione um recurso.';
+ if(guiaAtivo){
+  if($('solo-mensagens').querySelector('[data-solo-rolar]'))
+   texto='Dica: o Mestre pediu um teste. Veja o motivo e a fórmula no cartão e toque em Rolar.';
+  else if(ajuste)
+   texto='Dica: fale com o Mestre fora do personagem. Ex.: “Pode explicar onde estamos?”';
+  else if(!$('solo-uso-campo').hidden&&$('solo-uso').value)
+   texto='Dica: descreva como você pretende usar o recurso escolhido. O Mestre narra o resultado.';
+  else
+   texto='Dica: escreva o que você tenta fazer, sem decidir o resultado. Ex.: “Examino a porta antes de abrir”.';
+ }
+ if(dica.textContent!==texto)dica.textContent=texto;
+ dica.classList.toggle('solo-dica-ativa',guiaAtivo);
+}
 function soloAtualizarCompositor(){
  const ajuste=$('solo-tipo').value==='ajuste',campo=$('solo-acao'),recurso=$('solo-uso');
  recurso.disabled=ajuste;
- $('solo-modo-dica').textContent=ajuste?'Solicite uma alteração na história.':'Descreva sua ação ou selecione um recurso.';
+ soloAtualizarGuia();
  campo.placeholder=ajuste?'O que você quer mudar na história?':'O que você faz agora?';
  $('solo-contagem').textContent=campo.value.length+'/1600';
  campo.style.height='auto';campo.style.height=Math.min(campo.scrollHeight,120)+'px';
 }
 $('solo-tipo').addEventListener('change',soloAtualizarCompositor);
+$('solo-uso').addEventListener('change',soloAtualizarGuia);
 $('solo-acao').addEventListener('input',soloAtualizarCompositor);
 $('solo-acao').addEventListener('keydown',ev=>{
  if(ev.key!=='Enter'||ev.shiftKey||ev.ctrlKey||ev.altKey||ev.metaKey||ev.isComposing||ev.keyCode===229||!matchMedia('(any-pointer: fine)').matches)return;
@@ -1141,6 +1161,7 @@ function soloMostrarEncerramento(campanha,ficha){
  soloCampanhaEncerrada=campanha.encerrada===true;
  $('solo-acao-form').hidden=soloCampanhaEncerrada;
  $('solo-preferencias-abrir').hidden=soloCampanhaEncerrada;
+ $('solo-guia-preferencias').hidden=soloCampanhaEncerrada;
  const aviso=$('solo-jogo-concluida');
  aviso.hidden=!soloCampanhaEncerrada;
  aviso.textContent=soloCampanhaEncerrada?'Aventura concluída. Você pode reler a história e consultar a ficha final.':'';

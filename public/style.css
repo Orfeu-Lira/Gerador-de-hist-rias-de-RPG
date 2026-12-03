@@ -1425,3 +1425,12 @@ body[data-mesa-tema=escuro]:not(.mesa-alto-contraste) .solo-iniciacao legend{col
 @media(min-width:851px){
  #solo-jogo .solo-jogo-topo{padding-inline-end:56px}
 }
+
+/* Dicas no compositor, sem cobrir a conversa nem depender da narração da IA. */
+#solo-modo-dica.solo-dica-ativa{flex:1 1 220px;min-width:0;font-size:.82rem;color:#4f402f;overflow-wrap:anywhere}
+body[data-mesa-tema=escuro] #solo-modo-dica.solo-dica-ativa{color:#e7dbc5}
+body.mesa-alto-contraste #solo-modo-dica.solo-dica-ativa{color:#111}
+body.mesa-fonte-grande #solo-modo-dica.solo-dica-ativa{font-size:1rem}
+.solo-guia-passos h3{font-size:1rem;margin:13px 0 5px}
+.solo-guia-passos p{margin:0 0 12px;line-height:1.55}
+#solo-guia-preferencias{max-width:100%;min-height:44px;white-space:normal}

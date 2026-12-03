@@ -21,6 +21,9 @@ def open_page(browser, width, logged_in, height=844, large_text=False):
                             reduced_motion="reduce", has_touch=width < 851)
     page.set_default_timeout(7000)
     errors, created = [], []
+    persisted = {}
+    test = {"nome": "Examinar fechadura", "dado": 20, "quantidade": 1, "modificador": 3,
+            "dificuldade": 12, "explicacao": "A fechadura está escondida.", "tipo": "teste"}
     if large_text:
         page.add_init_script("localStorage.setItem('mesa-a11y-v1', JSON.stringify({fonte:true,movimento:true}));")
     page.on("pageerror", lambda error: errors.append(str(error)))
@@ -48,6 +51,19 @@ def open_page(browser, width, logged_in, height=844, large_text=False):
                 "/api/solo/campanhas/2": {"campanha": ARCHIVED, "mensagens": []},
                 "/api/comunidade/notificacoes": {"itens": []},
             }.get(location, [])
+            if location == "/api/solo/campanhas/1" and persisted:
+                payload["campanha"] = dict(CAMPAIGN, recursos={"preferencias": persisted})
+            if location == "/api/solo/campanhas/1/preferencias":
+                persisted.update(json.loads(route.request.post_data)["preferencias"])
+                payload = {"preferencias": persisted}
+            if location == "/api/solo/campanhas/1/turnos":
+                turn = json.loads(route.request.post_data)
+                if turn["tipo"] == "rolagem":
+                    payload = {"narracao": "Você encontrou a entrada.", "numero": 5, "teste": None,
+                               "rolagem": {"nome": test["nome"], "valores": [14], "modificador": 3,
+                                           "total": 17, "passou": True}}
+                else:
+                    payload = {"narracao": "O Mestre pede um teste.", "numero": 4, "teste": test}
             if location == "/api/solo/campanhas" and route.request.method == "POST":
                 created.append(json.loads(route.request.post_data))
                 payload = {"campanha": dict(CAMPAIGN, titulo=created[-1]["titulo"]),
@@ -126,6 +142,35 @@ with sync_playwright() as playwright:
         page.locator("#mesa-acessibilidade-abrir").click()
         expect(page.locator("#mesa-acessibilidade-painel")).to_be_visible()
         page.locator("#mesa-acessibilidade-fechar").click()
+        tip = page.locator("#solo-modo-dica")
+        expect(tip).to_contain_text("Dica: escreva o que você tenta")
+        if width == 390:
+            page.locator("#solo-tipo").select_option("ajuste")
+            expect(tip).to_contain_text("fora do personagem")
+            page.locator("#solo-tipo").select_option("acao")
+            page.locator("#solo-acao").fill("Examino a fechadura.")
+            page.locator("#solo-enviar").click()
+            expect(tip).to_contain_text("o Mestre pediu um teste")
+            card = page.locator(".solo-teste")
+            expect(card).to_contain_text("A fechadura está escondida.")
+            expect(card).to_contain_text("1d20 + 3")
+            card.locator("[data-solo-rolar]").click()
+            expect(tip).to_contain_text("Dica: escreva o que você tenta")
+            expect(page.locator("#solo-mensagens")).to_contain_text("Você encontrou a entrada.")
+            page.locator("#solo-menu-abrir").click()
+            page.locator("#solo-guia-abrir").click()
+            tutorial = page.locator("#solo-guia-dialog")
+            expect(tutorial).to_be_visible()
+            expect(tutorial).to_contain_text("Você controla seu personagem.")
+            page.locator("#solo-guia-preferencias").click()
+            page.locator("#solo-editar-guia").select_option("nao")
+            page.locator("#solo-preferencias-salvar").click()
+            expect(page.locator("#solo-preferencias-status")).to_contain_text("Preferências salvas")
+            expect(tip).not_to_contain_text("Dica:")
+            page.keyboard.press("Escape")
+            page.locator("#solo-voltar").click()
+            saved.click()
+            expect(tip).not_to_contain_text("Dica:")
         page.locator("#solo-voltar").click()
         page.locator(".solo-arquivo summary").click()
         page.get_by_role("button", name=ARCHIVED["titulo"]).click()
@@ -146,6 +191,8 @@ with sync_playwright() as playwright:
         page.locator("#solo-criar").click()
         expect(page.locator("#solo-jogo-titulo")).to_have_text("Biblioteca esquecida")
         assert created[0]["preferencias"]["dificuldade"] == "desafiadora"
+        assert created[0]["preferencias"]["guia"] == "sim"
+        expect(tip).to_contain_text("Dica: escreva o que você tenta")
         assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
         assert not errors, errors
         page.close()
