@@ -18,12 +18,14 @@ TYPES = {".svg": "image/svg+xml",".html": "text/html", ".css": "text/css", ".js"
 
 def open_page(browser, width, logged_in, height=844, large_text=False):
     page = browser.new_page(viewport={"width": width, "height": height}, service_workers="block",
-                            reduced_motion="reduce", has_touch=width < 851)
+                            reduced_motion="no-preference" if width in (320, 390) and logged_in else "reduce", has_touch=width < 851)
     page.set_default_timeout(7000)
     errors, created = [], []
     persisted = {}
     test = {"nome": "Examinar fechadura", "dado": 20, "quantidade": 1, "modificador": 3,
             "dificuldade": 12, "explicacao": "A fechadura está escondida.", "tipo": "teste"}
+    page.add_init_script("""window.mesaMotionEvents = [];
+        document.addEventListener('animationstart', event => window.mesaMotionEvents.push(event.animationName));""")
     if large_text:
         page.add_init_script("localStorage.setItem('mesa-a11y-v1', JSON.stringify({fonte:true,movimento:true}));")
     if width == 1280:
@@ -102,9 +104,11 @@ with sync_playwright() as playwright:
         home = page.locator(".mesa-home-modos")
         expect(home.get_by_role("button")).to_have_count(3)
         assert home.evaluate("element => getComputedStyle(element.querySelector('button')).backgroundImage.includes('linear-gradient')")
-        if width > 850:
-            expect(page.locator(".mesa-portal-arte img")).to_be_visible()
-            assert page.locator(".mesa-portal-arte img").evaluate("image => image.complete && image.naturalWidth > 0")
+        portal = page.locator(".mesa-portal-arte img")
+        expect(portal).to_be_visible()
+        page.wait_for_function("document.querySelector('.mesa-portal-arte img').naturalWidth > 0")
+        expect(portal).to_have_css("animation-name", "mesa-d20-orbitar" if width == 390 else "none")
+
         if os.getenv("MESA_SCREENSHOTS") and width in (390, 1280):
             page.screenshot(path=f"/tmp/mesa-home-{width}.png", full_page=True)
         home.get_by_role("button", name="Criar NPC").click()
@@ -121,17 +125,18 @@ with sync_playwright() as playwright:
             expect(page.locator(".solo-mensagem.mestre").first).to_have_css("background-color", "rgb(23, 37, 58)")
         if os.getenv("MESA_SCREENSHOTS") and width in (390, 1280):
             page.screenshot(path=f"/tmp/mesa-solo-{width}.png", full_page=True)
+        assert "mesa-mensagem-entrada" not in page.evaluate("window.mesaMotionEvents"), "O histórico salvo não deve ser reanimado"
         title = page.locator("#solo-jogo-titulo")
         assert title.bounding_box()["width"] > (width - 50 if width < 851 else 140)
         hud = page.locator("#solo-resumo-recursos")
         expect(hud.get_by_role("progressbar")).to_have_count(3)
         if large_text:
             expect(page.locator("body")).to_have_class(re.compile("mesa-fonte-grande"))
-        assert hud.bounding_box()["y"] >= max(
-            page.locator(selector).bounding_box()["y"] + page.locator(selector).bounding_box()["height"]
-            for selector in ("#solo-voltar", "#solo-personagem-abrir", "#solo-menu-abrir",
-                             "#mesa-acessibilidade-abrir")
-        ), "O HUD encobre os botões no cabeçalho do Solo"
+        assert page.evaluate("""() => {
+            const hudTop = document.querySelector('#solo-resumo-recursos').getBoundingClientRect().top;
+            const buttons = ['#solo-voltar', '#solo-personagem-abrir', '#solo-menu-abrir', '#mesa-acessibilidade-abrir'];
+            return buttons.every(selector => document.querySelector(selector).getBoundingClientRect().bottom <= hudTop);
+        }"""), "O HUD encobre os botões no cabeçalho do Solo"
         if width < 851:
             messages = page.locator("#solo-mensagens")
             messages.evaluate("(element) => element.scrollTop = 0")
@@ -163,6 +168,7 @@ with sync_playwright() as playwright:
         page.locator("#mesa-acessibilidade-fechar").click()
         page.locator("#solo-guia-direto").click()
         expect(page.locator("#solo-guia-dialog")).to_be_visible()
+        expect(page.locator("#solo-guia-dialog")).to_have_css("animation-name", "mesa-dialog-entrada" if width == 390 else "none")
         page.keyboard.press("Escape")
         tip = page.locator("#solo-modo-dica")
         expect(tip).to_contain_text("Dica: escreva o que você tenta")
@@ -173,6 +179,7 @@ with sync_playwright() as playwright:
             page.locator("#solo-acao").fill("Examino a fechadura.")
             page.locator("#solo-enviar").click()
             expect(tip).to_contain_text("o Mestre pediu um teste")
+            page.wait_for_function("window.mesaMotionEvents.includes('mesa-mensagem-entrada')")
             card = page.locator(".solo-teste")
             expect(card).to_contain_text("A fechadura está escondida.")
             expect(card).to_contain_text("1d20 + 3")

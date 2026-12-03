@@ -923,8 +923,13 @@ function soloXPInicio(r){soloPintarResgate(r);soloPintarAliados(r.companheiros||
 $('solo-xp-atualizar-fichas').onclick=soloVinculoAtualizar;
 $('solo-xp-confirmar').onclick=async()=>{const id=soloCampanhaId,p=$('solo-xp-ficha').value;if(!id||soloOcupado)return;if(!p){$('solo-xp-vinculo-status').textContent='Selecione uma ficha.';return;}const b=$('solo-xp-confirmar');b.disabled=true;try{await api('/api/solo/campanhas/'+id+'/personagem','POST',{personagemId:Number(p),ativarXP:soloResumoModo==='xp'||confirm('Ativar XP automático e permitir revisão retroativa nesta campanha?')});await soloAbrir(id);soloFichaAba='revisao';soloPintarColecao();soloFecharPaineis();$('solo-personagem-dialog').showModal();}catch(e){$('solo-xp-vinculo-status').textContent=e.message;}finally{b.disabled=false;}};
 $('solo-xp-resgatar').onclick=async()=>{const id=soloCampanhaId;if(!id||soloOcupado||soloRetroOcupado||soloResgateOcupado)return;soloRetroOcupado=true;const b=$('solo-xp-resgatar'),p=$('solo-xp-retro-status');b.disabled=true;try{let d;do{p.textContent='Mestre IA revisando eventos anteriores…';d=await api('/api/solo/campanhas/'+id+'/xp-retroativo','POST',{});if(String(id)!==String(soloCampanhaId))return;p.textContent=d.cursor+'/'+d.ate+' turnos revisados · '+d.total+' XP recuperados';}while(!d.concluido&&$('solo-personagem-dialog').open);soloRetroOcupado=false;if(String(id)===String(soloCampanhaId)&&mesaTelaVisivel==='solo'&&$('solo-personagem-dialog').open){await soloAbrir(id);soloFichaAba='revisao';soloPintarColecao();soloFecharPaineis();$('solo-personagem-dialog').showModal();}}catch(e){p.textContent=e.message+' A revisão pode ser retomada.';}finally{soloRetroOcupado=false;if(String(id)===String(soloCampanhaId)&&!b.textContent.includes('concluída'))b.disabled=false;}};
-function soloMensagem(papel,texto,tipo='acao',teste=null,numero=null){
+function soloMensagem(papel,texto,tipo='acao',teste=null,numero=null,animar=true){
  const art=el('article','','solo-mensagem '+(papel==='mestre'?'mestre':'jogador'));
+ if(animar&&!acessibilidadeMovimentoReduzido()){
+  art.classList.add('solo-mensagem-nova');
+  const finalizar=ev=>{if(ev.target===art&&ev.animationName==='mesa-mensagem-entrada'){art.classList.remove('solo-mensagem-nova');art.removeEventListener('animationend',finalizar);art.removeEventListener('animationcancel',finalizar);}};
+  art.addEventListener('animationend',finalizar);art.addEventListener('animationcancel',finalizar);
+ }
  art.appendChild(el('strong',papel==='mestre'?'✧ Mestre IA':tipo==='ajuste'?'✎ Modificação solicitada':'♙ Você'));
  const p=el('p',texto);art.appendChild(p);
  if(papel==='mestre')acessibilidadeBotaoLer(art,()=>p.textContent);
@@ -1159,7 +1164,7 @@ async function soloAbrir(id){
   soloPreferenciasCampanha=r.campanha.recursos?.preferencias||null;
   $('solo-jogo-titulo').textContent=r.campanha.titulo;
   $('solo-mensagens').replaceChildren();
-  soloXPInicio(r);for(const msg of r.mensagens){const art=soloMensagem(msg.papel,msg.texto,msg.tipo,!soloCampanhaEncerrada&&msg.papel==='mestre'&&Number(msg.numero)===Number(r.campanha.turno_atual)?msg.teste:null,msg.numero);const g=msg.papel==='mestre'&&r.ganhos?.find(g=>Number(g.chave)===Number(msg.numero));if(g)art.append(el('p','✦ +'+g.quantidade+' XP · '+g.categoria,'mesa-xp-recompensa'));if(msg.papel==='mestre'&&Array.isArray(msg.recursos_evento))for(const ev of msg.recursos_evento)art.append(el('p',ev,'mesa-xp-recompensa'));if(msg.papel==='mestre'){const d=detectarCinema(msg.texto);if(d.efeito!=='nenhum')cinemaReplay(art,{...d,texto:d.trecho||msg.texto});}}
+  soloXPInicio(r);for(const msg of r.mensagens){const art=soloMensagem(msg.papel,msg.texto,msg.tipo,!soloCampanhaEncerrada&&msg.papel==='mestre'&&Number(msg.numero)===Number(r.campanha.turno_atual)?msg.teste:null,msg.numero,false);const g=msg.papel==='mestre'&&r.ganhos?.find(g=>Number(g.chave)===Number(msg.numero));if(g)art.append(el('p','✦ +'+g.quantidade+' XP · '+g.categoria,'mesa-xp-recompensa'));if(msg.papel==='mestre'&&Array.isArray(msg.recursos_evento))for(const ev of msg.recursos_evento)art.append(el('p',ev,'mesa-xp-recompensa'));if(msg.papel==='mestre'){const d=detectarCinema(msg.texto);if(d.efeito!=='nenhum')cinemaReplay(art,{...d,texto:d.trecho||msg.texto});}}
   soloMostrarTrilha(r.campanha.genero,r.campanha.tom,r.campanha.trilha||'',r.campanha.titulo);
   soloFecharPaineis();$('solo-entrada').hidden=true;$('solo-jogo').hidden=false;soloAcessibilidadePosicao(true);soloEstado('');
   $('solo-acao').value='';$('solo-tipo').value='acao';soloAtualizarCompositor();soloFimLista($('solo-mensagens').lastElementChild);window.scrollTo(0,0);

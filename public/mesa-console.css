@@ -140,3 +140,46 @@ body[data-mesa-tema=escuro]:not(.mesa-alto-contraste) :is(.solo-salva,.solo-test
   }
 }
 @keyframes mesa-console-grid {from {opacity:.38} to {opacity:.82}}
+
+/* Movimento curto e decorativo: nunca muda a altura do chat nem espera pela IA. */
+@media (max-width: 800px) {
+  body:not(.mesa-alto-contraste) .mesa-home-hero .mesa-portal-arte {
+    position: absolute; display: grid; z-index: -1; pointer-events: none;
+    right: -23px; bottom: -23px; width: clamp(148px, 52vw, 235px); opacity: .24;
+  }
+  .mesa-home-hero .mesa-portal-arte img {width: 100%}
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.mesa-movimento-reduzido) .mesa-home-hero .mesa-portal-arte img {
+    animation: mesa-d20-orbitar 4.2s ease-in-out;
+  }
+  html:not(.mesa-movimento-reduzido) :is(.mesa-home-card,.solo-atalho,.solo-icone-botao,#solo-enviar) {
+    transition: scale .12s ease-out, background-color .16s ease-out, border-color .16s ease-out, transform .18s ease-out;
+  }
+  html:not(.mesa-movimento-reduzido) :is(.mesa-home-card,.solo-atalho,.solo-icone-botao,#solo-enviar):active:not(:disabled) {
+    scale: .975;
+  }
+  html:not(.mesa-movimento-reduzido) #solo-jogo .solo-dialog[open] {
+    animation: mesa-dialog-entrada .19s ease-out both;
+  }
+  html:not(.mesa-movimento-reduzido) #solo-jogo .solo-mensagem-nova:not(.solo-escrevendo) {
+    animation: mesa-mensagem-entrada .24s ease-out;
+  }
+}
+@keyframes mesa-d20-orbitar {
+  0%, 100% {transform: translateY(0) rotate(0)}
+  42% {transform: translateY(-8px) rotate(-3deg)}
+  77% {transform: translateY(3px) rotate(1deg)}
+}
+@keyframes mesa-dialog-entrada {
+  from {opacity: .7; transform: translateY(8px)}
+  to {opacity: 1; transform: none}
+}
+@keyframes mesa-mensagem-entrada {
+  from {opacity: .65; transform: translateY(5px)}
+  to {opacity: 1; transform: none}
+}
+html.mesa-movimento-reduzido {scroll-behavior:auto}
+@media (prefers-reduced-motion: reduce) {
+  html {scroll-behavior:auto}
+}
