@@ -722,6 +722,7 @@ main select,main textarea{max-width:100%;min-width:0}
 .solo-iniciacao{display:grid;gap:10px;min-width:0;border:1px solid #d8c29a;border-radius:12px;padding:18px;background:#fff9eb}
 .solo-iniciacao legend{padding:0 8px;font-weight:700;color:#493a2c}
 .solo-iniciacao label{font-weight:600;color:#493a2c}
+.solo-iniciacao .solo-preferencia-check input[type=checkbox]{width:23px;height:23px;min-width:23px;min-height:23px;padding:0;flex:none;accent-color:#27584b}
 .solo-iniciacao a{color:#765021;text-decoration:underline}
 
 .jornada-player{background:#fff9e9;color:#423525;border:1px solid #dac59f;border-radius:12px;padding:19px;margin:20px 0}
@@ -1368,3 +1369,17 @@ body[data-mesa-tema=escuro]:not(.mesa-alto-contraste) :is(.solo-mensagem,.folha,
 @keyframes mesa-icone {
   50% { transform: translateY(-3px) rotate(5deg); }
 }
+
+
+.solo-recomendacao {
+  display: grid;
+  gap: 8px;
+  border: 1px solid var(--borda);
+  padding: 14px;
+  border-radius: 10px;
+}
+.solo-recomendacao :is(h3,p) { margin: 0; }
+.solo-recomendacao button { justify-self: start; }
+#solo-encerrar { margin-top: 16px; }
+#solo-jogo-concluida { margin: 0; }
+#solo-ficha-final { overflow-wrap: anywhere; }

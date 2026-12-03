@@ -15,6 +15,8 @@ const retroXp=require('./xp-retroativo');
 const resgateRpg=require('./resgate-rpg');
 const companheirosSolo=require('./companheiros');
 const grupoRpg=require('./grupo-rpg');
+const preferenciasSolo=require('./solo-preferencias');
+const fichaVinculo=require('./ficha-vinculo');
 const rodadasRpg=require('./rodadas-rpg');
 const {rolar: calcularDadosRpg}=require('./public/dice-rules.js');
 
@@ -31,22 +33,7 @@ if (PRODUCAO && (!process.env.ADMIN_BOOTSTRAP_TOKEN || process.env.ADMIN_BOOTSTR
 }
 if (!process.env.GEMINI_API_KEY) throw new Error('Configure GEMINI_API_KEY.');
 
-class PostgresSessionStore extends session.Store {
-  get(sid, cb) {
-    query('SELECT sessao FROM public.sessoes WHERE sid=$1 AND expira_em>$2', [sid, Date.now()])
-      .then(r => cb(null, r.rows[0] ? r.rows[0].sessao : null)).catch(cb);
-  }
-  set(sid, sessao, cb) {
-    const cookie = sessao.cookie || {};
-    const expira = cookie.expires ? new Date(cookie.expires).getTime() : Date.now() + (cookie.originalMaxAge || 604800000);
-    query('INSERT INTO public.sessoes(sid,sessao,expira_em) VALUES($1,$2::jsonb,$3) ON CONFLICT(sid) DO UPDATE SET sessao=EXCLUDED.sessao, expira_em=EXCLUDED.expira_em',
-      [sid, JSON.stringify(sessao), expira]).then(() => cb && cb(null)).catch(e => cb && cb(e));
-  }
-  destroy(sid, cb) {
-    query('DELETE FROM public.sessoes WHERE sid=$1', [sid]).then(() => cb && cb(null)).catch(e => cb && cb(e));
-  }
-  touch(sid, sessao, cb) { this.set(sid, sessao, cb); }
-}
+const PostgresSessionStore = require('./session-store')(session.Store, query);
 
 const app = express();
 app.disable('x-powered-by');
@@ -96,7 +83,9 @@ const HASH_FALSO = bcrypt.hashSync('senha-falsa-para-proteger-tempo-de-resposta'
 const emailValido = require('./public/email-validation.js');
 const tratamentosMesa=['masculino','feminino','nao_binario','neutro'];
 const apelidoValido=s=>typeof s==='string'&&/^[A-Za-z0-9_]{3,24}$/.test(s)&&!['admin','administrador','suporte','mesa','moderador','system'].includes(s.toLowerCase());
-const senhaValida = s => typeof s === 'string' && s.length >= 8 && s.length <= 72;
+// bcrypt ignora bytes após o 72º; verificar também UTF-8 evita senhas equivalentes.
+// O login continua aceitando senhas antigas, inclusive as que ultrapassem o limite.
+const senhaValida = require('./senha');
 const asyncHandler = f => (req,res,next) => Promise.resolve(f(req,res,next)).catch(next);
 const atual = async req => {
   if (!req.session.userId) return null;
@@ -165,7 +154,7 @@ app.post('/api/cadastro', asyncHandler(async(req,res) => {
   if(typeof nome!=='string'||nome.trim().length>80||(apelido!==null&&!apelidoValido(apelido)))return res.status(400).json({erro:'Informe um nome e um apelido válido (3 a 24 letras, números ou _).'});
   if(!tratamentosMesa.includes(tratamento))return res.status(400).json({erro:'Preferência de tratamento inválida.'});
   if(aceiteTermos!==true)return res.status(400).json({erro:'Leia e aceite os Termos de Uso para criar sua conta.'});
-  if (!emailValido(email) || !senhaValida(senha)) return res.status(400).json({erro:'Use um e-mail válido e senha de 8 a 72 caracteres.'});
+  if (!emailValido(email) || !senhaValida(senha)) return res.status(400).json({erro:'Use um e-mail válido e senha de 8 a 72 caracteres, com no máximo 72 bytes em UTF-8.'});
   const hash = await bcrypt.hash(senha,12);
   const { pool } = require('./postgres');
   const client = await pool.connect();
@@ -270,7 +259,7 @@ app.post('/api/senha/redefinir', limiteRecuperacao, asyncHandler(async(req,res) 
   if(!await exigirLimiteAuth(req,res,'recuperacao'))return;
   const {token,senha} = req.body || {};
   if (typeof token !== 'string' || !/^[a-f0-9]{64}$/.test(token) || !senhaValida(senha)) {
-    return res.status(400).json({erro:'Link inválido ou senha fora do limite de 8 a 72 caracteres.'});
+    return res.status(400).json({erro:'Link inválido ou senha fora do limite de 8 a 72 caracteres e 72 bytes em UTF-8.'});
   }
   const tokenHash = crypto.createHash('sha256').update(token).digest('hex');
   const hash = await bcrypt.hash(senha,12);
@@ -639,8 +628,13 @@ app.post('/api/comunidade/campanhas/:id/personagem',asyncHandler(async(req,res)=
  await comCampanha(req,res,async(client,s,u,bloqueado)=>{
  if(s.estado!=='ativo'||s.encerrada||bloqueado)return campanhaErro('Campanha indisponível.');
  if(grupoRpg.ocupado(s))return campanhaErro('Aguarde a narração.',409);
- if(s.modo_mestre==='ia'){const m=(await client.query('SELECT personagem_id FROM public.mesa_campanha_membros WHERE campanha_id=$1 AND usuario_id=$2',[s.id,u.id])).rows[0];if(m?.personagem_id&&String(m.personagem_id)!==String(personagem))return campanhaErro('A ficha vinculada à mesa com IA não pode ser substituída, para preservar recursos e recompensas.',409);}
- if(personagem!==null){const f=await client.query('SELECT 1 FROM public.personagens_dnd WHERE id=$1 AND usuario_id=$2',[personagem,u.id]);if(!f.rowCount)return campanhaErro('Selecione uma ficha da sua própria conta.',404);}
+ const membro=(await client.query('SELECT personagem_id FROM public.mesa_campanha_membros WHERE campanha_id=$1 AND usuario_id=$2',[s.id,u.id])).rows[0];
+ if(s.modo_mestre==='ia'&&membro?.personagem_id&&String(membro.personagem_id)!==String(personagem))return campanhaErro('A ficha vinculada à mesa com IA não pode ser substituída, para preservar recursos e recompensas.',409);
+ if(personagem!==null && String(membro?.personagem_id)!==String(personagem)){
+  const reserva=await fichaVinculo.reservar(client,{personagemId:personagem,usuarioId:u.id,destino:{tipo:'compartilhada',id:s.id}});
+  if(reserva.status!==200)return campanhaErro(reserva.erro,reserva.status);
+  await fichaVinculo.marcar(client,personagem,u.id,{tipo:'compartilhada',id:s.id});
+ }
  await client.query('UPDATE public.mesa_campanha_membros SET recursos=CASE WHEN personagem_id IS DISTINCT FROM $1::bigint THEN \'{}\'::jsonb ELSE recursos END,personagem_id=$1,compartilhar_ficha=$4 WHERE campanha_id=$2 AND usuario_id=$3',[personagem,s.id,u.id,compartilhar]);
  return {dados:{ok:true}};
  });
@@ -736,6 +730,7 @@ app.post('/api/comunidade/campanhas/:id/ficha-nova',asyncHandler(async(req,res)=
  if(s.estado!=='ativo'||s.encerrada||bloqueado||grupoRpg.ocupado(s))return campanhaErro('Campanha indisponível.',409);
  const m=(await client.query('SELECT personagem_id FROM public.mesa_campanha_membros WHERE campanha_id=$1 AND usuario_id=$2',[s.id,u.id])).rows[0];if(m?.personagem_id)return campanhaErro('Você já possui ficha vinculada nesta mesa.',409);
  const p=await client.query('INSERT INTO public.personagens_dnd(usuario_id,nome,dados) VALUES($1,$2,$3::jsonb) RETURNING id',[u.id,d.nome.trim(),JSON.stringify(d)]);
+ await fichaVinculo.marcar(client,p.rows[0].id,u.id,{tipo:'compartilhada',id:s.id});
  await client.query('UPDATE public.mesa_campanha_membros SET personagem_id=$3,compartilhar_ficha=$4,recursos=$5::jsonb WHERE campanha_id=$1 AND usuario_id=$2',[s.id,u.id,p.rows[0].id,req.body?.compartilhar===true,'{}']);return {dados:{id:p.rows[0].id}};
  });
 }));
@@ -1144,20 +1139,89 @@ const soloErroIA=(res,e)=>{
 };
 app.get('/api/solo/campanhas',asyncHandler(async(req,res)=>{
  const u=await soloRequerConta(req,res);if(!u)return;
- const r=await query('SELECT id,titulo,genero,tom,aventura_id,turno_atual,criado_em,atualizado_em FROM public.mesa_solo_campanhas WHERE usuario_id=$1 ORDER BY atualizado_em DESC LIMIT 40',[u.id]);
+ const antes=req.query.antes==null?null:soloId(req.query.antes);
+ if(req.query.antes!=null&&!antes)return res.status(400).json({erro:'Página de campanhas inválida.'});
+ const r=await query(`SELECT id,titulo,genero,tom,aventura_id,turno_atual,criado_em,atualizado_em,
+   recursos->>'encerradaEm' AS "encerradaEm", (recursos->>'encerradaEm' IS NOT NULL) AS encerrada
+   FROM public.mesa_solo_campanhas WHERE usuario_id=$1
+   AND (recursos->>'encerradaEm' IS NOT NULL)=$2 AND ($3::bigint IS NULL OR id<$3)
+   ORDER BY id DESC LIMIT 40`,[u.id,req.query.estado==='encerradas',antes]);
  res.set('Cache-Control','private, no-store').json(r.rows);
 }));
 app.get('/api/solo/campanhas/:id',asyncHandler(async(req,res)=>{
  const u=await soloRequerConta(req,res);if(!u)return;
  const id=soloId(req.params.id);if(!id)return res.status(400).json({erro:'Campanha inválida.'});
- const r=await query('SELECT id,titulo,genero,tom,premissa,aventura_id,turno_atual,atualizado_em,personagem_id,progressao,recursos,modo_recursos FROM public.mesa_solo_campanhas WHERE id=$1 AND usuario_id=$2',[id,u.id]);
+ // A premissa pode conter o mistério completo da aventura importada e não é
+ // necessária para exibir a campanha ao jogador.
+ const r=await query('SELECT id,titulo,genero,tom,aventura_id,turno_atual,atualizado_em,personagem_id,progressao,recursos,modo_recursos FROM public.mesa_solo_campanhas WHERE id=$1 AND usuario_id=$2',[id,u.id]);
  if(!r.rowCount)return res.status(404).json({erro:'Campanha não encontrada.'});
  const m=await query('SELECT id,numero,papel,tipo,texto,teste,criado_em,recursos_evento FROM public.mesa_solo_mensagens WHERE campanha_id=$1 ORDER BY numero ASC,CASE WHEN papel=\'jogador\' THEN 0 ELSE 1 END ASC',[id]);
- const c=r.rows[0],p=c.personagem_id?(await query('SELECT id,nome,dados,xp,aquisicoes_rpg FROM public.personagens_dnd WHERE id=$1 AND usuario_id=$2',[c.personagem_id,u.id])).rows[0]:null;
+ const c=r.rows[0],encerradaEm=c.recursos.encerradaEm??null;
+ const arquivo=encerradaEm?c.recursos.arquivoFinal:null;
+ const p=!encerradaEm&&c.personagem_id?(await query('SELECT id,nome,dados,xp,aquisicoes_rpg FROM public.personagens_dnd WHERE id=$1 AND usuario_id=$2',[c.personagem_id,u.id])).rows[0]:null;
  const ganhos=p?(await query("SELECT chave,quantidade,categoria FROM public.mesa_xp_historico WHERE origem='solo' AND campanha_id=$1 AND personagem_id=$2 ORDER BY id",[id,p.id])).rows:[];
- const recursos=recursosRpg.estado(p,c.recursos,c.modo_recursos);
+ const recursos=encerradaEm?(arquivo?.recursos??null):recursosRpg.estado(p,c.recursos,c.modo_recursos);
  const trilha=c.aventura_id?(await query("SELECT conteudo->>'trilha' AS trilha FROM public.aventuras WHERE id=$1 AND usuario_id=$2",[c.aventura_id,u.id])).rows[0]?.trilha||'':'';
- res.set('Cache-Control','private, no-store').json({campanha:{...c,trilha},mensagens:m.rows,recursos,companheiros:companheirosSolo.estado(c.recursos),fichaSolo:recursosRpg.fichaSolo(p,recursos),xp:xpMesa.estado(p),retroXP:retroXp.progresso(c.recursos,c.turno_atual),resgateRpg:resgateRpg.publico(resgateRpg.progresso(c.recursos,c.turno_atual)),ganhos:ganhos.map(g=>({...g,categoria:xpMesa.nomes[g.categoria]}))});
+ const {travaTurno,arquivoFinal,...recursosPublicos}=c.recursos;
+ res.set('Cache-Control','private, no-store').json({campanha:{...c,encerrada:Boolean(encerradaEm),encerradaEm,recursos:recursosPublicos,trilha},mensagens:m.rows,recursos,companheiros:companheirosSolo.estado(c.recursos),fichaSolo:encerradaEm?(arquivo?.fichaSolo??null):recursosRpg.fichaSolo(p,recursos),fichaFinal:arquivo?.ficha??null,xp:encerradaEm?(arquivo?.xp??null):xpMesa.estado(p),retroXP:retroXp.progresso(c.recursos,c.turno_atual),resgateRpg:resgateRpg.publico(resgateRpg.progresso(c.recursos,c.turno_atual)),ganhos:(encerradaEm?(arquivo?.ganhos??[]):ganhos).map(g=>({...g,categoria:xpMesa.nomes[g.categoria]}))});
+}));
+app.post('/api/solo/campanhas/:id/encerrar',asyncHandler(async(req,res)=>{
+ const u=await soloRequerConta(req,res);if(!u)return;
+ const id=soloId(req.params.id);
+ if(!id||req.body?.confirmar!==true)return res.status(400).json({erro:'Confirme o encerramento da campanha.'});
+ const {pool}=require('./postgres'),client=await pool.connect();
+ try{
+  await client.query('BEGIN');
+  const {rows:[campanha]}=await client.query(`SELECT recursos,personagem_id,modo_recursos,
+    processando AND atualizado_em>=now()-interval '120 seconds' AS ocupada
+    FROM public.mesa_solo_campanhas WHERE id=$1 AND usuario_id=$2 FOR UPDATE`,[id,u.id]);
+  if(!campanha||campanha.ocupada){
+   await client.query('ROLLBACK');
+   return res.status(campanha?409:404).json({erro:campanha?'Aguarde o fim da narração ou revisão.':'Campanha não encontrada.'});
+  }
+  let encerradaEm=campanha.recursos.encerradaEm;
+  if(!encerradaEm){
+   const ficha=campanha.personagem_id?(await client.query(
+    'SELECT id,nome,dados,xp,aquisicoes_rpg FROM public.personagens_dnd WHERE id=$1 AND usuario_id=$2 FOR SHARE',
+    [campanha.personagem_id,u.id])).rows[0]:null;
+   const recursos=recursosRpg.estado(ficha,campanha.recursos,campanha.modo_recursos);
+   const ganhos=ficha?(await client.query(
+    "SELECT chave,quantidade,categoria FROM public.mesa_xp_historico WHERE origem='solo' AND campanha_id=$1 AND personagem_id=$2 ORDER BY id",
+    [id,ficha.id])).rows:[];
+   const arquivoFinal={
+    ficha:ficha?{nome:ficha.nome,...fichaVinculo.dadosPublicos(ficha.dados)}:null,
+    fichaSolo:recursosRpg.fichaSolo(ficha,recursos),
+    recursos,
+    xp:xpMesa.estado(ficha),
+    ganhos
+   };
+   encerradaEm=new Date().toISOString();
+   await client.query(`UPDATE public.mesa_solo_campanhas
+     SET recursos=(recursos-'travaTurno') || $3::jsonb, processando=false, atualizado_em=now()
+     WHERE id=$1 AND usuario_id=$2`,[id,u.id,JSON.stringify({encerradaEm,arquivoFinal})]);
+  }
+  await client.query('COMMIT');
+  res.json({ok:true,encerrada:true,encerradaEm});
+ }catch(e){await client.query('ROLLBACK');throw e;}
+ finally{client.release();}
+}));
+app.patch('/api/solo/campanhas/:id/preferencias',asyncHandler(async(req,res)=>{
+ const u=await soloRequerConta(req,res);if(!u)return;
+ const id=soloId(req.params.id);if(!id)return res.status(400).json({erro:'Campanha inválida.'});
+ let preferencias;
+ try{preferencias=preferenciasSolo.validar(req.body?.preferencias);}
+ catch{return res.status(400).json({erro:'Preferências da aventura inválidas.'});}
+ if(!preferencias)return res.status(400).json({erro:'Informe as preferências da aventura.'});
+ // Atualização atômica, sem sobrescrever recursos; uma trava abandonada por
+ // mais de 120s é invalidada como nas operações longas de revisão solo.
+ const r=await query("UPDATE public.mesa_solo_campanhas SET recursos=jsonb_set(recursos-'travaTurno','{preferencias}',$3::jsonb,true),processando=false,atualizado_em=now() WHERE id=$1 AND usuario_id=$2 AND recursos->>'encerradaEm' IS NULL AND (NOT processando OR atualizado_em<now()-interval '120 seconds') RETURNING id",[id,u.id,JSON.stringify(preferencias)]);
+ if(!r.rowCount){
+  const propria=await query('SELECT 1 FROM public.mesa_solo_campanhas WHERE id=$1 AND usuario_id=$2',[id,u.id]);
+  return propria.rowCount
+   ? res.status(409).json({erro:'Aguarde o fim da narração para alterar as preferências.'})
+   : res.status(404).json({erro:'Campanha não encontrada.'});
+ }
+ res.set('Cache-Control','private, no-store').json({preferencias});
 }));
 app.post('/api/solo/campanhas',asyncHandler(async(req,res)=>{
  const u=await soloRequerConta(req,res);if(!u)return;
@@ -1165,11 +1229,20 @@ app.post('/api/solo/campanhas',asyncHandler(async(req,res)=>{
  if(!GENEROS.includes(genero)||!TONS.includes(tom)||typeof titulo!=='string'||!titulo.trim()||titulo.length>140||
     typeof ideia!=='string'||ideia.length>3000||(origemId!==null&&origemId!==undefined&&!soloId(origemId)))
   return res.status(400).json({erro:'Preencha o título, gênero, tom e uma premissa válida.'});
+ let preferencias;
+ try{preferencias=preferenciasSolo.validar(req.body?.preferencias);}
+ catch{return res.status(400).json({erro:'Preferências da aventura inválidas.'});}
  const personagemId=req.body?.personagemId==null?null:soloId(req.body.personagemId),progressao=req.body?.progressao??'xp',modoRecursos=req.body?.modoRecursos??'mana';
  if(!['padrao','mana'].includes(modoRecursos))return res.status(400).json({erro:'Modo de recursos inválido.'});
  if((req.body?.personagemId!=null&&!personagemId)||!['xp','marcos','nenhuma'].includes(progressao))return res.status(400).json({erro:'Progressão inválida.'});
  const personagem=personagemId?(await query('SELECT id,nome,dados,xp,aquisicoes_rpg FROM public.personagens_dnd WHERE id=$1 AND usuario_id=$2',[personagemId,u.id])).rows[0]:null;
  if(personagemId&&!personagem)return res.status(404).json({erro:'Personagem não encontrado.'});
+ if(personagemId){
+  // Pré-verificação evita consumir narração quando a ficha já está em uso;
+  // a verificação definitiva é repetida dentro da transação após a IA.
+  const reserva=await fichaVinculo.reservar({query},{personagemId,usuarioId:u.id});
+  if(reserva.status!==200)return res.status(reserva.status).json({erro:reserva.erro});
+ }
  const recursosIniciais=recursosRpg.estado(personagem,{},modoRecursos);
  let aventuraId=null,base='';
  if(origemId!==null&&origemId!==undefined){
@@ -1184,19 +1257,26 @@ app.post('/api/solo/campanhas',asyncHandler(async(req,res)=>{
  let quota=null;
  try{quota=await soloCota(u);}catch(e){return res.status(e.status||500).json({erro:e.message});}
  try{
-  const resposta=await narrarSolo({genero,tom,premissa,resumo:'',historico:[],acao:'',tipo:'inicio',inicio:true,recursos:recursosIniciais});
+  const resposta=await narrarSolo({genero,tom,premissa,resumo:'',historico:[],acao:'',tipo:'inicio',inicio:true,recursos:recursosIniciais,personagem,preferencias});
   const aliados=companheirosSolo.aplicar({},resposta.efeitos,{turno:0,tipo:'inicio',teste:Boolean(resposta.teste),dnd:personagem?.dados?.edicao==='2024',mana:modoRecursos==='mana'});
   const {pool}=require('./postgres'),client=await pool.connect();
   let campanha;
   try{
    await client.query('BEGIN');
-   const r=await client.query('INSERT INTO public.mesa_solo_campanhas(usuario_id,aventura_id,titulo,genero,tom,premissa,resumo,personagem_id,progressao,modo_recursos,recursos) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11::jsonb) RETURNING id,titulo,turno_atual,personagem_id,progressao,modo_recursos',[u.id,aventuraId,titulo.trim(),genero,tom,premissa,resposta.resumo,personagemId,progressao,modoRecursos,JSON.stringify({...(recursosIniciais?recursosRpg.persistir(recursosIniciais):{}),companheiros:aliados.lista})]);
+   if(personagemId){
+    const reserva=await fichaVinculo.reservar(client,{personagemId,usuarioId:u.id});
+    if(reserva.status!==200){const e=Error(reserva.erro);e.status=reserva.status;throw e;}
+    // A IA não pode abrir uma história usando uma ficha que mudou durante a narração.
+    if(!fichaVinculo.mesmoEstado(personagem,reserva.ficha)){const e=Error('Sua ficha mudou enquanto a aventura era preparada. Tente novamente.');e.status=409;throw e;}
+   }
+   const r=await client.query('INSERT INTO public.mesa_solo_campanhas(usuario_id,aventura_id,titulo,genero,tom,premissa,resumo,personagem_id,progressao,modo_recursos,recursos) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11::jsonb) RETURNING id,titulo,turno_atual,personagem_id,progressao,modo_recursos',[u.id,aventuraId,titulo.trim(),genero,tom,premissa,resposta.resumo,personagemId,progressao,modoRecursos,JSON.stringify({...(recursosIniciais?recursosRpg.persistir(recursosIniciais):{}),companheiros:aliados.lista,...(preferencias?{preferencias}: {})})]);
    campanha=r.rows[0];
+   if(personagemId)await fichaVinculo.marcar(client,personagemId,u.id,{tipo:'solo',id:campanha.id});
    await client.query("INSERT INTO public.mesa_solo_mensagens(campanha_id,numero,papel,tipo,texto,teste) VALUES($1,0,'mestre','inicio',$2,$3::jsonb)",[campanha.id,resposta.narracao,JSON.stringify(resposta.teste)]);
    await client.query('COMMIT');
   }catch(e){await client.query('ROLLBACK');throw e;}finally{client.release();}
   res.status(201).json({campanha,mestre:resposta.narracao,teste:resposta.teste,xp:xpMesa.estado(personagem),recursos:recursosIniciais,companheiros:aliados.lista,fichaSolo:recursosRpg.fichaSolo(personagem,recursosIniciais),retroXP:retroXp.progresso({},0),resgateRpg:resgateRpg.publico(resgateRpg.progresso({},0))});
- }catch(e){await soloDevolver(quota);console.error('Falha ao iniciar solo',e.name);soloErroIA(res,e);}
+ }catch(e){await soloDevolver(quota);if(e.status===404||e.status===409)return res.status(e.status).json({erro:e.message});console.error('Falha ao iniciar solo',e.name);soloErroIA(res,e);}
 }));
 app.post('/api/solo/campanhas/:id/turnos',asyncHandler(async(req,res)=>{
  const u=await soloRequerConta(req,res);if(!u)return;
@@ -1207,13 +1287,15 @@ app.post('/api/solo/campanhas/:id/turnos',asyncHandler(async(req,res)=>{
      ? !Number.isSafeInteger(numeroTeste)||numeroTeste<0
      : typeof acao!=='string'||!acao.trim()||acao.length>1600||!['acao','ajuste'].includes(tipo)))
   return res.status(400).json({erro:'Informe uma ação, modificação ou solicitação de rolagem válida.'});
- // Evita turnos concorrentes na mesma campanha; recupera locks de funções expiradas.
+ // Cada tentativa tem uma trava própria: uma tentativa antiga não pode
+ // gravar nem liberar a trava de outra após a recuperação por expiração.
+ const travaTurno=crypto.randomUUID();
  const claim=await query(
- "UPDATE public.mesa_solo_campanhas SET processando=true,atualizado_em=now() WHERE id=$1 AND usuario_id=$2 AND (processando=false OR atualizado_em<now()-interval '90 seconds') AND turno_atual<300 RETURNING id,titulo,genero,tom,premissa,resumo,turno_atual,personagem_id,progressao,recursos,modo_recursos",[id,u.id]);
+ "UPDATE public.mesa_solo_campanhas SET processando=true,atualizado_em=now(),recursos=jsonb_set(recursos,'{travaTurno}',to_jsonb($3::text),true) WHERE id=$1 AND usuario_id=$2 AND recursos->>'encerradaEm' IS NULL AND (processando=false OR atualizado_em<now()-interval '90 seconds') AND turno_atual<300 RETURNING id,titulo,genero,tom,premissa,resumo,turno_atual,personagem_id,progressao,recursos,modo_recursos,atualizado_em::text AS trava_tempo",[id,u.id,travaTurno]);
  if(!claim.rowCount){
-  const own=await query('SELECT turno_atual,processando FROM public.mesa_solo_campanhas WHERE id=$1 AND usuario_id=$2',[id,u.id]);
+  const own=await query("SELECT turno_atual,processando,recursos->>'encerradaEm' AS encerrada FROM public.mesa_solo_campanhas WHERE id=$1 AND usuario_id=$2",[id,u.id]);
   if(!own.rowCount)return res.status(404).json({erro:'Campanha não encontrada.'});
-  return res.status(409).json({erro:own.rows[0].turno_atual>=300?'Esta campanha chegou ao limite de 300 turnos.':'Já existe uma ação sendo narrada. Aguarde sua conclusão e tente novamente.'});
+  return res.status(409).json({erro:own.rows[0].encerrada?'Esta campanha foi encerrada.':own.rows[0].turno_atual>=300?'Esta campanha chegou ao limite de 300 turnos.':'Já existe uma ação sendo narrada. Aguarde sua conclusão e tente novamente.'});
  }
  const c=claim.rows[0];
  let textoAcao=rolando?'':acao.trim(),rolagem=null;
@@ -1225,10 +1307,16 @@ app.post('/api/solo/campanhas/:id/turnos',asyncHandler(async(req,res)=>{
   if(uso)textoAcao='[Recurso escolhido e validado pelo servidor: '+JSON.stringify(uso)+']\n'+textoAcao;
   if(rolando){
    const pedido=await query("SELECT numero,teste FROM public.mesa_solo_mensagens WHERE campanha_id=$1 AND papel='mestre' ORDER BY numero DESC LIMIT 1",[id]);
-   const ultima=pedido.rows[0],teste=ultima?.teste;
+   const ultima=pedido.rows[0];let teste=ultima?.teste;
    if(!teste||ultima.numero!==numeroTeste||c.turno_atual!==numeroTeste){
     const erro=new Error('Este teste já foi concluído ou não está mais disponível. Atualize a campanha.');erro.status=409;throw erro;
    }
+   const verificacao=require('./solo-testes').verificarTesteSalvo(teste,personagem,req.body?.modificadorConfirmado);
+   if(verificacao.exigeConfirmacao){
+    const erro=new Error('A ficha mudou. Confira e confirme o novo modificador antes de rolar.');
+    erro.status=409;erro.codigo='teste_atualizado';erro.teste=verificacao.teste;throw erro;
+   }
+   teste=verificacao.teste;
    const faces=Number(teste.dado),quant=Number(teste.quantidade),mod=Number(teste.modificador);
    if(![4,6,8,10,12,20,100].includes(faces)||!Number.isInteger(quant)||quant<1||quant>5||
       !Number.isInteger(mod)||Math.abs(mod)>20)throw new Error('Pedido de teste inválido.');
@@ -1263,12 +1351,12 @@ app.post('/api/solo/campanhas/:id/turnos',asyncHandler(async(req,res)=>{
   quota=await soloCota(u);
   const h=await query('SELECT papel,tipo,texto FROM public.mesa_solo_mensagens WHERE campanha_id=$1 ORDER BY numero DESC,CASE WHEN papel=\'mestre\' THEN 0 ELSE 1 END ASC LIMIT 16',[id]);
   const historico=h.rows.reverse();
-  const resposta=await narrarSolo({genero:c.genero,tom:c.tom,premissa:c.premissa,resumo:c.resumo,historico,acao:textoAcao,tipo:rolando?'rolagem':tipo,inicio:false,recursos,uso,companheiros:companheirosSolo.estado(c.recursos)});
+  const resposta=await narrarSolo({genero:c.genero,tom:c.tom,premissa:c.premissa,resumo:c.resumo,historico,acao:textoAcao,tipo:rolando?'rolagem':tipo,inicio:false,recursos,uso,companheiros:companheirosSolo.estado(c.recursos),personagem,preferencias:c.recursos?.preferencias??null});
   const {pool}=require('./postgres'),client=await pool.connect();
   try{
    await client.query('BEGIN');
-   const gravado=await client.query('UPDATE public.mesa_solo_campanhas SET turno_atual=turno_atual+1,resumo=$3,processando=false,atualizado_em=now() WHERE id=$1 AND usuario_id=$2 AND processando=true AND turno_atual=$4 RETURNING turno_atual',[id,u.id,resposta.resumo,c.turno_atual]);
-   if(!gravado.rowCount)throw Error('Campanha foi modificada durante a narração.');
+   const gravado=await client.query("UPDATE public.mesa_solo_campanhas SET turno_atual=turno_atual+1,resumo=$3,processando=false,atualizado_em=now() WHERE id=$1 AND usuario_id=$2 AND processando=true AND turno_atual=$4 AND recursos->>'travaTurno'=$5 AND atualizado_em::text=$6 RETURNING turno_atual",[id,u.id,resposta.resumo,c.turno_atual,travaTurno,c.trava_tempo]);
+   if(!gravado.rowCount){const erro=Error('Campanha foi modificada durante a narração. Tente novamente.');erro.status=409;throw erro;}
    const n=gravado.rows[0].turno_atual;
    await client.query("INSERT INTO public.mesa_solo_mensagens(campanha_id,numero,papel,tipo,texto,teste) VALUES($1,$2,'jogador',$6,$3,NULL),($1,$2,'mestre',$6,$4,$5::jsonb)",[id,n,textoAcao,resposta.narracao,JSON.stringify(resposta.teste),tipo==='ajuste'?'ajuste':'acao']);
    let xp=null;const categoria=xpMesa.sugestao(resposta.conquista,tipo,rolagem,resposta.teste);
@@ -1284,13 +1372,15 @@ app.post('/api/solo/campanhas/:id/turnos',asyncHandler(async(req,res)=>{
     await client.query('UPDATE public.personagens_dnd SET aquisicoes_rpg=$2::jsonb WHERE id=$1',[p.id,JSON.stringify(recursosRpg.armazenamento(resultado.aquisicoes))]);
    }
    const eventosRecursos=[...(resultado?.eventos||[]),...aliados.eventos];
-   await client.query('UPDATE public.mesa_solo_campanhas SET recursos=$2::jsonb WHERE id=$1',[id,JSON.stringify({...c.recursos,...(resultado?recursosRpg.persistir(resultado.estado):{}),companheiros:aliados.lista})]);
+   const recursosGravar={...c.recursos,...(resultado?recursosRpg.persistir(resultado.estado):{}),companheiros:aliados.lista};
+   delete recursosGravar.travaTurno;
+   await client.query('UPDATE public.mesa_solo_campanhas SET recursos=$2::jsonb WHERE id=$1',[id,JSON.stringify(recursosGravar)]);
    await client.query("UPDATE public.mesa_solo_mensagens SET recursos_evento=$3::jsonb WHERE campanha_id=$1 AND numero=$2 AND papel='mestre'",[id,n,JSON.stringify(eventosRecursos)]);
    await client.query('COMMIT');
    res.json({numero:n,narracao:resposta.narracao,teste:resposta.teste,rolagem,xp,xpAtual,fichaSolo,recursos:resultado?.estado??null,companheiros:aliados.lista,eventosRecursos,campanha:{personagem_id:c.personagem_id,progressao:c.progressao},retroXP:retroXp.progresso(c.recursos,n),resgateRpg:resgateRpg.publico(resgateRpg.progresso(c.recursos,n))});
   }catch(e){await client.query('ROLLBACK');throw e;}finally{client.release();}
- }catch(e){await soloDevolver(quota);if(e.status===429||e.status===409)return res.status(e.status).json({erro:e.message});console.error('Falha em turno solo',e.name);soloErroIA(res,e);}
- finally{await query('UPDATE public.mesa_solo_campanhas SET processando=false WHERE id=$1 AND usuario_id=$2 AND turno_atual=$3',[id,u.id,c.turno_atual]).catch(()=>{});}
+ }catch(e){await soloDevolver(quota);if(e.status===409&&e.codigo==='teste_atualizado')return res.status(409).json({erro:e.message,codigo:e.codigo,teste:e.teste});if(e.status===429||e.status===409)return res.status(e.status).json({erro:e.message});console.error('Falha em turno solo',e.name);soloErroIA(res,e);}
+ finally{await query("UPDATE public.mesa_solo_campanhas SET processando=false,recursos=recursos-'travaTurno' WHERE id=$1 AND usuario_id=$2 AND turno_atual=$3 AND recursos->>'travaTurno'=$4 AND atualizado_em::text=$5",[id,u.id,c.turno_atual,travaTurno,c.trava_tempo]).catch(()=>{});}
 }));
 app.post('/api/solo/campanhas/:id/preparar-magias',asyncHandler(async(req,res)=>{
  const u=await soloRequerConta(req,res);if(!u)return;const id=soloId(req.params.id),ids=req.body?.magias;
@@ -1299,6 +1389,7 @@ app.post('/api/solo/campanhas/:id/preparar-magias',asyncHandler(async(req,res)=>
  try{
   await client.query('BEGIN');
   const c=(await client.query('SELECT personagem_id,recursos,modo_recursos,processando FROM public.mesa_solo_campanhas WHERE id=$1 AND usuario_id=$2 FOR UPDATE',[id,u.id])).rows[0];
+  if(c?.recursos.encerradaEm){await client.query('ROLLBACK');return res.status(409).json({erro:'Esta campanha foi encerrada.'});}
   if(!c||!c.personagem_id||c.processando){await client.query('ROLLBACK');return res.status(409).json({erro:'Aguarde o fim da narração e vincule uma ficha.'});}
   const p=(await client.query('SELECT id,nome,dados,xp,aquisicoes_rpg FROM public.personagens_dnd WHERE id=$1 AND usuario_id=$2 FOR UPDATE',[c.personagem_id,u.id])).rows[0];
   if(!p){await client.query('ROLLBACK');return res.status(404).json({erro:'Ficha não encontrada.'});}
@@ -1315,6 +1406,7 @@ app.post('/api/solo/campanhas/:id/recompensa-nivel',asyncHandler(async(req,res)=
  try{
   await client.query('BEGIN');
   const c=(await client.query('SELECT personagem_id,recursos,modo_recursos,processando FROM public.mesa_solo_campanhas WHERE id=$1 AND usuario_id=$2 FOR UPDATE',[id,u.id])).rows[0];
+  if(c?.recursos.encerradaEm){await client.query('ROLLBACK');return res.status(409).json({erro:'Esta campanha foi encerrada.'});}
   if(!c||!c.personagem_id||c.processando){await client.query('ROLLBACK');return res.status(409).json({erro:'Vincule uma ficha e aguarde o término da narração.'});}
   const p=(await client.query('SELECT id,nome,dados,xp,aquisicoes_rpg FROM public.personagens_dnd WHERE id=$1 AND usuario_id=$2 FOR UPDATE',[c.personagem_id,u.id])).rows[0];
   if(!p){await client.query('ROLLBACK');return res.status(404).json({erro:'Ficha não encontrada.'});}
@@ -1327,7 +1419,7 @@ app.post('/api/solo/campanhas/:id/recompensa-nivel',asyncHandler(async(req,res)=
 }));
 app.post('/api/solo/campanhas/:id/mana',asyncHandler(async(req,res)=>{
  const u=await soloRequerConta(req,res);if(!u)return;const id=soloId(req.params.id);if(!id)return res.status(400).json({erro:'Campanha inválida.'});
- const r=await query("UPDATE public.mesa_solo_campanhas SET modo_recursos='mana' WHERE id=$1 AND usuario_id=$2 AND personagem_id IS NOT NULL AND modo_recursos='padrao' AND NOT processando RETURNING id",[id,u.id]);
+ const r=await query("UPDATE public.mesa_solo_campanhas SET modo_recursos='mana' WHERE id=$1 AND usuario_id=$2 AND personagem_id IS NOT NULL AND recursos->>'encerradaEm' IS NULL AND modo_recursos='padrao' AND NOT processando RETURNING id",[id,u.id]);
  if(!r.rowCount)return res.status(409).json({erro:'Não foi possível ativar mana nesta campanha.'});res.json({ok:true});
 }));
 app.post('/api/solo/campanhas/:id/personagem',asyncHandler(async(req,res)=>{
@@ -1336,17 +1428,22 @@ app.post('/api/solo/campanhas/:id/personagem',asyncHandler(async(req,res)=>{
  try{await client.query('BEGIN');
   const c=(await client.query('SELECT personagem_id,progressao,processando,atualizado_em,turno_atual,recursos FROM public.mesa_solo_campanhas WHERE id=$1 AND usuario_id=$2 FOR UPDATE',[id,u.id])).rows[0];
   if(!c){await client.query('ROLLBACK');return res.status(404).json({erro:'Campanha não encontrada.'});}
+  if(c.recursos.encerradaEm){await client.query('ROLLBACK');return res.status(409).json({erro:'Esta campanha foi encerrada.'});}
   if(c.processando&&Date.now()-new Date(c.atualizado_em).getTime()<120000){await client.query('ROLLBACK');return res.status(409).json({erro:'O Mestre IA está narrando. Tente vincular após a conclusão.'});}
   if(c.personagem_id&&String(c.personagem_id)!==String(p)){await client.query('ROLLBACK');return res.status(409).json({erro:'Já existe outra ficha vinculada. A troca não é permitida para preservar a progressão.'});}
-  const ficha=(await client.query('SELECT id FROM public.personagens_dnd WHERE id=$1 AND usuario_id=$2',[p,u.id])).rows[0];
-  if(!ficha){await client.query('ROLLBACK');return res.status(404).json({erro:'A ficha precisa estar salva na sua própria conta.'});}
-  if(!c.personagem_id){const recursos={...c.recursos};if(!recursos.retroXP)recursos.retroXP={ate:Number(c.turno_atual),cursor:0,total:0};await client.query("UPDATE public.mesa_solo_campanhas SET personagem_id=$3,progressao=CASE WHEN $4::boolean THEN 'xp' ELSE progressao END,recursos=$5::jsonb,processando=false,atualizado_em=now() WHERE id=$1 AND usuario_id=$2",[id,u.id,p,req.body?.ativarXP===true,JSON.stringify(recursos)]);}
+  if(!c.personagem_id){
+   const reserva=await fichaVinculo.reservar(client,{personagemId:p,usuarioId:u.id,destino:{tipo:'solo',id}});
+   if(reserva.status!==200){await client.query('ROLLBACK');return res.status(reserva.status).json({erro:reserva.erro});}
+   const recursos={...c.recursos};if(!recursos.retroXP)recursos.retroXP={ate:Number(c.turno_atual),cursor:0,total:0};
+   await client.query("UPDATE public.mesa_solo_campanhas SET personagem_id=$3,progressao=CASE WHEN $4::boolean THEN 'xp' ELSE progressao END,recursos=$5::jsonb,processando=false,atualizado_em=now() WHERE id=$1 AND usuario_id=$2",[id,u.id,p,req.body?.ativarXP===true,JSON.stringify(recursos)]);
+   await fichaVinculo.marcar(client,p,u.id,{tipo:'solo',id});
+  }
   await client.query('COMMIT');res.json({ok:true});
  }catch(e){await client.query('ROLLBACK');throw e;}finally{client.release();}
 }));
 app.post('/api/solo/campanhas/:id/xp-retroativo',asyncHandler(async(req,res)=>{
  const u=await soloRequerConta(req,res);if(!u)return;const id=soloId(req.params.id);if(!id)return res.status(400).json({erro:'Campanha inválida.'});
- const claim=await query("UPDATE public.mesa_solo_campanhas SET processando=true,atualizado_em=now() WHERE id=$1 AND usuario_id=$2 AND personagem_id IS NOT NULL AND progressao='xp' AND (NOT processando OR atualizado_em<now()-interval '120 seconds') RETURNING personagem_id,recursos,turno_atual,atualizado_em::text AS trava",[id,u.id]);
+ const claim=await query("UPDATE public.mesa_solo_campanhas SET processando=true,atualizado_em=now() WHERE id=$1 AND usuario_id=$2 AND personagem_id IS NOT NULL AND progressao='xp' AND recursos->>'encerradaEm' IS NULL AND (NOT processando OR atualizado_em<now()-interval '120 seconds') RETURNING personagem_id,recursos,turno_atual,atualizado_em::text AS trava",[id,u.id]);
  if(!claim.rowCount)return res.status(409).json({erro:'Vincule uma ficha, ative XP e aguarde a narração.'});
  const c=claim.rows[0],estado=retroXp.progresso(c.recursos,c.turno_atual);let chaveRetro=null,confirmado=false;
  try{
@@ -1383,7 +1480,7 @@ app.post('/api/solo/campanhas/:id/xp-retroativo',asyncHandler(async(req,res)=>{
 }));
 app.post('/api/solo/campanhas/:id/resgate-conquistas',asyncHandler(async(req,res)=>{
  const u=await soloRequerConta(req,res);if(!u)return;const id=soloId(req.params.id);if(!id)return res.status(400).json({erro:'Campanha inválida.'});
- const claim=await query("UPDATE public.mesa_solo_campanhas SET processando=true,atualizado_em=now() WHERE id=$1 AND usuario_id=$2 AND personagem_id IS NOT NULL AND (NOT processando OR atualizado_em<now()-interval '120 seconds') RETURNING personagem_id,recursos,turno_atual,modo_recursos,atualizado_em::text AS trava",[id,u.id]);
+ const claim=await query("UPDATE public.mesa_solo_campanhas SET processando=true,atualizado_em=now() WHERE id=$1 AND usuario_id=$2 AND personagem_id IS NOT NULL AND recursos->>'encerradaEm' IS NULL AND (NOT processando OR atualizado_em<now()-interval '120 seconds') RETURNING personagem_id,recursos,turno_atual,modo_recursos,atualizado_em::text AS trava",[id,u.id]);
  if(!claim.rowCount)return res.status(409).json({erro:'Vincule sua ficha e aguarde a narração.'});
  const c=claim.rows[0],s=resgateRpg.progresso(c.recursos,c.turno_atual);let quota=null,confirmado=false;
  try{
@@ -1576,7 +1673,7 @@ app.post('/api/personagens',asyncHandler(async(req,res)=>{
     const a=await query('SELECT 1 FROM public.aventuras WHERE id=$1 AND usuario_id=$2',[dados.aventuraId,u.id]);
     if(!a.rowCount) return res.status(400).json({erro:'A aventura selecionada não está disponível na sua conta.'});
   }
-  const r=await query('INSERT INTO public.personagens_dnd(usuario_id,nome,dados) VALUES($1,$2,$3::jsonb) RETURNING id',[u.id,dados.nome.trim(),JSON.stringify(dados)]);
+  const r=await query('INSERT INTO public.personagens_dnd(usuario_id,nome,dados) VALUES($1,$2,$3::jsonb) RETURNING id',[u.id,dados.nome.trim(),JSON.stringify(fichaVinculo.dadosPublicos(dados))]);
   res.status(201).json({id:r.rows[0].id});
 }));
 app.put('/api/personagens/:id',asyncHandler(async(req,res)=>{
@@ -1587,7 +1684,7 @@ app.put('/api/personagens/:id',asyncHandler(async(req,res)=>{
     const a=await query('SELECT 1 FROM public.aventuras WHERE id=$1 AND usuario_id=$2',[dados.aventuraId,u.id]);
     if(!a.rowCount) return res.status(400).json({erro:'A aventura selecionada não está disponível na sua conta.'});
   }
-  const r=await query("UPDATE public.personagens_dnd SET nome=$1,dados=CASE WHEN xp IS NOT NULL AND dados->>'edicao'='2024' THEN jsonb_set($2::jsonb,'{nivel}',dados->'nivel') ELSE $2::jsonb END,atualizado_em=NOW() WHERE id=$3 AND usuario_id=$4 AND (xp IS NULL OR dados->>'edicao'=($2::jsonb)->>'edicao') RETURNING id",[dados.nome.trim(),JSON.stringify(dados),id,u.id]);
+  const r=await query("UPDATE public.personagens_dnd SET nome=$1,dados=CASE WHEN xp IS NOT NULL AND dados->>'edicao'='2024' THEN jsonb_set(($2::jsonb || CASE WHEN dados ? '_mesaVinculoAventura' THEN jsonb_build_object('_mesaVinculoAventura',dados->'_mesaVinculoAventura') ELSE '{}'::jsonb END),'{nivel}',dados->'nivel') ELSE ($2::jsonb || CASE WHEN dados ? '_mesaVinculoAventura' THEN jsonb_build_object('_mesaVinculoAventura',dados->'_mesaVinculoAventura') ELSE '{}'::jsonb END) END,atualizado_em=NOW() WHERE id=$3 AND usuario_id=$4 AND (xp IS NULL OR dados->>'edicao'=($2::jsonb)->>'edicao') RETURNING id",[dados.nome.trim(),JSON.stringify(fichaVinculo.dadosPublicos(dados)),id,u.id]);
   if(!r.rowCount) return res.status(404).json({erro:'Ficha não encontrada.'});
   res.json({ok:true});
 }));
