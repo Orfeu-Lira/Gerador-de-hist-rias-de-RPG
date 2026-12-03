@@ -396,3 +396,71 @@ body:not(.mesa-alto-contraste) #solo-jogo .solo-rascunho-aviso { color:var(--con
   #solo-jogo .solo-conversa { --solo-historico-altura:clamp(16rem, 46dvh, 30rem); }
   #solo-jogo .solo-grupo-controle { min-height:44px; }
 }
+
+/* Campanhas online: o salão organiza as mesas; a sala dá prioridade à rodada e à história. */
+#v-campanhas { max-width:1120px; min-width:0; margin-inline:auto; }
+#v-campanhas:has(#campanha-sala:not([hidden])) .campanha-intro { display:none; }
+.campanha-lobby { display:grid; grid-template-columns:minmax(0, 3fr) minmax(245px, 2fr); gap:14px; align-items:start; }
+#v-campanhas .campanha-painel { min-width:0; margin:0; padding:clamp(12px, 2vw, 22px); border-radius:16px; }
+#v-campanhas .campanha-painel h2, #v-campanhas .campanha-barra h3 { margin:0; line-height:1.25; }
+#v-campanhas :is(.campanha-barra,.campanha-turno-topo,.campanha-cartao-acoes) { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; }
+#v-campanhas .campanha-legenda { display:block; font-size:.74rem; font-weight:700; letter-spacing:.02em; }
+#v-campanhas :is(.campanha-cartao,.campanha-vazio) { border:1px solid currentColor; border-radius:12px; padding:12px; margin:0; min-width:0; overflow-wrap:anywhere; }
+#v-campanhas .campanha-cartao { display:grid; gap:10px; }
+#v-campanhas .campanha-cartao h3 { margin:3px 0; line-height:1.25; }
+#v-campanhas .campanha-cartao p { margin:4px 0 0; white-space:pre-line; }
+#v-campanhas .campanha-cartao-acoes { justify-content:start; }
+#v-campanhas .campanha-filtros { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; margin:12px 0; }
+#v-campanhas #campanhas-lista { display:grid; gap:9px; }
+#v-campanhas :is(button,summary) { min-height:44px; }
+#v-campanhas :is(.campanha-abas,.campanha-filtros) button { padding:5px 7px; min-width:0; font-size:.83rem; overflow-wrap:anywhere; }
+#v-campanhas :is(.campanha-filtros,.campanha-abas) button[aria-pressed=true] { font-weight:800; box-shadow:inset 0 -3px 0 currentColor; }
+#v-campanhas summary { padding:8px 0; cursor:pointer; font-weight:700; }
+#v-campanhas :is(button,summary,textarea,select,[tabindex="0"]):focus-visible { outline:2px solid currentColor; outline-offset:2px; }
+#campanha-sala { display:grid; gap:10px; }
+#v-campanhas .campanha-sala-topo { display:grid; grid-template-columns:auto minmax(0,1fr); align-items:center; gap:8px 12px; }
+#campanha-sala-titulo { overflow-wrap:anywhere; }
+#campanha-modo-label { margin:2px 0 0; font-size:.83rem; }
+#v-campanhas .campanha-abas { grid-column:1/-1; grid-template-columns:repeat(4,minmax(0,1fr)); margin:0; }
+#v-campanhas #campanha-narrativa-painel { display:grid; gap:10px; }
+#v-campanhas :is(.campanha-rodada,#campanha-teste-ia,.campanha-hud,.campanha-compositor,#campanha-dados-livres) { margin:0; border-radius:12px; padding:10px 12px; }
+#v-campanhas .campanha-hud { grid-template-columns:1.35fr 1fr 1fr; gap:6px 12px; }
+#v-campanhas .campanha-hud-topo { gap:5px; }
+#v-campanhas .campanha-hud-topo > div { min-width:0; overflow-wrap:anywhere; }
+#v-campanhas #campanha-rodada-progresso { width:100%; height:7px; }
+#campanha-rodada #campanha-ia-status { margin:2px 0; }
+#campanha-rodada #campanha-narrar-ia { margin:0; }
+#campanha-rodada-lista { display:grid; gap:5px; }
+#campanha-rodada-lista .campanha-rodada-jogador { border:0; padding:4px 0; }
+.campanha-jogador-estado { font-size:.8rem; }
+#v-campanhas .campanha-conversa { min-width:0; display:grid; gap:6px; }
+#v-campanhas .campanha-conversa > header { min-height:44px; }
+#v-campanhas #campanha-historico { height:clamp(250px, 48dvh, 590px); min-height:250px; overscroll-behavior-y:contain; }
+#v-campanhas #campanha-historico-vazio:not([hidden]) + #campanha-historico { display:none; }
+#v-campanhas :is(.mesa-chat-bolha,.mesa-chat-bolha p) { overflow-wrap:anywhere; }
+#v-campanhas .mesa-chat-bolha { flex:none; min-width:0; align-self:start; max-width:min(100%, 75ch); }
+#v-campanhas .mesa-chat-bolha[data-tipo=narracao] { width:100%; max-width:100%; border-inline-start-width:4px; }
+#v-campanhas .mesa-chat-bolha[data-tipo=dado] { border-style:dashed; }
+#v-campanhas .mesa-chat-bolha p { white-space:pre-wrap; }
+#v-campanhas .campanha-compositor { border:1px solid; }
+#v-campanhas .campanha-compositor textarea { min-height:64px; font-size:16px; }
+#v-campanhas .campanha-campos { display:flex; flex-wrap:wrap; align-items:end; gap:8px; }
+#v-campanhas .campanha-campos > div { flex:1 1 145px; min-width:0; }
+#v-campanhas .campanha-estado { margin:0 0 8px; overflow-wrap:anywhere; font-size:.87rem; }
+#v-campanhas .campanha-estado:empty { display:none; }
+body:not(.mesa-alto-contraste) #v-campanhas :is(.campanha-painel,.campanha-rodada,.campanha-hud,.campanha-compositor,#campanha-dados-livres) { background:#152e29; border:1px solid var(--console-line); color:var(--console-copy); }
+body:not(.mesa-alto-contraste) #v-campanhas :is(.campanha-cartao,.campanha-vazio,#campanha-historico) { background:#102722; color:var(--console-copy); border-color:var(--console-line); }
+body:not(.mesa-alto-contraste) #v-campanhas :is(.campanha-legenda,#campanha-modo-label,.campanha-estado) { color:var(--console-ice); }
+body:not(.mesa-alto-contraste) #v-campanhas :is(input:not([type=checkbox]),textarea,select) { background:#0e2521; color:var(--console-copy); border-color:#8b7d62; }
+body:not(.mesa-alto-contraste) #v-campanhas :is(.campanha-filtros,.campanha-abas) button:not([aria-pressed=true]) { background:#193b32; color:var(--console-copy); border:1px solid var(--console-line); }
+body:not(.mesa-alto-contraste) #v-campanhas :is(.campanha-filtros,.campanha-abas) button[aria-pressed=true] { background:#315d4d; color:#fff0cc; border:1px solid #bd9a62; }
+body:not(.mesa-alto-contraste) #v-campanhas .mesa-chat-bolha[data-tipo=narracao] { background:#f7edda; color:#392e23; border-color:#b79c69; }
+body[data-mesa-tema=escuro]:not(.mesa-alto-contraste) #v-campanhas .mesa-chat-bolha[data-tipo=narracao] { background:#21312c; color:var(--console-copy); border-color:#9b845a; }
+body:not(.mesa-alto-contraste) #v-campanhas .mesa-chat-bolha:not([data-tipo=narracao]) { background:#21463a; color:var(--console-copy); border-color:#a18b64; }
+body:not(.mesa-alto-contraste) #campanha-rodada[data-fase=pronta] { border-color:#8cb795; }
+body.mesa-alto-contraste #v-campanhas :is(.campanha-filtros,.campanha-abas) button[aria-pressed=true] { background:#073e2a; color:#fff; }
+@media(max-width:750px) {
+  .campanha-lobby { grid-template-columns:minmax(0,1fr); gap:9px; }
+  #v-campanhas .campanha-hud { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  #v-campanhas .campanha-hud-topo { grid-column:1/-1; }
+}
