@@ -30,6 +30,7 @@ def open_page(browser, width, logged_in, height=844, large_text=False):
     errors, created = [], []
     persisted = {}
     roll_count = 0
+    saved_rolls = []
     test = {"nome": "Examinar fechadura", "dado": 20, "quantidade": 1, "modificador": 3,
             "dificuldade": 12, "explicacao": "A fechadura está escondida.", "tipo": "teste"}
     page.add_init_script("""window.mesaMotionEvents = [];
@@ -65,6 +66,12 @@ def open_page(browser, width, logged_in, height=844, large_text=False):
             }.get(location, [])
             if location == "/api/solo/campanhas/1" and persisted:
                 payload["campanha"] = dict(CAMPAIGN, recursos={"preferencias": persisted})
+            if location in ("/api/solo/campanhas/1", "/api/solo/campanhas/2") and saved_rolls:
+                payload["mensagens"].extend(saved_rolls if location.endswith("/1") else saved_rolls[:1])
+                payload["mensagens"].append({"papel": "jogador", "tipo": "acao", "numero": 9,
+                                             "texto": "[Rolagem validada pelo servidor: anotação antiga.]"})
+                payload["mensagens"].append({"papel": "mestre", "tipo": "acao", "numero": 9,
+                                             "texto": "Continuação da cena."})
             if location == "/api/solo/campanhas/1/preferencias":
                 persisted.update(json.loads(route.request.post_data)["preferencias"])
                 payload = {"preferencias": persisted}
@@ -81,6 +88,9 @@ def open_page(browser, width, logged_in, height=844, large_text=False):
                                "recursos": RECURSOS, "fichaSolo": FICHA,
                                "rolagem": {"nome": test["nome"], "modificador": 3, "dificuldade": 12,
                                            **outcomes[(roll_count - 1) % len(outcomes)]}}
+                    saved_rolls.append({"papel": "jogador", "tipo": "acao", "numero": roll_count + 3,
+                                        "texto": "[Rolagem validada pelo servidor: novo resultado.]",
+                                        "rolagem": {"dado": 20, "expressao": "1d20 + 3", **payload["rolagem"]}})
                 else:
                     payload = {"narracao": "O Mestre pede um teste.", "numero": 4, "teste": test, "recursos": RECURSOS, "fichaSolo": FICHA}
             if location == "/api/solo/campanhas" and route.request.method == "POST":
@@ -279,10 +289,23 @@ with sync_playwright() as playwright:
             saved.click()
             expect(tip).not_to_contain_text("Dica:")
             expect(page.locator("#solo-primeiro-passo")).to_be_hidden()
+            historico = page.locator(".solo-rolagem-registrada")
+            expect(historico).to_have_count(3)
+            expect(historico.first.locator(".mesa-dado-numero")).to_have_text("14")
+            expect(historico.first.locator(".solo-rolagem-total")).to_have_text("Total 17 · dificuldade 12")
+            expect(historico.nth(1)).to_contain_text("Acerto crítico")
+            expect(historico.nth(2)).to_contain_text("Falha automática")
+            expect(historico.first.locator(".mesa-dado-objeto")).to_have_css("animation-name", "none")
+            expect(historico.locator("[data-solo-rolar]")).to_have_count(0)
+            expect(page.locator("#solo-mensagens")).to_contain_text("anotação antiga.")
+            expect(page.locator("#solo-mensagens")).not_to_contain_text("novo resultado.")
         page.locator("#solo-voltar").click()
         page.locator(".solo-arquivo summary").click()
         page.get_by_role("button", name=ARCHIVED["titulo"]).click()
         expect(page.locator("#solo-acao-form")).to_be_hidden()
+        if width == 390:
+            expect(page.locator(".solo-rolagem-registrada")).to_have_count(1)
+            expect(page.locator(".solo-rolagem-registrada")).to_contain_text("Total 17")
         page.locator("#solo-menu-abrir").click()
         expect(page.locator("#solo-preferencias-abrir")).to_be_hidden()
         page.keyboard.press("Escape")

@@ -10,6 +10,7 @@ const bcrypt = require('bcryptjs');
 const { query } = require('./postgres');
 const xpMesa=require('./xp');
 const recursosRpg=require('./recursos-rpg');
+const soloHistorico=require('./solo-historico');
 const { gerarAventura, gerarNpc, narrarSolo, revisarXpSolo, revisarConquistasSolo } = require('./ia');
 const retroXp=require('./xp-retroativo');
 const resgateRpg=require('./resgate-rpg');
@@ -1155,7 +1156,7 @@ app.get('/api/solo/campanhas/:id',asyncHandler(async(req,res)=>{
  // necessária para exibir a campanha ao jogador.
  const r=await query('SELECT id,titulo,genero,tom,aventura_id,turno_atual,atualizado_em,personagem_id,progressao,recursos,modo_recursos FROM public.mesa_solo_campanhas WHERE id=$1 AND usuario_id=$2',[id,u.id]);
  if(!r.rowCount)return res.status(404).json({erro:'Campanha não encontrada.'});
- const m=await query('SELECT id,numero,papel,tipo,texto,teste,criado_em,recursos_evento FROM public.mesa_solo_mensagens WHERE campanha_id=$1 ORDER BY numero ASC,CASE WHEN papel=\'jogador\' THEN 0 ELSE 1 END ASC',[id]);
+ const m=await soloHistorico.lerMensagens(query,id);
  const c=r.rows[0],encerradaEm=c.recursos.encerradaEm??null;
  const arquivo=encerradaEm?c.recursos.arquivoFinal:null;
  const p=!encerradaEm&&c.personagem_id?(await query('SELECT id,nome,dados,xp,aquisicoes_rpg FROM public.personagens_dnd WHERE id=$1 AND usuario_id=$2',[c.personagem_id,u.id])).rows[0]:null;
@@ -1358,7 +1359,7 @@ app.post('/api/solo/campanhas/:id/turnos',asyncHandler(async(req,res)=>{
    const gravado=await client.query("UPDATE public.mesa_solo_campanhas SET turno_atual=turno_atual+1,resumo=$3,processando=false,atualizado_em=now() WHERE id=$1 AND usuario_id=$2 AND processando=true AND turno_atual=$4 AND recursos->>'travaTurno'=$5 AND atualizado_em::text=$6 RETURNING turno_atual",[id,u.id,resposta.resumo,c.turno_atual,travaTurno,c.trava_tempo]);
    if(!gravado.rowCount){const erro=Error('Campanha foi modificada durante a narração. Tente novamente.');erro.status=409;throw erro;}
    const n=gravado.rows[0].turno_atual;
-   await client.query("INSERT INTO public.mesa_solo_mensagens(campanha_id,numero,papel,tipo,texto,teste) VALUES($1,$2,'jogador',$6,$3,NULL),($1,$2,'mestre',$6,$4,$5::jsonb)",[id,n,textoAcao,resposta.narracao,JSON.stringify(resposta.teste),tipo==='ajuste'?'ajuste':'acao']);
+   await soloHistorico.registrarTurno(client,id,n,{acao:textoAcao,narracao:resposta.narracao,tipo,teste:resposta.teste,rolagem});
    let xp=null;const categoria=xpMesa.sugestao(resposta.conquista,tipo,rolagem,resposta.teste);
    if(c.personagem_id&&c.progressao==='xp'&&categoria)xp=await xpMesa.conceder(client,{personagemId:c.personagem_id,usuarioId:u.id,origem:'solo',campanhaId:id,chave:String(n),categoria});
    let resultado=null,xpAtual=null,fichaSolo=null;

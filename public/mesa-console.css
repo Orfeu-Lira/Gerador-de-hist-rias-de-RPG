@@ -292,3 +292,9 @@ body:not(.mesa-alto-contraste) .solo-teste[data-desfecho] .mesa-dado-face {fill:
 @keyframes mesa-resumo-sucesso {from{opacity:.7;translate:0 4px}to{opacity:1;translate:0 0}}
 @keyframes mesa-resumo-falha {from{opacity:.72}to{opacity:1}}
 .solo-dado-animacao:has(.solo-rolagem-resumo) .mesa-dado-svg {width:100%;height:auto}
+
+/* A rolagem salva fica no histórico como resultado, sem botão ou repique. */
+#solo-jogo .solo-rolagem-registrada {width:min(450px,100%)}
+#solo-jogo .solo-rolagem-historico {margin-top:7px;padding:6px}
+#solo-jogo .solo-rolagem-historico .solo-dado-animacao {padding:0;border:0}
+#solo-jogo .solo-rolagem-historico .mesa-dado-objeto {filter:none}

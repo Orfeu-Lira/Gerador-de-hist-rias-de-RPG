@@ -995,6 +995,24 @@ function soloResultadoRolagem(caixa,palco,v,formula){
  resumo.append(dados);palco.append(resumo);
  return resumo;
 }
+function soloRolagemSalva(v){
+ return Boolean(v&&typeof v.nome==='string'&&[4,6,8,10,12,20,100].includes(v.dado)&&Number.isInteger(v.total)&&
+  Array.isArray(v.valores)&&v.valores.length>0&&v.valores.every(n=>Number.isInteger(n)&&n>=1&&n<=v.dado)&&
+  (!v.adicionais||Array.isArray(v.adicionais))&&
+  (!v.comparacao||['primeiro','segundo','escolhido'].every(k=>Number.isInteger(v.comparacao[k]))));
+}
+function soloMensagemRolagemSalva(v){
+ const art=soloMensagem('jogador',v.nome,'acao',null,null,false);
+ art.querySelector('strong').textContent='🎲 Rolagem registrada';
+ art.classList.add('solo-mensagem-rolagem','solo-rolagem-registrada');
+ const caixa=el('div','','solo-teste solo-rolagem-historico');
+ const palco=el('div','','solo-dado-animacao');
+ art.append(caixa);caixa.append(palco);
+ const dado=iniciarAnimacaoDado(palco,v.dado,v.valores.length,true);
+ dado.concluir(v.comparacao?[v.comparacao.escolhido]:v.valores);
+ soloResultadoRolagem(caixa,palco,v,v.valores.length+'d'+v.dado);
+ return art;
+}
 function soloAdicionarTeste(art,teste,numero,confirmarModificador=false){
  if(!teste||![4,6,8,10,12,20,100].includes(Number(teste.dado))||!Number.isInteger(Number(teste.quantidade))||Number(teste.quantidade)<1||Number(teste.quantidade)>5)return;
  const caixa=el('div','','solo-teste');
@@ -1254,10 +1272,22 @@ async function soloAbrir(id){
   soloMostrarEncerramento(r.campanha,r.fichaFinal);
   soloPreferenciasCampanha=r.campanha.recursos?.preferencias||null;
   soloPrimeiraAcao=!r.mensagens.some(m=>m.papel==='jogador'&&m.tipo!=='ajuste');
-  soloPrimeiraRolagem=!r.mensagens.some(m=>m.papel==='jogador'&&String(m.texto).startsWith('[Rolagem validada pelo servidor:'));
+  soloPrimeiraRolagem=!r.mensagens.some(m=>m.papel==='jogador'&&(soloRolagemSalva(m.rolagem)||String(m.texto).startsWith('[Rolagem validada pelo servidor:')));
   $('solo-jogo-titulo').textContent=r.campanha.titulo;
   $('solo-mensagens').replaceChildren();
-  soloXPInicio(r);for(const msg of r.mensagens){const art=soloMensagem(msg.papel,msg.texto,msg.tipo,!soloCampanhaEncerrada&&msg.papel==='mestre'&&Number(msg.numero)===Number(r.campanha.turno_atual)?msg.teste:null,msg.numero,false);const g=msg.papel==='mestre'&&r.ganhos?.find(g=>Number(g.chave)===Number(msg.numero));if(g)art.append(el('p','✦ +'+g.quantidade+' XP · '+g.categoria,'mesa-xp-recompensa'));if(msg.papel==='mestre'&&Array.isArray(msg.recursos_evento))for(const ev of msg.recursos_evento)art.append(el('p',ev,'mesa-xp-recompensa'));if(msg.papel==='mestre'){const d=detectarCinema(msg.texto);if(d.efeito!=='nenhum')cinemaReplay(art,{...d,texto:d.trecho||msg.texto});}}
+  soloXPInicio(r);
+  for(const msg of r.mensagens){
+   if(msg.papel==='jogador'&&soloRolagemSalva(msg.rolagem)){soloMensagemRolagemSalva(msg.rolagem);continue;}
+   const mestre=msg.papel==='mestre';
+   const teste=mestre&&!soloCampanhaEncerrada&&Number(msg.numero)===Number(r.campanha.turno_atual)?msg.teste:null;
+   const art=soloMensagem(msg.papel,msg.texto,msg.tipo,teste,msg.numero,false);
+   if(!mestre)continue;
+   const g=r.ganhos?.find(g=>Number(g.chave)===Number(msg.numero));
+   if(g)art.append(el('p','✦ +'+g.quantidade+' XP · '+g.categoria,'mesa-xp-recompensa'));
+   if(Array.isArray(msg.recursos_evento))for(const ev of msg.recursos_evento)art.append(el('p',ev,'mesa-xp-recompensa'));
+   const d=detectarCinema(msg.texto);
+   if(d.efeito!=='nenhum')cinemaReplay(art,{...d,texto:d.trecho||msg.texto});
+  }
   soloMostrarTrilha(r.campanha.genero,r.campanha.tom,r.campanha.trilha||'',r.campanha.titulo);
   soloFecharPaineis();$('solo-entrada').hidden=true;$('solo-jogo').hidden=false;soloAcessibilidadePosicao(true);soloEstado('');
   $('solo-acao').value='';$('solo-tipo').value='acao';soloAtualizarCompositor();soloFimLista($('solo-mensagens').lastElementChild);window.scrollTo(0,0);
@@ -1373,10 +1403,10 @@ $('solo-acao-form').onsubmit=async ev=>{
 
 // Animação compartilhada pelas ferramentas, sem compartilhar estado ou resultados.
 // O número exibido ao final vem da rolagem já calculada (no Solo, pelo servidor).
-function iniciarAnimacaoDado(alvo,lados,quantidade=1){
+function iniciarAnimacaoDado(alvo,lados,quantidade=1,estatico=false){
  const anterior=alvo._mesaAnimacao;
  if(anterior)anterior.cancelar();
- const reduz=acessibilidadeMovimentoReduzido();
+ const reduz=estatico||acessibilidadeMovimentoReduzido();
  const formas={
   4:['65,7 115,109 15,109','65,7 65,109 15,109 65,7 115,109'],
   6:['65,10 117,38 117,91 65,119 13,91 13,38','65,10 65,64 117,38 65,64 65,119 65,64 13,38'],
@@ -1409,7 +1439,7 @@ function iniciarAnimacaoDado(alvo,lados,quantidade=1){
  const api={
   concluir(valores){
    if(alvo._mesaAnimacao!==api)return;
-   limpar();dado.classList.remove('girando');dado.classList.add('concluido');
+   limpar();dado.classList.remove('girando');if(!reduz)dado.classList.add('concluido');
    const lista=Array.isArray(valores)?valores:[valores];
    const primeira=Number(lista[0]);numero.textContent=Number.isFinite(primeira)?String(primeira):'?';
    legenda.textContent=quantidade+'d'+lados+' · '+(lista.length>1?lista.join(' + '):'Resultado: '+primeira);
