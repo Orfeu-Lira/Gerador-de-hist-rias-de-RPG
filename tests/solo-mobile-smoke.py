@@ -11,6 +11,7 @@ PUBLIC = Path(__file__).resolve().parents[1] / "public"
 HOST = "https://mesa-ui.test"
 TITLE = "O mistério da coroa de cristal e as aventuras dos viajantes esquecidos na cidade do Vale"
 NOW = "2026-12-02T15:00:00Z"
+GENERATED = dict(id=12, criado_em=NOW, genero="Fantasia épica", tom="Épico", conteudo={"titulo":"O farol de bruma","gancho":"A névoa esconde o último navio."})
 CAMPAIGN = dict(id=1, titulo=TITLE, turno_atual=1, atualizado_em=NOW, progressao="xp", personagem_id=5)
 ARCHIVED = dict(id=2, titulo="A ponte esquecida", encerrada=True, encerradaEm=NOW)
 TORCH = dict(id="tocha", nome="Tocha", quantidade=1, nivelMin=1, origem="aventura")
@@ -63,6 +64,7 @@ def open_page(browser, width, logged_in, height=844, large_text=False):
                                    "numero": i} for i in range(1, 4)]},
                 "/api/solo/campanhas/2": {"campanha": ARCHIVED, "mensagens": []},
                 "/api/comunidade/notificacoes": {"itens": []},
+                "/api/aventuras": [GENERATED],
             }.get(location, [])
             if location == "/api/solo/campanhas/1" and persisted:
                 payload["campanha"] = dict(CAMPAIGN, recursos={"preferencias": persisted})
@@ -142,6 +144,45 @@ with sync_playwright() as playwright:
             page.screenshot(path=f"/tmp/mesa-home-{width}.png", full_page=True)
         home.get_by_role("button", name="Criar NPC").click()
         expect(page.locator("#f-gerar-npc")).to_be_visible()
+        page.locator(("#mesa-mobile-nav" if width < 851 else "#nav") + " button[data-tela=inicio]").click()
+        page.get_by_role("button", name=re.compile("^Minhas aventuras Revise")).click()
+        biblioteca = page.locator("#v-historico")
+        expect(biblioteca.get_by_role("heading", name="Minhas aventuras")).to_be_visible()
+        geradas = biblioteca.get_by_role("tab", name="Histórias geradas")
+        solo = biblioteca.get_by_role("tab", name="Solo em andamento")
+        expect(geradas).to_have_attribute("aria-selected", "true")
+        biblioteca.get_by_role("button", name="Abrir história: O farol de bruma").click()
+        expect(page.locator("#saida-hist")).to_contain_text("A névoa esconde o último navio.")
+        if width == 390:
+            primeira = [True]
+            def falhar_primeira_leitura(route):
+                if primeira[0]:
+                    primeira[0] = False
+                    route.fulfill(status=503, json={"erro":"Falha simulada"})
+                else:
+                    route.fallback()
+            page.route(HOST + "/api/solo/campanhas", falhar_primeira_leitura)
+        geradas.focus()
+        geradas.press("ArrowRight")
+        expect(solo).to_be_focused()
+        expect(solo).to_have_attribute("aria-selected", "true")
+        expect(page.locator("#biblioteca-geradas")).to_be_hidden()
+        if width == 390:
+            expect(biblioteca.get_by_role("status")).to_contain_text("Não foi possível carregar as campanhas Solo.")
+            biblioteca.get_by_role("button", name="Tentar novamente").click()
+            page.unroute(HOST + "/api/solo/campanhas", falhar_primeira_leitura)
+        retomar = biblioteca.get_by_role("button", name="Retomar campanha: " + TITLE)
+        expect(retomar).to_be_visible()
+        expect(biblioteca.get_by_role("button", name=re.compile(ARCHIVED["titulo"]))).to_have_count(0)
+        assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+        retomar.click()
+        expect(page.locator("#solo-jogo-titulo")).to_have_text(TITLE)
+        expect(page.locator("#solo-mensagens")).to_contain_text("Você chega à biblioteca.")
+        expect(page.locator("#solo-form")).to_be_hidden()
+        assert not created, "Retomar não deve criar outra campanha"
+        page.get_by_role("button", name="Voltar para Minhas aventuras").click()
+        expect(retomar).to_be_visible()
+        expect(solo).to_have_attribute("aria-selected", "true")
         page.locator(("#mesa-mobile-nav" if width < 851 else "#nav") + " button[data-tela=inicio]").click()
         home.get_by_role("button", name="Jogar RPG Solo").click()
         expect(page.locator("#solo-form")).to_be_hidden()

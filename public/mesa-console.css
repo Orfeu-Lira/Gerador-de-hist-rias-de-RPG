@@ -298,3 +298,38 @@ body:not(.mesa-alto-contraste) .solo-teste[data-desfecho] .mesa-dado-face {fill:
 #solo-jogo .solo-rolagem-historico {margin-top:7px;padding:6px}
 #solo-jogo .solo-rolagem-historico .solo-dado-animacao {padding:0;border:0}
 #solo-jogo .solo-rolagem-historico .mesa-dado-objeto {filter:none}
+
+/* Biblioteca: ações de retomar e editar não competem com a leitura dos títulos. */
+.biblioteca-intro {padding-block:clamp(22px,5vw,54px) 18px}
+.biblioteca-intro p {margin-bottom:0}
+.biblioteca-abas {display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.biblioteca-abas button {
+  flex:1 1 144px; min-height:46px; border:1px solid var(--console-line,#8a7654);
+  border-radius:10px; color:inherit; background:transparent; padding:7px 12px;
+  font-weight:700; cursor:pointer;
+}
+body:not(.mesa-alto-contraste) .biblioteca-abas button[aria-selected=true] {background:#28483b;border-color:#b89458;color:var(--console-ice)}
+body.mesa-alto-contraste .biblioteca-abas button[aria-selected=true] {background:white;color:black}
+.biblioteca-status:not(:empty) {margin:8px 0;padding:7px 10px;border-inline-start:3px solid #b89458}
+.biblioteca-cabecalho {display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px 15px;margin:14px 0}
+.biblioteca-cabecalho h2 {margin:0;font-family:inherit;font-weight:700;font-size:1.25rem;line-height:1.3}
+.biblioteca-cabecalho p {margin:3px 0 0;font-size:.9rem;color:var(--console-muted,inherit)}
+.biblioteca-cabecalho button,.biblioteca-card button,#biblioteca-solo>button {min-height:44px}
+.biblioteca-card {
+  min-width:0; display:flex; flex-direction:column; gap:8px; align-items:flex-start;
+  border:1px solid var(--console-line,#9b8158); border-radius:13px; padding:15px;
+  overflow-wrap:anywhere;
+}
+body:not(.mesa-alto-contraste) .biblioteca-card {background:linear-gradient(140deg,#23453a,#163029);color:var(--console-copy)}
+body:not(.mesa-alto-contraste) .biblioteca-card-solo {border-inline-start:3px solid #d2ab67}
+.biblioteca-card h3 {margin:0;font-family:inherit;font-size:1.1rem}
+.biblioteca-card .biblioteca-meta {margin:0 0 4px;color:var(--console-muted,inherit);font-size:.83rem}
+.biblioteca-acoes {display:flex;flex-wrap:wrap;gap:7px;margin-top:auto}
+.biblioteca-card>.guia-abrir {margin-top:auto}
+.biblioteca-card .apagar {padding:7px 10px;border:1px solid #a88d73;background:transparent;color:inherit;border-radius:8px;cursor:pointer}
+.biblioteca-selo {padding:1px 8px;border:1px solid;border-radius:999px;font-size:.73rem}
+body:not(.mesa-alto-contraste) .biblioteca-selo {color:var(--console-ice)}
+.biblioteca-vazio {grid-column:1/-1;border:1px dashed var(--console-line,#a88d62);border-radius:10px;padding:12px;margin:0}
+#biblioteca-solo>button {margin:12px 8px 0 0}
+#saida-hist:empty {display:none}
+#saida-hist:not(:empty) {margin-top:18px;scroll-margin-top:68px}

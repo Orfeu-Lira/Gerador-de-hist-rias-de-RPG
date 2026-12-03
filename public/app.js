@@ -95,7 +95,7 @@ let mesaAntesDaMusica='inicio';
  ['✧','Jogar RPG Solo','Escolha seu próximo passo, role os dados e descubra o que acontece.','solo'],
  ['✦','Criar aventura','Prepare histórias completas para sua mesa.','gerador',false],
  ['♙','Criar NPC','Dê vida aos personagens do seu mundo.','gerador',true],
- ['▤','Minhas aventuras','Consulte suas histórias salvas.','historico'],
+ ['▤','Minhas aventuras','Revise histórias salvas ou retome uma campanha Solo.','historico'],
  ['♙','Meus personagens','Crie e organize suas fichas.','personagens'],
  ['◇','Oráculo dos dados','Role dados e calcule seus resultados.','dados']
  ];
@@ -324,7 +324,7 @@ function mostrar(tela, restaurando=false) {
   if (tela === 'gerador' && !$('f-gerar-npc').hidden) { carregarOrigensNPC(); if(eu.logado)carregarBibliotecaNPC(); }
   if (tela === 'solo'&&!retomarSolo) soloAtualizarInicio();
   if(retomarSolo)soloAcessibilidadePosicao(true);
-  if (tela === 'historico') carregarHistorico();
+  if (tela === 'historico') bibliotecaAtualizar();
   if (tela === 'personagens') { carregarAventurasDaFicha().then(carregarPersonagens); }
   if (tela === 'admin') {carregarResumo();notificacoesAtualizar();}
   if (tela === 'suporte') suporteListar();
@@ -647,7 +647,7 @@ $('f-gerar-npc').onsubmit=async ev=>{
 /* RPG Solo independente: usuário autenticado, aventuras do Gerador e campanhas privadas. */
 GENEROS.forEach(g=>$('solo-genero').appendChild(new Option(g,g)));
 TONS.forEach(t=>$('solo-tom').appendChild(new Option(t,t)));
-let soloCampanhaId=null;
+let soloCampanhaId=null,soloVeioDaBiblioteca=false,soloPedidoAbrir=0;
 let soloCampanhaEncerrada=false;
 let soloPreferenciasCampanha=null,soloPrimeiraAcao=false,soloPrimeiraRolagem=false;
 let soloOrigens=[];
@@ -726,6 +726,7 @@ $('solo-continuar-btn').onclick=()=>{if(!soloOcupado)soloEntradaModo(false,true)
 $('solo-criar-btn').onclick=()=>{if(!soloOcupado)soloEntradaModo(true,true);};
 async function soloAtualizarInicio(){
  const leitura=++soloLeituraInicio, criar=soloAbrirCriacaoAoEntrar;
+ soloPedidoAbrir++;soloMarcarVoltaBiblioteca(false);
  soloAbrirCriacaoAoEntrar=false;
  soloEntradaModo(criar);soloAcessibilidadePosicao(false);
  soloLimparAvatar();soloPintarAliados([]);soloFecharPaineis();$('solo-entrada').hidden=false;$('solo-jogo').hidden=true;soloCampanhaId=null;soloResumoXP=null;soloResumoEstado=null;soloResumoModo='xp';soloEstado('');
@@ -1262,13 +1263,22 @@ function soloFimLista(cena=null){
  const painel=$('solo-mensagens');
  requestAnimationFrame(()=>{if($('solo-jogo').hidden)return;if(cena&&painel.contains(cena)){const y=cena.getBoundingClientRect().top-painel.getBoundingClientRect().top+painel.scrollTop;const altura=cena.getBoundingClientRect().height;if(altura>painel.clientHeight-24)painel.scrollTop=Math.max(0,y-12);else painel.scrollTop=painel.scrollHeight;}else painel.scrollTop=painel.scrollHeight;soloBotaoFim();});
 }
-async function soloAbrir(id){
- if(soloOcupado)return;
+function soloMarcarVoltaBiblioteca(veio){
+ soloVeioDaBiblioteca=veio;
+ const voltar=$('solo-voltar');
+ voltar.setAttribute('aria-label',veio?'Voltar para Minhas aventuras':'Voltar às minhas campanhas');
+ voltar.title=veio?'Minhas aventuras':'Minhas campanhas';
+}
+async function soloAbrir(id,daBiblioteca=soloVeioDaBiblioteca){
+ if(soloOcupado){if(daBiblioteca)soloEstado('Aguarde a ação em andamento e tente abrir a campanha novamente.',true);return;}
+ const pedido=++soloPedidoAbrir, sessao=eu.perfilSessao;
+ const atual=()=>eu.logado&&sessao===eu.perfilSessao&&pedido===soloPedidoAbrir&&mesaTelaVisivel==='solo';
  const entradaVisivel=!$('solo-entrada').hidden;
  soloEstado('');
  try{
-  const r=await api('/api/solo/campanhas/'+id);
-  soloCampanhaId=r.campanha.id;
+  const r=await api('/api/solo/campanhas/'+encodeURIComponent(id));
+  if(!atual())return;
+  soloMarcarVoltaBiblioteca(daBiblioteca);soloCampanhaId=r.campanha.id;
   soloMostrarEncerramento(r.campanha,r.fichaFinal);
   soloPreferenciasCampanha=r.campanha.recursos?.preferencias||null;
   soloPrimeiraAcao=!r.mensagens.some(m=>m.papel==='jogador'&&m.tipo!=='ajuste');
@@ -1292,7 +1302,7 @@ async function soloAbrir(id){
   soloFecharPaineis();$('solo-entrada').hidden=true;$('solo-jogo').hidden=false;soloAcessibilidadePosicao(true);soloEstado('');
   $('solo-acao').value='';$('solo-tipo').value='acao';soloAtualizarCompositor();soloFimLista($('solo-mensagens').lastElementChild);window.scrollTo(0,0);
   if(entradaVisivel)$('solo-jogo-titulo').focus({preventScroll:true});
- }catch(e){soloEstado(e.message,true);}
+ }catch(e){if(atual())soloEstado(e.message,true);}
 }
 function soloMostrarEncerramento(campanha,ficha){
  soloCampanhaEncerrada=campanha.encerrada===true;
@@ -1334,8 +1344,9 @@ $('solo-encerrar').onclick=async()=>{
 function soloMostrarTrilha(genero,tom,sugestao='',titulo=''){$('solo-trilha').replaceChildren();musicaContextoHistoria(titulo,sugestao);playerDaHistoria($('solo-trilha'),genero,tom,sugestao,titulo);}
 $('solo-voltar').onclick=()=>{
  if(soloOcupado)return;
- fecharCinema();soloAtualizarInicio();
- $('solo-biblioteca-titulo').focus();
+ fecharCinema();
+ if(soloVeioDaBiblioteca){bibliotecaAbaAtiva='solo';navegarMesa('historico',()=>$('biblioteca-tab-solo').focus());return;}
+ soloAtualizarInicio();$('solo-biblioteca-titulo').focus();
 };
 function soloEstadoEnvio(mensagem='',erro=false){
  const status=$('solo-envio-status');
@@ -1593,21 +1604,114 @@ $('dados-preparar-dano').onclick=()=>{
 });
 dadosTipoAtualizar();
 
-// ---- Histórico ----
-async function carregarHistorico() {
-  const lista = $('lista'); lista.replaceChildren(); $('saida-hist').replaceChildren();
-  try {
-    const itens = await api('/api/aventuras');
-    if (!itens.length) { lista.appendChild(el('p', 'Nenhuma aventura ainda. Gere a primeira no Gerador.')); return; }
-    itens.forEach((i) => {
-      const linha = el('div', '', 'item');
-      const abrir = el('button', (i.conteudo.titulo || 'Aventura') + ' (' + i.criado_em.slice(0, 10) + ')', 'abrir');
-      abrir.onclick = () => {pararJornada();desenharAventura(i.conteudo,$('saida-hist'),i.id,i.genero,i.tom);};
-      const apagar = el('button', 'Apagar', 'apagar');
-      apagar.onclick = async () => { if (confirm('Apagar esta aventura?')) { await api('/api/aventuras/' + i.id, 'DELETE'); carregarHistorico(); } };
-      linha.append(abrir, apagar); lista.appendChild(linha);
-    });
-  } catch (e) { aviso(e.message); }
+// ---- Minhas aventuras: histórias geradas e atalhos para campanhas Solo ----
+const bibliotecaAbas=['geradas','solo'];
+let bibliotecaAbaAtiva='geradas',bibliotecaVersao=0,bibliotecaSoloAntes=null;
+function bibliotecaBotao(texto,classe,acao){
+ const botao=el('button',texto,classe);
+ botao.type='button';botao.onclick=acao;return botao;
+}
+function bibliotecaData(valor){
+ const data=new Date(valor);
+ return valor&&Number.isFinite(data.getTime())?data.toLocaleDateString('pt-BR'):'';
+}
+function bibliotecaNovaSolo(){
+ soloOrigemPreferida=null;soloTituloPreferido='';soloPersonagemPreferido=null;
+ soloAbrirCriacaoAoEntrar=true;navegarMesa('solo');
+}
+$('biblioteca-criar-gerada').onclick=()=>navegarMesa('gerador',()=>modoGeradorNPC(false));
+$('biblioteca-criar-solo').onclick=bibliotecaNovaSolo;
+$('biblioteca-ir-solo').onclick=()=>navegarMesa('solo',()=>{
+ soloEntradaModo(false);
+ const arquivo=$('v-solo').querySelector('.solo-arquivo');
+ arquivo.open=true;arquivo.querySelector('summary').focus();
+});
+for(const [indice,aba] of bibliotecaAbas.entries()){
+ const b=$('biblioteca-tab-'+aba);
+ b.onclick=()=>{if(bibliotecaAbaAtiva!==aba){bibliotecaAbaAtiva=aba;bibliotecaAtualizar();}};
+ b.onkeydown=ev=>{
+  const alvo=ev.key==='Home'?0:ev.key==='End'?bibliotecaAbas.length-1:
+   ev.key==='ArrowRight'?(indice+1)%bibliotecaAbas.length:
+   ev.key==='ArrowLeft'?(indice+bibliotecaAbas.length-1)%bibliotecaAbas.length:-1;
+  if(alvo<0)return;
+  ev.preventDefault();const destino=$('biblioteca-tab-'+bibliotecaAbas[alvo]);destino.focus();destino.click();
+ };
+}
+function bibliotecaAtual(){
+ const versao=bibliotecaVersao,sessao=eu.perfilSessao;
+ return ()=>mesaTelaVisivel==='historico'&&eu.logado&&sessao===eu.perfilSessao&&versao===bibliotecaVersao;
+}
+function bibliotecaAtualizar(){
+ bibliotecaVersao++;
+ for(const aba of bibliotecaAbas){
+  const ativa=aba===bibliotecaAbaAtiva,b=$('biblioteca-tab-'+aba);
+  b.setAttribute('aria-selected',String(ativa));b.tabIndex=ativa?0:-1;
+  $('biblioteca-'+aba).hidden=!ativa;
+ }
+ $('saida-hist').replaceChildren();
+ if(bibliotecaAbaAtiva==='solo'){
+  $('biblioteca-lista-solo').replaceChildren();
+  $('biblioteca-solo-mais').hidden=true;bibliotecaSoloAntes=null;
+  bibliotecaCarregarSolo();
+ }else carregarHistorico();
+}
+async function carregarHistorico(){
+ const atual=bibliotecaAtual(),lista=$('lista'),status=$('biblioteca-status');
+ lista.replaceChildren();$('saida-hist').replaceChildren();status.textContent='Carregando histórias…';
+ try{
+  const itens=await api('/api/aventuras');
+  if(!atual())return;
+  status.textContent='';
+  if(!itens.length){lista.append(el('p','Você ainda não tem histórias salvas. Crie a primeira no Gerador.','biblioteca-vazio'));return;}
+  for(const i of itens){
+   const linha=el('article','','biblioteca-card');
+   const titulo=i.conteudo?.titulo||'Aventura sem título',data=bibliotecaData(i.criado_em);
+   const metadados=[i.genero,i.tom,data].filter(Boolean).join(' · ');
+   const abrir=bibliotecaBotao('Abrir história','guia-abrir',()=>{
+    pararJornada();const saida=$('saida-hist');desenharAventura(i.conteudo,saida,i.id,i.genero,i.tom);
+    saida.focus();saida.scrollIntoView({block:'start'});
+   });abrir.setAttribute('aria-label','Abrir história: '+titulo);
+   const apagar=bibliotecaBotao('Apagar','apagar',async()=>{
+    if(!confirm('Apagar esta aventura?'))return;
+    apagar.disabled=true;
+    try{await api('/api/aventuras/'+encodeURIComponent(i.id),'DELETE');if(atual())bibliotecaAtualizar();}
+    catch(e){if(atual()){status.textContent='Não foi possível apagar esta história.';apagar.disabled=false;}}
+   });apagar.setAttribute('aria-label','Apagar história: '+titulo);
+   const acoes=el('div','','biblioteca-acoes');acoes.append(abrir,apagar);
+   linha.append(el('h3',titulo),el('p',metadados,'biblioteca-meta'),acoes);lista.append(linha);
+  }
+ }catch(e){
+  if(atual()){status.textContent='Não foi possível carregar as histórias.';lista.append(bibliotecaBotao('Tentar novamente','guia-abrir',bibliotecaAtualizar));}
+ }
+}
+$('biblioteca-solo-mais').onclick=()=>bibliotecaCarregarSolo(bibliotecaSoloAntes);
+async function bibliotecaCarregarSolo(antes=null){
+ const atual=bibliotecaAtual(),status=$('biblioteca-status'),lista=$('biblioteca-lista-solo'),mais=$('biblioteca-solo-mais');
+ mais.disabled=true;status.textContent='Carregando campanhas Solo…';
+ try{
+  const itens=await api('/api/solo/campanhas'+(antes===null?'':'?antes='+encodeURIComponent(antes)));
+  if(!atual())return;
+  const ativas=itens.filter(c=>!c.encerrada&&!c.encerradaEm);
+  status.textContent='';
+  if(!ativas.length&&antes===null)lista.append(el('p','Você ainda não tem campanhas Solo em andamento. Comece uma nova aventura ou releia as concluídas.','biblioteca-vazio'));
+  for(const c of ativas){
+   const card=el('article','','biblioteca-card biblioteca-card-solo'),titulo=c.titulo||'Campanha sem título';
+   const data=bibliotecaData(c.atualizado_em),turno=Number(c.turno_atual)||0;
+   const abrir=bibliotecaBotao('Retomar campanha','guia-abrir',()=>{
+    abrir.disabled=true;navegarMesa('solo',()=>soloAbrir(c.id,true));
+   });abrir.setAttribute('aria-label','Retomar campanha: '+titulo);
+   card.append(el('span','Em andamento','biblioteca-selo'),el('h3',titulo),
+    el('p',[c.genero,turno+' '+(turno===1?'turno':'turnos'),data&&'Atualizada em '+data].filter(Boolean).join(' · '),'biblioteca-meta'),abrir);
+   lista.append(card);
+  }
+  bibliotecaSoloAntes=itens.length===40?itens.at(-1).id:null;
+  mais.hidden=bibliotecaSoloAntes===null;
+ }catch(e){
+  if(atual()){
+   status.textContent='Não foi possível carregar as campanhas Solo.';
+   if(antes===null)lista.append(bibliotecaBotao('Tentar novamente','guia-abrir',bibliotecaAtualizar));
+  }
+ }finally{if(atual())mais.disabled=false;}
 }
 
 // Cenários e especialidades NARRATIVAS: não são classes, talentos ou proficiências oficiais.
