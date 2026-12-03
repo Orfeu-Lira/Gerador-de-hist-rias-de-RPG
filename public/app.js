@@ -489,7 +489,7 @@ function montarNav() {
    const sair=el('button','','menu-item');sair.type='button';sair.title='Sair';sair.setAttribute('aria-label','Sair');
    const i=el('span','↪','menu-item-icone');i.setAttribute('aria-hidden','true');sair.append(i,el('span','Sair','menu-item-texto'));
    sair.onclick=async()=>{
-    await api('/api/logout','POST');estadoNavegacao.gravar('personagem',null);estadoNavegacao.gravar('aba-ficha',null);estadoNavegacao.gravar('tela',null);fichaAbertaId=null;
+    await api('/api/logout','POST');soloRascunhoLimparSessao();estadoNavegacao.gravar('personagem',null);estadoNavegacao.gravar('aba-ficha',null);estadoNavegacao.gravar('tela',null);fichaAbertaId=null;
     location.replace('/');
    };nav.append(sair);
   }
@@ -931,7 +931,7 @@ function soloFichaBotaoRecurso(card,h,ehItem){
   const campo=$('solo-acao'),frase='Quero usar '+h.nome+' para ',rascunho=campo.value;
   const novo=rascunho.trim()?rascunho+'\n'+frase:frase;
   if(novo.length>campo.maxLength){soloFecharPaineis();soloEstado('O rascunho está no limite. Encurte o texto antes de citar este recurso.',true);campo.focus();return;}
-  $('solo-tipo').value='acao';$('solo-uso').value='';campo.value=novo;soloFecharPaineis();soloAtualizarCompositor();campo.focus();campo.setSelectionRange(novo.length,novo.length);
+  $('solo-tipo').value='acao';$('solo-uso').value='';campo.value=novo;soloFecharPaineis();soloAtualizarCompositor();soloRascunhoSalvar();campo.focus();campo.setSelectionRange(novo.length,novo.length);
  };
  controles.append(citar);card.append(controles);
 }
@@ -1326,7 +1326,7 @@ $('solo-exemplo-acao').onclick=()=>{
  if(!campo.value.trim()){
   $('solo-tipo').value='acao';
   campo.value='Observo o ambiente ao meu redor, procurando algo fora do comum.';
-  soloAtualizarCompositor();
+  soloAtualizarCompositor();soloRascunhoSalvar();
  }
  campo.focus();
 };
@@ -1363,6 +1363,45 @@ function soloAtualizarGuia(){
  if(dica.textContent!==texto)dica.textContent=texto;
  dica.classList.toggle('solo-dica-ativa',guiaAtivo);
 }
+// Rascunhos ficam nesta aba e não são enviados ao Mestre nem sincronizados.
+const soloRascunhoPrefixo='mesa:solo:rascunho:v1:';
+function soloRascunhoChave(id=soloCampanhaId){
+ return eu.logado&&eu.perfilSessao&&id!=null?soloRascunhoPrefixo+eu.perfilSessao+':'+id:null;
+}
+function soloRascunhoExcluir(chave){
+ if(chave)try{sessionStorage.removeItem(chave);}catch{}
+}
+function soloRascunhoLimparSessao(){
+ const prefixo=eu.perfilSessao?soloRascunhoPrefixo+eu.perfilSessao+':':null;
+ if(!prefixo)return;
+ try{for(let i=sessionStorage.length-1;i>=0;i--){const chave=sessionStorage.key(i);if(chave?.startsWith(prefixo))soloRascunhoExcluir(chave);}}catch{}
+}
+function soloRascunhoAvisar(texto=''){
+ const aviso=$('solo-rascunho-aviso');aviso.hidden=!texto;
+ if(aviso.textContent!==texto)aviso.textContent=texto;
+}
+function soloRascunhoSalvar(){
+ if(soloCampanhaEncerrada||$('solo-acao').readOnly)return;
+ const chave=soloRascunhoChave(),texto=$('solo-acao').value;
+ try{
+  if(!chave)throw Error('Sessão indisponível');
+  if(texto.trim())sessionStorage.setItem(chave,JSON.stringify({texto,tipo:$('solo-tipo').value}));
+  else sessionStorage.removeItem(chave);
+  soloRascunhoAvisar(texto.trim()?'Rascunho salvo nesta aba.':'');
+ }catch{soloRascunhoAvisar(texto.trim()?'O navegador não pôde salvar o rascunho.':'');}
+}
+function soloRascunhoRestaurar(){
+ const campo=$('solo-acao'),tipo=$('solo-tipo'),chave=soloRascunhoChave();
+ campo.value='';tipo.value='acao';soloRascunhoAvisar();
+ if(chave&&!soloCampanhaEncerrada)try{
+  const salvo=JSON.parse(sessionStorage.getItem(chave));
+  if(typeof salvo?.texto==='string'&&salvo.texto.trim()){
+   campo.value=salvo.texto.slice(0,campo.maxLength);tipo.value=salvo.tipo==='ajuste'?'ajuste':'acao';
+   soloRascunhoAvisar('Rascunho recuperado nesta aba.');
+  }
+ }catch{}
+ soloAtualizarCompositor();
+}
 function soloAtualizarCompositor(){
  const ajuste=$('solo-tipo').value==='ajuste',campo=$('solo-acao'),recurso=$('solo-uso');
  recurso.disabled=ajuste;
@@ -1371,9 +1410,9 @@ function soloAtualizarCompositor(){
  $('solo-contagem').textContent=campo.value.length+'/1600';
  campo.style.height='auto';campo.style.height=Math.min(campo.scrollHeight,120)+'px';
 }
-$('solo-tipo').addEventListener('change',soloAtualizarCompositor);
+$('solo-tipo').addEventListener('change',()=>{soloAtualizarCompositor();soloRascunhoSalvar();});
 $('solo-uso').addEventListener('change',soloAtualizarGuia);
-$('solo-acao').addEventListener('input',soloAtualizarCompositor);
+$('solo-acao').addEventListener('input',()=>{soloAtualizarCompositor();soloRascunhoSalvar();});
 $('solo-acao').addEventListener('keydown',ev=>{
  if(ev.key!=='Enter'||ev.shiftKey||ev.ctrlKey||ev.altKey||ev.metaKey||ev.isComposing||ev.keyCode===229||!matchMedia('(any-pointer: fine)').matches)return;
  ev.preventDefault();if(ev.repeat||soloOcupado||!soloCampanhaId||$('solo-enviar').disabled||!$('solo-acao').value.trim())return;
@@ -1424,7 +1463,7 @@ async function soloAbrir(id,daBiblioteca=soloVeioDaBiblioteca){
   }
   soloMostrarTrilha(r.campanha.genero,r.campanha.tom,r.campanha.trilha||'',r.campanha.titulo);
   soloFecharPaineis();$('solo-entrada').hidden=true;$('solo-jogo').hidden=false;soloAcessibilidadePosicao(true);soloEstado('');
-  $('solo-acao').value='';$('solo-tipo').value='acao';soloAtualizarCompositor();soloFimLista($('solo-mensagens').lastElementChild);window.scrollTo(0,0);
+  soloRascunhoRestaurar();soloFimLista($('solo-mensagens').lastElementChild);window.scrollTo(0,0);
   if(entradaVisivel)$('solo-jogo-titulo').focus({preventScroll:true});
  }catch(e){if(atual())soloEstado(e.message,true);}
 }
@@ -1452,10 +1491,11 @@ function soloMostrarEncerramento(campanha,ficha){
 $('solo-encerrar').onclick=async()=>{
  if(!soloCampanhaId||soloOcupado||soloCampanhaEncerrada)return;
  if(!confirm('Encerrar esta aventura? Você poderá reler a história e consultar a ficha final.'))return;
- const id=soloCampanhaId,botao=$('solo-encerrar');
+ const id=soloCampanhaId,botao=$('solo-encerrar'),chaveRascunho=soloRascunhoChave();
  soloOcupado=true;botao.disabled=true;
  try{
   await api('/api/solo/campanhas/'+id+'/encerrar','POST',{confirmar:true});
+  soloRascunhoExcluir(chaveRascunho);
   soloFecharPaineis();
   soloMostrarEncerramento({encerrada:true});
   $('solo-mensagens').querySelectorAll('.solo-teste').forEach(teste=>teste.remove());
@@ -1506,11 +1546,11 @@ async function soloAbrirDepoisCriar(r,preferencias){
  soloXPInicio(r);const art=soloMensagem('mestre',r.mestre,'inicio',r.teste,0);
   soloMostrarTrilha($('solo-genero').value,$('solo-tom').value,soloOrigens.find(a=>String(a.id)===$('solo-aventura').value)?.conteudo?.trilha||'',r.campanha.titulo);
  soloFecharPaineis();$('solo-entrada').hidden=true;$('solo-jogo').hidden=false;soloAcessibilidadePosicao(true);soloEstado('');
- $('solo-acao').value='';$('solo-tipo').value='acao';soloAtualizarCompositor();soloFimLista($('solo-mensagens').lastElementChild);window.scrollTo(0,0);if(mesaTelaVisivel==='solo'){$('solo-jogo-titulo').focus({preventScroll:true});cinemaSolo(r.mestre,art);}
+ soloRascunhoRestaurar();soloFimLista($('solo-mensagens').lastElementChild);window.scrollTo(0,0);if(mesaTelaVisivel==='solo'){$('solo-jogo-titulo').focus({preventScroll:true});cinemaSolo(r.mestre,art);}
 }
 $('solo-acao-form').onsubmit=async ev=>{
  ev.preventDefault();if(soloOcupado||!soloCampanhaId||soloCampanhaEncerrada)return;
- const acao=$('solo-acao').value.trim(),tipo=$('solo-tipo').value,campanha=soloCampanhaId;
+ const acao=$('solo-acao').value.trim(),tipo=$('solo-tipo').value,campanha=soloCampanhaId,chaveRascunho=soloRascunhoChave();
  if(!acao)return;
  soloOcupado=true;$('solo-enviar').disabled=true;$('solo-voltar').disabled=true;
  soloEstado('O Mestre IA está narrando a consequência...');
@@ -1520,6 +1560,7 @@ $('solo-acao-form').onsubmit=async ev=>{
  soloFimLista();
  try{
   const r=await api('/api/solo/campanhas/'+campanha+'/turnos','POST',{acao,tipo,uso:tipo==='acao'?$('solo-uso').value||null:null});
+  soloRascunhoExcluir(chaveRascunho);
   if(campanha!==soloCampanhaId||!esperando.isConnected)return;
   if(tipo==='acao')soloPrimeiraAcao=false;
   for(const pendente of $('solo-mensagens').querySelectorAll('[data-solo-rolar]')){
@@ -1530,7 +1571,7 @@ $('solo-acao-form').onsubmit=async ev=>{
   const acompanhar=soloPertoDoFim();esperando.classList.remove('solo-escrevendo');esperando.querySelector('p').textContent=r.narracao;soloDiarioCena(esperando,r.numero);soloXP(r.xp,esperando);soloRecursos(r,esperando);
   if(mesaTelaVisivel==='solo')cinemaSolo(r.narracao,esperando);
   if(r.teste)soloAdicionarTeste(esperando,r.teste,r.numero);
-  $('solo-acao').value='';soloEstado('');if(acompanhar)soloFimLista(esperando);else soloBotaoFim();
+  $('solo-acao').value='';soloRascunhoAvisar();soloEstado('');if(acompanhar)soloFimLista(esperando);else soloBotaoFim();
  }catch(e){
   rascunho.remove();esperando.remove();if(campanha===soloCampanhaId){soloEstado(e.message,true);soloBotaoFim();}
  }finally{soloOcupado=false;$('solo-enviar').disabled=false;$('solo-voltar').disabled=false;$('solo-acao').readOnly=false;soloAtualizarCompositor();}

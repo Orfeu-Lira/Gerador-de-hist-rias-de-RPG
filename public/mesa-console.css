@@ -368,3 +368,6 @@ body.mesa-alto-contraste .solo-marcador[aria-pressed=true] {background:#111;colo
   body:not(.mesa-alto-contraste) .mesa-home-hero p {grid-area:3/1/4/-1}
   body:not(.mesa-alto-contraste) .mesa-home-hero .mesa-portal-arte img {width:100%}
 }
+
+#solo-jogo .solo-rascunho-aviso { margin:0; font-size:.8rem; line-height:1.25; }
+body:not(.mesa-alto-contraste) #solo-jogo .solo-rascunho-aviso { color:var(--console-muted); }
