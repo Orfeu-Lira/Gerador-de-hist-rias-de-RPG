@@ -13,7 +13,7 @@ TITLE = "O mistério da coroa de cristal e as aventuras dos viajantes esquecidos
 NOW = "2026-12-02T15:00:00Z"
 CAMPAIGN = dict(id=1, titulo=TITLE, turno_atual=1, atualizado_em=NOW, progressao="xp", personagem_id=5)
 ARCHIVED = dict(id=2, titulo="A ponte esquecida", encerrada=True, encerradaEm=NOW)
-TYPES = {".html": "text/html", ".css": "text/css", ".js": "application/javascript"}
+TYPES = {".svg": "image/svg+xml",".html": "text/html", ".css": "text/css", ".js": "application/javascript"}
 
 
 def open_page(browser, width, logged_in, height=844, large_text=False):
@@ -26,6 +26,8 @@ def open_page(browser, width, logged_in, height=844, large_text=False):
             "dificuldade": 12, "explicacao": "A fechadura está escondida.", "tipo": "teste"}
     if large_text:
         page.add_init_script("localStorage.setItem('mesa-a11y-v1', JSON.stringify({fonte:true,movimento:true}));")
+    if width == 1280:
+        page.add_init_script("localStorage.setItem('mesa-preferencias-v1', JSON.stringify({tema:'escuro'}));")
     page.on("pageerror", lambda error: errors.append(str(error)))
 
     def route_request(route):
@@ -99,6 +101,12 @@ with sync_playwright() as playwright:
         page, errors, created = open_page(browser, width, True, height, large_text)
         home = page.locator(".mesa-home-modos")
         expect(home.get_by_role("button")).to_have_count(3)
+        assert home.evaluate("element => getComputedStyle(element.querySelector('button')).backgroundImage.includes('linear-gradient')")
+        if width > 850:
+            expect(page.locator(".mesa-portal-arte img")).to_be_visible()
+            assert page.locator(".mesa-portal-arte img").evaluate("image => image.complete && image.naturalWidth > 0")
+        if os.getenv("MESA_SCREENSHOTS") and width in (390, 1280):
+            page.screenshot(path=f"/tmp/mesa-home-{width}.png", full_page=True)
         home.get_by_role("button", name="Criar NPC").click()
         expect(page.locator("#f-gerar-npc")).to_be_visible()
         page.locator(("#mesa-mobile-nav" if width < 851 else "#nav") + " button[data-tela=inicio]").click()
@@ -108,6 +116,11 @@ with sync_playwright() as playwright:
         expect(saved).to_be_visible()
         saved.click()
         expect(page.locator("#solo-mensagens")).to_contain_text("Você chega à biblioteca.")
+        if width == 1280:
+            expect(page.locator("body")).to_have_attribute("data-mesa-tema", "escuro")
+            expect(page.locator(".solo-mensagem.mestre").first).to_have_css("background-color", "rgb(23, 37, 58)")
+        if os.getenv("MESA_SCREENSHOTS") and width in (390, 1280):
+            page.screenshot(path=f"/tmp/mesa-solo-{width}.png", full_page=True)
         title = page.locator("#solo-jogo-titulo")
         assert title.bounding_box()["width"] > (width - 50 if width < 851 else 140)
         hud = page.locator("#solo-resumo-recursos")
@@ -141,7 +154,16 @@ with sync_playwright() as playwright:
         page.keyboard.press("Escape")
         page.locator("#mesa-acessibilidade-abrir").click()
         expect(page.locator("#mesa-acessibilidade-painel")).to_be_visible()
+        if width == 390:
+            contrast = page.locator("#mesa-alto-contraste")
+            contrast.check()
+            expect(page.locator("body")).to_have_class(re.compile("mesa-alto-contraste"))
+            expect(page.locator("#solo-acao-form")).to_have_css("background-color", "rgb(255, 255, 255)")
+            contrast.uncheck()
         page.locator("#mesa-acessibilidade-fechar").click()
+        page.locator("#solo-guia-direto").click()
+        expect(page.locator("#solo-guia-dialog")).to_be_visible()
+        page.keyboard.press("Escape")
         tip = page.locator("#solo-modo-dica")
         expect(tip).to_contain_text("Dica: escreva o que você tenta")
         if width == 390:
@@ -154,7 +176,10 @@ with sync_playwright() as playwright:
             card = page.locator(".solo-teste")
             expect(card).to_contain_text("A fechadura está escondida.")
             expect(card).to_contain_text("1d20 + 3")
+            page.locator("#solo-ir-rolagem").click()
+            expect(card.locator("[data-solo-rolar]")).to_be_focused()
             card.locator("[data-solo-rolar]").click()
+            expect(page.locator("#solo-passo-pendente")).to_be_hidden()
             expect(tip).to_contain_text("Dica: escreva o que você tenta")
             expect(page.locator("#solo-mensagens")).to_contain_text("Você encontrou a entrada.")
             page.locator("#solo-menu-abrir").click()

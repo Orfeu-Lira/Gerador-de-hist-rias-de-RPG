@@ -86,9 +86,10 @@ let mesaAntesDaMusica='inicio';
 (function criarInicio(){
  const pagina=el('section');pagina.id='v-inicio';pagina.hidden=true;pagina.setAttribute('aria-labelledby','mesa-inicio-titulo');
  const hero=el('div','','hero mesa-home-hero'),copia=el('div','','hero-copia');
- const titulo=el('h1','Sua próxima aventura começa aqui.');titulo.id='mesa-inicio-titulo';
+ const titulo=el('h1');titulo.append('Sua próxima ',el('em','aventura'), ' começa aqui.');titulo.id='mesa-inicio-titulo';
  copia.append(el('span','✦ SEU PORTAL DE AVENTURAS','sobretitulo'),titulo,el('p','Crie mundos, explore histórias e reúna suas ferramentas de RPG em um único lugar.'));
- const arte=el('div','','hero-arte');arte.setAttribute('aria-hidden','true');arte.append(el('span','✧'));hero.append(copia,arte);
+ const arte=el('div','','mesa-portal-arte');arte.setAttribute('aria-hidden','true');
+ const dado=el('img');dado.src='./icons/portal-d20.svg';dado.alt='';dado.width=320;dado.height=272;arte.append(dado);hero.append(copia,arte);
  const grade=el('div','','mesa-home-grade mesa-home-modos'), ferramentas=el('div','','mesa-home-grade');
  const atalhos=[
  ['✦','Criar aventura','Prepare histórias completas para sua mesa.','gerador',false],
@@ -101,11 +102,12 @@ let mesaAntesDaMusica='inicio';
  for(const [indice,[simbolo,nome,descricao,tela,npc]] of atalhos.entries()){
   const b=el('button','','mesa-home-card');b.type='button';
   const icone=el('span',simbolo,'mesa-home-icone');icone.setAttribute('aria-hidden','true');
-  b.append(icone,el('strong',nome),el('span',descricao,'mesa-home-descricao'));
+  const seta=el('span','','mesa-home-seta');seta.setAttribute('aria-hidden','true');
+  b.append(icone,el('strong',nome),el('span',descricao,'mesa-home-descricao'),seta);
   b.onclick=()=>navegarMesa(tela,typeof npc==='boolean'?()=>modoGeradorNPC(npc):undefined);
   (indice<3?grade:ferramentas).append(b);
  }
- pagina.append(hero,grade,el('h2','Suas ferramentas','mesa-home-ferramentas-titulo'),ferramentas);$('v-gerador').before(pagina);
+ pagina.append(hero,el('h2','O que vamos jogar?', 'mesa-home-ferramentas-titulo'),grade,el('h2','Suas ferramentas','mesa-home-ferramentas-titulo'),ferramentas);$('v-gerador').before(pagina);
 })();
 function mesaMenuAtualizar(tela){
  document.querySelectorAll('#nav button[data-tela],#mesa-mobile-nav button[data-tela]').forEach(b=>{
@@ -782,7 +784,8 @@ function soloListarCampanhas(lista,campanhas,encerradas){
   const linha=el('article','','solo-salva');
   const abrir=el('button',c.titulo,'guia-abrir');abrir.type='button';abrir.onclick=()=>soloAbrir(c.id);
   const quando=new Date(c.encerradaEm||c.atualizado_em).toLocaleDateString('pt-BR');
-  const detalhes=el('span',encerradas?'Concluída em '+quando:c.turno_atual+' ações · '+quando,'suave');
+  const acoes=Number(c.turno_atual)||0;
+  const detalhes=el('span',encerradas?'Concluída em '+quando:acoes+' '+(acoes===1?'ação':'ações')+' · '+quando,'suave');
   linha.append(abrir,detalhes);
   if(!encerradas){
    const excluir=el('button','Excluir','apagar');excluir.type='button';
@@ -1069,7 +1072,7 @@ function soloAtualizarResumo(){
 }
 $('solo-avatar-botao').onclick=()=>{soloFecharPaineis();$('solo-personagem-dialog').showModal();};
 function soloFecharPaineis(){for(const id of ['solo-personagem-dialog','solo-ajustes-dialog','solo-aliados-dialog','solo-preferencias-dialog','solo-menu-dialog','solo-guia-dialog']){const d=$(id);if(d?.open)d.close();}}
-for(const [botao,painel] of [['solo-personagem-abrir','solo-personagem-dialog'],['solo-ajustes-abrir','solo-ajustes-dialog'],['solo-menu-abrir','solo-menu-dialog'],['solo-guia-abrir','solo-guia-dialog']]){
+for(const [botao,painel] of [['solo-personagem-abrir','solo-personagem-dialog'],['solo-ajustes-abrir','solo-ajustes-dialog'],['solo-menu-abrir','solo-menu-dialog'],['solo-guia-abrir','solo-guia-dialog'],['solo-guia-direto','solo-guia-dialog']]){
  $(botao).onclick=()=>{soloFecharPaineis();$(painel).showModal();};
 }
 for(const b of document.querySelectorAll('[data-solo-fechar]'))b.onclick=()=>$(b.dataset.soloFechar).close();
@@ -1097,13 +1100,19 @@ $('solo-preferencias-form').onsubmit=async ev=>{
  }catch(e){if(String(id)===String(soloCampanhaId))status.textContent=e.message;}
  finally{soloOcupado=false;botao.disabled=false;}
 };
+function soloRolagemPendente(){return [...$('solo-mensagens').querySelectorAll('[data-solo-rolar]')].at(-1);}
+$('solo-ir-rolagem').onclick=()=>{
+ const rolar=soloRolagemPendente();if(!rolar)return;
+ rolar.focus({preventScroll:true});rolar.closest('.solo-teste').scrollIntoView({block:'nearest'});
+};
 function soloAtualizarGuia(){
  const ajuste=$('solo-tipo').value==='ajuste';
- const dica=$('solo-modo-dica');
+ const dica=$('solo-modo-dica'), pendente=Boolean(soloRolagemPendente());
+ $('solo-passo-pendente').hidden=!pendente||soloCampanhaEncerrada;
  const guiaAtivo=Boolean(soloCampanhaId)&&!soloCampanhaEncerrada&&(soloPreferenciasCampanha?.guia??soloPreferenciasPadrao.guia)==='sim';
  let texto=ajuste?'Solicite uma alteração na história.':'Descreva sua ação ou selecione um recurso.';
  if(guiaAtivo){
-  if($('solo-mensagens').querySelector('[data-solo-rolar]'))
+  if(pendente)
    texto='Dica: o Mestre pediu um teste. Veja o motivo e a fórmula no cartão e toque em Rolar.';
   else if(ajuste)
    texto='Dica: fale com o Mestre fora do personagem. Ex.: “Pode explicar onde estamos?”';
