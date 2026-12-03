@@ -62,7 +62,7 @@ async function api(url, metodo = 'GET', corpo) {
 function aviso(texto, bom) { const a = $('aviso'); a.textContent = texto || ''; a.className = bom ? 'bom' : ''; }
 
 // ---- Navegação entre telas ----
-const TELAS = ['gerador','solo','dados','historico','personagens','assistente','tutorial','novidades','suporte','instalar','conta','admin','privacidade','termos','musica','inicio','perfil','opcoes','amigos','compartilhadas','mensagens','campanhas'];
+const TELAS = ['gerador','solo','dados','historico','personagens','assistente','tutorial','novidades','suporte','instalar','conta','admin','privacidade','termos','musica','improviso','inicio','perfil','opcoes','amigos','compartilhadas','mensagens','campanhas'];
 // Mantém o player no mesmo documento e fora das configurações de acessibilidade.
 (function separarMusica(){
   const player=$('musica-ambiente');
@@ -99,7 +99,8 @@ let mesaAntesDaMusica='inicio';
  ['▤','Minhas aventuras','Revise histórias salvas ou retome uma campanha Solo.','historico'],
  ['♙','Meus personagens','Crie e organize suas fichas.','personagens'],
  ['◇','Oráculo dos dados','Role dados e calcule seus resultados.','dados'],
- ['♫','Música da mesa','Escolha uma trilha para acompanhar sua aventura.','musica']
+ ['♫','Música da mesa','Escolha uma trilha para acompanhar sua aventura.','musica'],
+ ['✧','Kit de Improviso','Sorteie ganchos, pistas, encontros e NPCs sem gastar IA.','improviso']
  ];
  for(const [indice,[simbolo,nome,descricao,tela,npc]] of atalhos.entries()){
   const b=el('button','','mesa-home-card'+(tela==='solo'?' mesa-home-destaque':''));b.type='button';
@@ -352,6 +353,7 @@ function mostrar(tela, restaurando=false) {
   if (tela === 'perfil') carregarMeuPerfil();
   if (tela === 'amigos') carregarAmigos();
   if (tela === 'compartilhadas') carregarCompartilhadas();
+  if (tela === 'improviso') window.MesaImproviso?.abrir(eu.perfilSessao);
   if (tela === 'mensagens') iniciarMensagens();
   if (tela === 'campanhas') iniciarCampanhas();
   if (tela === 'inicio') {mesaSaudacao();if(mudou)mesaPortalAnimar();}
@@ -481,7 +483,7 @@ function montarNav() {
   }
   nav.append(item('inicio','⌂','Início'));
   grupo('Aventuras',[['gerador','✦','Gerador de histórias',false],['gerador','♙','Gerador de NPCs',true],['solo','✧','RPG Solo'],...(eu.logado?[['campanhas','⚔','Campanhas online'],['historico','▤','Minhas aventuras']]:[])]);
-  grupo('Ferramentas',[...(eu.logado?[['personagens','♙','Personagens'],['assistente','✧','Tutor D&D']]:[]),['dados','◇','Oráculo dos dados'],['musica','♫','Música']]);
+  grupo('Ferramentas',[...(eu.logado?[['personagens','♙','Personagens'],['assistente','✧','Tutor D&D']]:[]),['dados','◇','Oráculo dos dados'],['improviso','✧','Kit de Improviso'],['musica','♫','Música']]);
   grupo('Comunidade',[...(eu.logado?[['amigos','♙','Amigos'],['compartilhadas','▤','Fichas compartilhadas'],['mensagens','✉','Mensagens']]:[]),['novidades','✦','Novidades'],['tutorial','❖','Tutorial'],...(eu.logado?[['suporte','✉','Suporte']]:[])]);
   grupo('Minha conta',[...(eu.logado?[['perfil','♙','Meu perfil']]:[['conta','↪','Entrar']]),['opcoes','⚙','Opções'],['instalar','⬇','Instalar Mesa']]);
   if(eu.papel==='admin')grupo('Administração',[['admin','⚙','Painel']]);

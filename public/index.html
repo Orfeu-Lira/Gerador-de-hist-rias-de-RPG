@@ -24,6 +24,7 @@
 <link rel="stylesheet" href="./campanha-mestre.css?v=1">
 <link rel="stylesheet" href="./mesa-player-musica.css?v=2">
 <link rel="stylesheet" href="./mesa-refino.css?v=1">
+<link rel="stylesheet" href="./mesa-improviso.css?v=1">
 </head>
 <body class="mesa-sem-sessao tela-acesso">
 <div id="mesa-abertura" class="mesa-intro" aria-hidden="true" inert>
@@ -385,6 +386,36 @@
     <div class="tutorial-atualizacoes folha"><h2>Dicas para começar</h2><p>Não é necessário saber programar ou ter experiência em RPG. Os resultados gerados são sugestões narrativas; regras, equipamentos e habilidades devem ser confirmados com o mestre e o sistema utilizado.</p></div>
   </section>
 
+  <section id="v-improviso" hidden aria-labelledby="improviso-titulo">
+    <div class="pagina-intro"><span class="sobretitulo">✧ FERRAMENTAS DA MESA</span><h1 id="improviso-titulo">Kit de Improviso</h1><p>Quando o grupo sair do roteiro, sorteie uma carta e adapte a ideia à sua cena. Funciona sem usar IA ou gastar gerações.</p></div>
+    <div class="improviso-layout">
+      <div class="folha improviso-estacao">
+        <form id="improviso-form" class="improviso-form">
+          <div><label for="improviso-mundo">Clima da aventura</label><select id="improviso-mundo"><option value="fantasia">Fantasia</option><option value="misterio">Mistério</option><option value="futuro">Ficção científica</option></select></div>
+          <div><label for="improviso-tipo">O que falta na cena?</label><select id="improviso-tipo"><option value="gancho">Gancho de aventura</option><option value="pista">Pista</option><option value="encontro">Encontro</option><option value="npc">Personagem (NPC)</option></select></div>
+          <button type="submit" class="principal">✧ Sortear carta</button>
+        </form>
+        <article id="improviso-carta" class="improviso-carta" hidden>
+          <span class="sobretitulo">CARTA SORTEADA</span><h2 id="improviso-carta-titulo" tabindex="-1"></h2>
+          <p id="improviso-ideia"></p>
+          <div class="improviso-virada"><strong>Reviravolta opcional</strong><p id="improviso-virada" aria-live="polite"></p></div>
+          <div class="improviso-acoes">
+            <button id="improviso-trocar" class="guia-abrir" type="button">Trocar reviravolta</button>
+            <button id="improviso-guardar" class="guia-abrir" type="button">Guardar carta</button>
+            <button id="improviso-copiar" class="guia-abrir" type="button">Copiar carta</button>
+          </div>
+          <div class="improviso-manual" id="improviso-manual" hidden><label for="improviso-texto">Texto da carta</label><textarea id="improviso-texto" readonly></textarea></div>
+        </article>
+        <p id="improviso-status" class="suave improviso-status" role="status"></p>
+      </div>
+      <aside class="folha improviso-bolsa" aria-labelledby="improviso-arquivo-titulo">
+        <h2 id="improviso-arquivo-titulo" tabindex="-1">Cartas guardadas</h2>
+        <p class="suave">Guarde até 8 ideias nesta aba do navegador. Elas continuam aqui se você recarregar, mas não são enviadas à campanha nem sincronizadas com outros aparelhos.</p>
+        <div id="improviso-arquivo"></div>
+      </aside>
+    </div>
+  </section>
+
   <section id="v-dados" hidden>
     <div class="pagina-intro"><span class="sobretitulo">FERRAMENTAS DO MESTRE</span><h1>Oráculo dos dados</h1><p>Um pouco de sorte para escrever o próximo destino.</p></div>
     <div class="folha">
@@ -637,6 +668,7 @@
     <div id="campanha-participantes"><h3>Participantes</h3><div id="campanha-membros"></div></div><section id="discord-voz-config" hidden></section><form id="campanha-personagem-form" class="formulario"><label for="campanha-personagem">Meu personagem nesta mesa</label><select id="campanha-personagem"><option value="">Sem personagem vinculado</option></select><p class="suave">Para um novo vínculo, cada ficha pertence a uma aventura. Se já estiver em outra, crie uma ficha nova.</p><label><input id="campanha-compartilhar" type="checkbox"> Compartilhar inventário, magias, habilidades, XP, vida e mana nesta mesa</label><button type="submit">Salvar vínculo e visibilidade</button><button id="campanha-criar-ficha" type="button">Criar ficha agora</button><p class="suave">Notas, e-mail e retrato privado não são compartilhados. Na mesa com IA, a ficha vinculada fornece recursos ao narrador.</p></form><form id="campanha-convidar" class="formulario" hidden><label for="campanha-amigo">Convidar amigo</label><select id="campanha-amigo" required></select><button type="submit">Enviar convite</button></form><button id="campanha-sair" type="button">Sair da campanha</button></section><section id="campanha-grupo" class="folha campanha-painel" hidden><h2>Grupo de aventura</h2><div id="campanha-grupo-lista"></div><div id="campanha-grimorio"></div></section><section id="campanha-som-painel" class="folha campanha-painel" hidden><h2>Som e efeitos</h2><div id="campanha-trilha"></div></section>
     <section id="campanha-mestre-painel" class="folha campanha-painel" aria-labelledby="campanha-mestre-titulo" hidden>
      <header class="campanha-barra"><div><span class="sobretitulo">BASTIDORES</span><h2 id="campanha-mestre-titulo">Painel do mestre</h2></div><button id="campanha-mestre-narrar" type="button">Escrever narração</button></header>
+     <a class="improviso-atalho" href="/?tela=improviso" target="_blank" rel="noopener">Kit de Improviso (nova aba) ↗</a>
      <p class="suave">Só o mestre humano desta campanha acessa as notas e o encontro. Nada daqui é publicado na história ou muda as fichas dos jogadores.</p>
      <details id="campanha-historia-base" hidden><summary>História do Gerador (somente mestre humano)</summary><div id="campanha-historia-base-texto"></div></details>
      <div id="campanha-mestre-participantes"></div>
@@ -925,7 +957,7 @@
     <button type="button" data-comunicacao-tela="campanhas">Campanhas online</button>
   </div>
 </dialog>
-<dialog id="campanha-ficha-dialog" class="solo-dialog"><div class="solo-dialog-topo"><h2>Criar ficha para a mesa</h2><button id="campanha-ficha-fechar" type="button" aria-label="Fechar">×</button></div><form id="campanha-ficha-nova" class="formulario"><label for="campanha-ficha-nome">Nome</label><input id="campanha-ficha-nome" required maxlength="100"><label for="campanha-ficha-classe">Classe D&D</label><select id="campanha-ficha-classe"></select><label for="campanha-ficha-especie">Espécie</label><input id="campanha-ficha-especie" maxlength="70"><label for="campanha-ficha-antecedente">Antecedente</label><input id="campanha-ficha-antecedente" maxlength="70"><label for="campanha-ficha-cenario">Cenário</label><select id="campanha-ficha-cenario"><option>Fantasia épica</option><option>Fantasia sombria</option></select><div id="campanha-ficha-previa"></div><p class="suave">A ficha inicial usa as sugestões de atributos e equipamentos do Mesa para a classe escolhida. Revise os itens com o mestre; personalize depois em Personagens. Outros sistemas podem usar o editor completo.</p><label><input id="campanha-ficha-publica" type="checkbox"> Compartilhar ficha nesta mesa</label><button class="principal" type="submit">Criar e vincular</button><button id="campanha-ficha-editor" type="button">Abrir editor completo de fichas</button></form></dialog><script src="./solo-recomendacoes.js?v=1"></script><script src="./campanha-conversa.js?v=1"></script><script src="./discord-voz.js?v=1"></script><script src="./campanha-mestre.js?v=1"></script><script src="./mesa-player-youtube.js?v=1"></script><script src="./app.js?v=refino69"></script>
+<dialog id="campanha-ficha-dialog" class="solo-dialog"><div class="solo-dialog-topo"><h2>Criar ficha para a mesa</h2><button id="campanha-ficha-fechar" type="button" aria-label="Fechar">×</button></div><form id="campanha-ficha-nova" class="formulario"><label for="campanha-ficha-nome">Nome</label><input id="campanha-ficha-nome" required maxlength="100"><label for="campanha-ficha-classe">Classe D&D</label><select id="campanha-ficha-classe"></select><label for="campanha-ficha-especie">Espécie</label><input id="campanha-ficha-especie" maxlength="70"><label for="campanha-ficha-antecedente">Antecedente</label><input id="campanha-ficha-antecedente" maxlength="70"><label for="campanha-ficha-cenario">Cenário</label><select id="campanha-ficha-cenario"><option>Fantasia épica</option><option>Fantasia sombria</option></select><div id="campanha-ficha-previa"></div><p class="suave">A ficha inicial usa as sugestões de atributos e equipamentos do Mesa para a classe escolhida. Revise os itens com o mestre; personalize depois em Personagens. Outros sistemas podem usar o editor completo.</p><label><input id="campanha-ficha-publica" type="checkbox"> Compartilhar ficha nesta mesa</label><button class="principal" type="submit">Criar e vincular</button><button id="campanha-ficha-editor" type="button">Abrir editor completo de fichas</button></form></dialog><script src="./solo-recomendacoes.js?v=1"></script><script src="./campanha-conversa.js?v=1"></script><script src="./discord-voz.js?v=1"></script><script src="./campanha-mestre.js?v=1"></script><script src="./mesa-player-youtube.js?v=1"></script><script src="./mesa-improviso.js?v=1"></script><script src="./app.js?v=improviso70"></script>
 
 </body>
 </html>

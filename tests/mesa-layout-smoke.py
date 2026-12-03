@@ -18,6 +18,7 @@ def verificar(browser, width, admin=False):
                             has_touch=mobile, service_workers="block", reduced_motion="reduce")
     page.set_default_timeout(5000)
     requests, errors, visited = Counter(), [], []
+    page.context.grant_permissions(["clipboard-read", "clipboard-write"], origin=HOST)
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.add_init_script("localStorage.setItem('mesa-aviso-privacidade-v1','1');")
     falha_publicacoes = False
@@ -98,7 +99,7 @@ def verificar(browser, width, admin=False):
     expect(page.locator("#v-inicio").get_by_role("button", name=re.compile("Música da mesa"))).to_be_visible()
     for tela, modo in [("gerador", "false"), ("gerador", "true"), ("solo", None),
                        ("campanhas", None), ("historico", None), ("personagens", None),
-                       ("assistente", None), ("dados", None), ("musica", None), ("amigos", None),
+                       ("assistente", None), ("dados", None), ("musica", None), ("improviso", None), ("amigos", None),
                        ("compartilhadas", None), ("mensagens", None), ("novidades", None),
                        ("tutorial", None), ("suporte", None), ("perfil", None), ("opcoes", None),
                        ("instalar", None)]:
@@ -133,6 +134,34 @@ def verificar(browser, width, admin=False):
             expect(page.locator("#detalhe")).to_contain_text("2d6")
             page.locator("#abrir-guia-dados").click()
             medir(tela)
+        if tela == "improviso":
+            page.locator("#improviso-mundo").select_option("futuro")
+            page.locator("#improviso-tipo").select_option("pista")
+            page.locator("#improviso-form button").click()
+            expect(page.locator("#improviso-carta-titulo")).to_have_text("Pista · Ficção científica")
+            expect(page.locator("#improviso-carta-titulo")).to_be_focused()
+            ideia = page.locator("#improviso-ideia").inner_text()
+            virada = page.locator("#improviso-virada").inner_text()
+            page.locator("#improviso-trocar").click()
+            expect(page.locator("#improviso-ideia")).to_have_text(ideia)
+            expect(page.locator("#improviso-virada")).not_to_have_text(virada)
+            final = page.locator("#improviso-virada").inner_text()
+            page.locator("#improviso-guardar").click()
+            expect(page.locator("#improviso-arquivo")).to_contain_text(ideia)
+            page.locator("#improviso-copiar").click()
+            expect(page.locator("#improviso-status")).to_have_text("Carta copiada.")
+            assert ideia in page.evaluate("navigator.clipboard.readText()")
+            assert not page.locator("#improviso-carta").evaluate("(node) => node.getAnimations().length")
+            medir(tela)
+            # Voltar ao Kit preserva a carta, inclusive depois de recarregar.
+            page.reload()
+            medir(tela)
+            expect(page.locator("#improviso-virada")).to_have_text(final)
+            expect(page.locator("#improviso-arquivo")).to_contain_text(ideia)
+            page.locator('#improviso-arquivo button[aria-label^="Remover carta"]').click()
+            expect(page.locator("#improviso-arquivo")).to_contain_text("As cartas que você guardar")
+            # O HTML tem a entrada do painel Mestre, sem sair da mesa ativa.
+            expect(page.locator('#campanha-mestre-painel a[href="/?tela=improviso"]')).to_have_attribute("target", "_blank")
         if tela == "mensagens":
             page.locator("#mensagens-amigos").get_by_role("button", name="Lyra").click()
             chat = page.locator("#mensagens-historico")
@@ -155,7 +184,7 @@ def verificar(browser, width, admin=False):
             expect(recentes.last).not_to_have_attribute("open", "")
             recentes.last.locator("summary").click()
             expect(recentes.last).to_have_attribute("open", "")
-            assert requests["/api/publico/informacoes"] == 1
+            assert requests["/api/publico/informacoes"] == 2
             falha_publicacoes = True
             page.locator("#novidades-atualizar").click()
             expect(page.locator("#novidades-status")).to_contain_text("Não foi possível")
@@ -166,7 +195,7 @@ def verificar(browser, width, admin=False):
             expect(recentes.last).to_have_attribute("open", "")
         if tela == "tutorial":
             expect(page.locator("#conteudos-publicos")).to_contain_text("Como começar")
-            assert requests["/api/publico/informacoes"] == 3
+            assert requests["/api/publico/informacoes"] == 4
         if tela == "suporte":
             expect(page.locator("#suporte-meus-chamados details[open]")).to_contain_text("Resposta de teste.")
         if tela == "perfil":

@@ -1,0 +1,29 @@
+/* Cartas com a mesma paleta de pergaminho e feltro do Mesa. */
+.improviso-layout{display:grid;grid-template-columns:minmax(0,3fr) minmax(230px,2fr);gap:14px;align-items:start}
+.improviso-estacao,.improviso-bolsa{min-width:0}
+.improviso-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px;align-items:end}
+.improviso-form > div{min-width:0}
+.improviso-form label{display:block;margin:0 0 4px}
+.improviso-form select{width:100%;min-height:44px}
+.improviso-form .principal{grid-column:1/-1;min-height:46px}
+.improviso-carta{margin:16px 0 0;padding:clamp(14px,3vw,25px);border-radius:14px;border:1px solid #9b7c47;border-inline-start-width:4px;background:radial-gradient(ellipse at 100% 0%,#ead7ae,transparent 52%),#fff8e8;color:#30291e;overflow-wrap:anywhere}
+.improviso-carta .sobretitulo{color:#6a4c21;letter-spacing:.09em}
+.improviso-carta h2{margin:5px 0 11px}
+.improviso-virada{margin-block:12px;padding:12px;border-radius:10px;background:#dfc79155;border:1px solid #9b7c4780}
+.improviso-virada p{margin:3px 0 0}
+.improviso-acoes{display:flex;flex-wrap:wrap;gap:7px}
+.improviso-acoes button,.improviso-guardada button{min-height:44px;white-space:normal}
+.improviso-status{margin:7px 0 0}
+.improviso-status:empty{margin:0}
+.improviso-manual textarea{width:100%;min-height:120px}
+.improviso-guardada{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:7px;align-items:start;padding-block:8px;border-top:1px solid #9b7c4780}
+.improviso-guardada button:first-child{text-align:left;min-width:0;overflow-wrap:anywhere}
+.improviso-guardada small,.improviso-guardada span{display:block}
+.improviso-guardada span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.improviso-atalho{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding-inline:10px;text-decoration:underline;text-underline-offset:.15em;overflow-wrap:anywhere}
+body[data-mesa-tema=escuro]:not(.mesa-alto-contraste) .improviso-carta{background:#273735;color:#f0e7d5;border-color:#bb9d62}
+body[data-mesa-tema=escuro]:not(.mesa-alto-contraste) .improviso-carta .sobretitulo{color:#edd39b}
+body.mesa-alto-contraste .improviso-carta{background:transparent;color:inherit;border-color:currentColor}
+body.mesa-alto-contraste .improviso-carta .sobretitulo{color:inherit}
+@media(max-width:850px){.improviso-layout{grid-template-columns:minmax(0,1fr);gap:0}}
+@media(max-width:400px){.improviso-form,.improviso-guardada{grid-template-columns:minmax(0,1fr)}}
