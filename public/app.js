@@ -71,7 +71,7 @@ const TELAS = ['gerador','solo','dados','historico','personagens','assistente','
   const cabecalho=el('div','','pagina-intro');
   const titulo=el('h1','Música');titulo.id='mesa-musica-titulo';
   cabecalho.append(el('span','AMBIENTE DA AVENTURA','sobretitulo'),titulo,el('p','Escolha a trilha sonora da sua mesa. A música é opcional e independente da acessibilidade.'));
-  player.before(pagina);const contexto=el('div','','folha musica-contexto');contexto.id='musica-historia-contexto';contexto.hidden=true;pagina.append(cabecalho,contexto,player);
+  player.before(pagina);pagina.after($('musica-mini'));const contexto=el('div','','folha musica-contexto');contexto.id='musica-historia-contexto';contexto.hidden=true;pagina.append(cabecalho,contexto,player);
   $('musica-abrir').hidden=true;
   $('musica-painel').hidden=false;
   $('musica-abrir').setAttribute('aria-expanded','true');
@@ -335,6 +335,7 @@ function mostrar(tela, restaurando=false) {
   const primeira=mesaTelaVisivel===null;
   const mudou=mesaTelaVisivel!==tela;
   mesaTelaVisivel=tela;
+  musicaAtualizarMini();
   mesaComunicacao.atualizar();
   if(mudou)mesaTransicaoTela(tela,primeira);
   aviso('');
@@ -2110,10 +2111,37 @@ musicaGrupoCinema.label='Filmes, séries e anime · YouTube';
 for(const [id,faixa] of Object.entries(sons))(musicaFaixaExterna(faixa)?musicaGrupoCinema:musicaGrupoLivre).append(new Option(musicaNome(faixa),id));
 musicaSelecionada.append(musicaGrupoLivre,musicaGrupoCinema);
 try{const escolhida=localStorage.getItem('mesa-faixa-preferida');if(escolhida&&Object.hasOwn(sons,escolhida))musicaSelecionada.value=escolhida;}catch{}
-const musicaStatus=$('musica-estado'),musicaBotao=$('musica-tocar'),musicaVideo=$('musica-video');
+const musicaStatus=$('musica-estado'),musicaBotao=$('musica-tocar'),musicaVideo=$('musica-video'),musicaMini=$('musica-mini');
+const musicaControleVolume=$('musica-volume'),musicaMiniVolume=$('musica-mini-volume'),musicaMiniStatus=$('musica-mini-status');
+let musicaCompacto=false;
+try{const v=localStorage.getItem('mesa-volume-musica');if(v!==null&&/^\d{1,3}$/.test(v)&&Number(v)<=100)musicaControleVolume.value=v;}catch{}
+musicaMiniVolume.value=musicaControleVolume.value;
+function musicaAtualizarMini(){
+ const youtube=!musicaVideo.hidden,ativo=youtube||!musicaGlobal.paused;
+ const fora=mesaTelaVisivel!=='musica',mini=fora||musicaCompacto;
+ musicaMini.hidden=!ativo||(!youtube&&!mini);
+ musicaMini.dataset.compacto=String(mini);
+ musicaMini.classList.toggle('mesa-player-youtube',youtube);
+ $('musica-mini-tamanho').textContent=fora?'Abrir Música':musicaCompacto?'Ampliar':'Minimizar';
+ const faixa=sons[musicaSelecionada.value];
+ $('musica-mini-nome').textContent=musicaNome(faixa);
+ const fonte=$('musica-mini-fonte');fonte.hidden=!youtube;if(youtube)fonte.href='https://www.youtube.com/watch?v='+faixa[3];
+}
+$('musica-mini-tamanho').onclick=()=>{
+ if(mesaTelaVisivel!=='musica'){musicaCompacto=false;navegarMesa('musica');}
+ else{musicaCompacto=!musicaCompacto;musicaAtualizarMini();}
+};
+$('musica-mini-fechar').onclick=()=>{
+ musicaParar();musicaStatus.textContent='Reprodução encerrada.';
+ if(mesaTelaVisivel==='musica')musicaBotao.focus({preventScroll:true});
+};
 function musicaFecharVideo(){
+ mesaPlayerYouTube.fechar();
  musicaVideo.replaceChildren();
  musicaVideo.hidden=true;
+ musicaCompacto=false;
+ musicaMiniStatus.hidden=true;
+ musicaAtualizarMini();
 }
 function musicaEYouTube(){return musicaFaixaExterna(sons[musicaSelecionada.value]);}
 function musicaMostrarYouTube(){
@@ -2122,22 +2150,28 @@ function musicaMostrarYouTube(){
  // YouTube opera o reprodutor e as permissões da própria música; nenhum
  // arquivo com direitos de terceiros é baixado ou republicado pelo Mesa.
  const frame=document.createElement('iframe');
- frame.src='https://www.youtube-nocookie.com/embed/'+faixa[3]+'?rel=0&playsinline=1';
+ const params=new URLSearchParams({rel:'0',playsinline:'1',enablejsapi:'1',origin:location.origin});
+ frame.src='https://www.youtube-nocookie.com/embed/'+faixa[3]+'?'+params;
+ frame.id='mesa-musica-youtube-iframe';
  frame.title=musicaNome(faixa)+' · reprodutor do YouTube';
- frame.loading='lazy';frame.allow='encrypted-media; picture-in-picture';
+ frame.allow='encrypted-media; picture-in-picture';
  frame.referrerPolicy='strict-origin-when-cross-origin';
  frame.setAttribute('allowfullscreen','');
  musicaVideo.appendChild(frame);musicaVideo.hidden=false;
+ musicaMiniStatus.hidden=true;musicaAtualizarMini();
+ mesaPlayerYouTube.vincular(frame,Number(musicaControleVolume.value),{
+  falhou:msg=>{musicaMiniStatus.textContent=msg;musicaMiniStatus.hidden=false;},
+  tocando:ativo=>$('musica-indicador').classList.toggle('tocando',ativo)
+ });
  musicaBotao.textContent='■ Fechar player do YouTube';
- musicaStatus.textContent='Toque em reproduzir no player. Se o vídeo não tocar aqui, use o link «Abrir no YouTube».';
+ musicaStatus.textContent='Toque em reproduzir no vídeo. Ao sair da aba, o player fica compacto. Se não tocar aqui, abra no YouTube.';
 }
 function musicaAtualizarFonte(){
  const v=sons[musicaSelecionada.value];
  $('musica-fonte').href=musicaEYouTube()?'https://www.youtube.com/watch?v='+v[3]:musicaFonteUrl(v);
  $('musica-fonte').textContent=musicaEYouTube()?'Abrir no YouTube ↗'+(v[1]!=='YouTube'?' · '+v[1]:''):'Fonte e licença: '+v[1]+' · '+v[2]+' ↗';
  if(musicaVideo.hidden&&musicaGlobal.paused)musicaBotao.textContent=musicaEYouTube()?'▶ Abrir player do YouTube':'▶ Tocar música';
- $('musica-volume').disabled=musicaEYouTube();
- $('musica-volume').title=musicaEYouTube()?'Ajuste o volume no player do YouTube':'Volume da música';
+ musicaControleVolume.title=musicaEYouTube()?'Volume do YouTube. Se o celular não aplicar, use os botões de volume do aparelho.':'Volume da música';
 }
 function musicaParar(){
  musicaGlobal.pause();musicaFecharVideo();musicaBotao.textContent=musicaEYouTube()?'▶ Abrir player do YouTube':'▶ Tocar música';
@@ -2150,9 +2184,14 @@ musicaSelecionada.onchange=()=>{
  musicaAtualizarFonte();musicaStatus.textContent=musicaEYouTube()?'Faixa do YouTube selecionada. Abra o player ou use o link abaixo.':'Faixa selecionada. Toque em Reproduzir.';
  try{localStorage.setItem('mesa-faixa-preferida',musicaSelecionada.value);}catch{}
 };
-$('musica-volume').oninput=()=>{
- musicaGlobal.volume=Number($('musica-volume').value)/100;
-};
+function musicaMudarVolume(valor){
+ musicaControleVolume.value=valor;musicaMiniVolume.value=valor;
+ musicaGlobal.volume=Number(valor)/100;
+ mesaPlayerYouTube.volume(Number(valor));
+ try{localStorage.setItem('mesa-volume-musica',String(valor));}catch{}
+}
+musicaControleVolume.oninput=ev=>musicaMudarVolume(ev.target.value);
+musicaMiniVolume.oninput=ev=>musicaMudarVolume(ev.target.value);
 musicaBotao.onclick=async()=>{
  if(musicaEYouTube()){
   if(!musicaVideo.hidden){musicaParar();musicaStatus.textContent='Player do YouTube fechado.';return;}
@@ -2167,6 +2206,7 @@ musicaBotao.onclick=async()=>{
  musicaBotao.disabled=true;musicaStatus.textContent='Carregando '+faixa[0]+'...';
  try{
   await musicaGlobal.play();
+  musicaAtualizarMini();
   musicaBotao.textContent='❚❚ Pausar música';
   musicaStatus.textContent='Tocando '+faixa[0]+'. A música continua ao trocar de tela.';
   $('musica-indicador').classList.add('tocando');

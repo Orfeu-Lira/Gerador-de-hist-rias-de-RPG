@@ -24,9 +24,26 @@ def testar(browser, width, mobile):
                             reduced_motion="reduce", service_workers="block")
     embeds, erros = [], []
     page.on("pageerror", lambda e: erros.append(str(e)))
+    page.add_init_script("window.ytVolume=[]; window.ytMuted=false; window.ytPausas=0;")
 
     def route(r):
         u = urlsplit(r.request.url)
+        if u.netloc == "www.youtube.com" and u.path == "/iframe_api":
+            return r.fulfill(content_type=TYPES[".js"],body="""
+              window.YT={Player: class {
+                constructor(frame, op) {
+                  window.ytFrame=frame;
+                  setTimeout(()=>op.events.onReady({target:this}),20);
+                }
+                setVolume(v){window.ytVolume.push(v);}
+                mute(){window.ytMuted=true;}
+                unMute(){window.ytMuted=false;}
+                isMuted(){return window.ytMuted;}
+                pauseVideo(){window.ytPausas++;}
+                destroy(){}
+              }};
+              window.onYouTubeIframeAPIReady();
+            """)
         if u.netloc == "www.youtube-nocookie.com":
             assert r.request.resource_type == "document" and u.path.startswith("/embed/")
             assert "autoplay" not in parse_qs(u.query)
@@ -54,16 +71,47 @@ def testar(browser, width, mobile):
 
     for faixa,id in VIDEOS.items():
         seletor.select_option(faixa)
-        expect(volume).to_be_disabled()
+        expect(volume).to_be_enabled()
         expect(fonte).to_have_attribute("href","https://www.youtube.com/watch?v="+id)
         expect(fonte).to_be_visible()
         expect(player).to_be_hidden()
         with page.expect_request(lambda r:"/embed/"+id in r.url):
             botao.click()
         expect(player.locator("iframe")).to_have_count(1)
-        expect(player.locator("iframe")).to_have_attribute("src","https://www.youtube-nocookie.com/embed/"+id+"?rel=0&playsinline=1")
+        expect(player.locator("iframe")).to_have_attribute("src",re.compile(
+            re.escape("https://www.youtube-nocookie.com/embed/"+id)+r"\?.*enablejsapi=1"))
+        page.wait_for_function("window.ytFrame===document.querySelector('#musica-video iframe')")
         assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
     assert embeds==list(VIDEOS.values()), embeds
+    page.wait_for_function("window.ytVolume.length===6")
+    volume.evaluate("(e)=>{e.value='42';e.dispatchEvent(new Event('input',{bubbles:true}));}")
+    expect(page.locator("#musica-mini-volume")).to_have_value("42")
+    assert page.evaluate("window.ytVolume.at(-1)") == 42
+
+    mini=page.locator("#musica-mini")
+    page.locator("#musica-mini-tamanho").click()
+    expect(mini).to_have_attribute("data-compacto","true")
+    expect(player.locator("iframe")).to_be_visible()
+    assert player.locator("iframe").bounding_box()["height"]>=200
+    page.locator("#musica-mini-tamanho").click()
+    expect(mini).to_have_attribute("data-compacto","false")
+    page.evaluate("window.iframeAntes=window.ytFrame")
+    page.locator("#musica-fechar").click()
+    expect(page.locator("#v-inicio")).to_be_visible()
+    expect(mini).to_have_attribute("data-compacto","true")
+    expect(player.locator("iframe")).to_be_visible()
+    assert page.evaluate("window.iframeAntes===document.querySelector('#musica-video iframe')")
+    assert len(embeds)==len(VIDEOS), embeds
+    page.locator("#musica-mini-volume").evaluate("(e)=>{e.value='0';e.dispatchEvent(new Event('input',{bubbles:true}));}")
+    assert page.evaluate("window.ytVolume.at(-1)===0 && window.ytMuted")
+    page.locator("#musica-mini-volume").evaluate("(e)=>{e.value='67';e.dispatchEvent(new Event('input',{bubbles:true}));}")
+    expect(volume).to_have_value("67")
+    assert page.evaluate("window.ytVolume.at(-1)===67 && !window.ytMuted")
+    page.locator("#musica-mini-tamanho").click()
+    expect(page.locator("#v-musica")).to_be_visible()
+    expect(mini).to_have_attribute("data-compacto","false")
+    assert page.evaluate("window.iframeAntes===document.querySelector('#musica-video iframe')")
+    assert len(embeds)==len(VIDEOS), embeds
 
     # Fechar o YouTube não deixa áudio incorporado tocando sozinho.
     botao.click()
