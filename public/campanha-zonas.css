@@ -1,0 +1,34 @@
+#campanha-zonas,#zonas-selecao { min-width:0; scroll-margin-block-start:65px; }
+.zonas-capa {
+ display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:9px 16px;
+ padding:clamp(14px,3vw,23px); border:1px solid currentColor; border-radius:14px;
+}
+.zonas-capa :is(h2,p),.zonas-grade h3,.zonas-selecao p { margin:.25rem 0; overflow-wrap:anywhere; }
+.zonas-modo { margin:10px 0; }
+.zonas-preparar,.zonas-selecao { margin:10px 0; padding:8px; border:1px solid currentColor; border-radius:10px; }
+.zonas-preparar .formulario { margin:0; min-width:0; padding:10px; }
+.zonas-formularios,.zonas-grade { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr)); gap:9px; }
+.zonas-formularios { margin-top:8px; }
+.zonas-selecao,#zonas-mover-form,.zonas-acoes { display:flex; flex-wrap:wrap; align-items:center; gap:6px 9px; }
+#zonas-mover-form { flex:1 1 100%; }
+#zonas-mover-form select { flex:1 1 120px; min-width:0; }
+#zonas-mover-form label { font-weight:700; color:inherit; }
+.zonas-selecao p { flex:1 1 165px; font-weight:750; }
+.zonas-cartao { min-width:0; padding:11px; border:1px solid currentColor; border-radius:13px; }
+.zonas-cartao[data-fora] { border-style:dashed; }
+.zonas-cartao .zonas-rotulo { font-size:.78rem; font-weight:750; text-transform:uppercase; letter-spacing:.08em; }
+.zonas-cartao ul { display:flex; flex-wrap:wrap; gap:7px; padding:0; margin:11px 0; list-style:none; }
+.zonas-cartao li { min-width:0; max-width:100%; }
+.zonas-peca { display:flex; align-items:center; gap:6px; max-width:100%; padding:5px 8px; border-radius:8px; overflow-wrap:anywhere; text-align:left; }
+.zonas-peca small { display:block; font-size:.75rem; }
+.zonas-peca > span[aria-hidden] { flex:none; border:1px solid currentColor; border-radius:50%; width:25px; height:25px; display:grid; place-items:center; }
+#campanha-zonas :is(button,input,select),#zonas-renomear :is(button,input) { min-width:0; max-width:100%; overflow-wrap:anywhere; }
+#campanha-zonas :is(input,select),#zonas-renomear input { font-size:16px; }
+.zonas-acoes button { font-size:.82rem; padding:6px 8px; }
+body:not(.mesa-alto-contraste) #campanha-zonas :is(.zonas-cartao,.zonas-selecao,.zonas-capa,.zonas-preparar) { border-color:var(--console-line); background:#102722; }
+body:not(.mesa-alto-contraste) #campanha-zonas .zonas-capa { background:radial-gradient(ellipse at top right,#326354,transparent 70%),#102722; }
+body:not(.mesa-alto-contraste) #campanha-zonas .zonas-rotulo { color:var(--console-ice); }
+body:not(.mesa-alto-contraste) #campanha-zonas span.zonas-peca { border:1px solid #879f8c; color:var(--console-copy); background:#1b3c35; }
+@media(max-width:850px) {
+ #v-campanhas .campanha-abas:has(#campanha-zonas-aba:not([hidden])) { grid-template-columns:repeat(3,minmax(0,1fr)); }
+}
