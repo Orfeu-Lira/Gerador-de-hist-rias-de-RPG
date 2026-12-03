@@ -1664,18 +1664,19 @@ async function avatarDono(req,res) {
 const retratoIA=require('./retrato-ia');
 app.get('/api/avatar-ia/status',asyncHandler(async(req,res)=>{
  const u=await atual(req);
- res.set('Cache-Control','private, no-store').json({habilitado:retratoIA.habilitado(u)});
+ const habilitado=await retratoIA.habilitado(u);
+ res.set('Cache-Control','private, no-store').json({habilitado,provedor:habilitado?retratoIA.provedor():null});
 }));
 app.post('/api/personagens/:id/avatar/gerar',asyncHandler(async(req,res)=>{
  res.set('Cache-Control','private, no-store');
  const acesso=await avatarDono(req,res);if(!acesso)return;
- if(!retratoIA.habilitado(acesso.u))return res.status(503).json({erro:'Geração de retratos por IA indisponível nesta conta.'});
+ if(!await retratoIA.habilitado(acesso.u))return res.status(503).json({erro:'Geração de retratos por IA indisponível nesta conta.'});
  const prompt=retratoIA.promptRetrato(req.body);
  if(!prompt)return res.status(400).json({erro:'Descreva a aparência em até 420 caracteres e selecione um estilo.'});
  // Reserva atômica. Não repetir nem devolver a cota no timeout: o provedor pode já ter cobrado.
  if(!await retratoIA.reservar(query,acesso.u))return res.status(429).json({erro:'Limite de dois retratos por dia no piloto. Tente novamente amanhã (UTC).'});
  try{
-  const imagem=await retratoIA.gerar(prompt,process.env.MESA_RETRATO_IA_OPENAI_KEY.trim());
+  const imagem=await retratoIA.gerarConfigurado(prompt);
   res.json({imagem});
  }catch(e){
   res.status(e.status||502).json({erro:e.status?e.message:'O serviço não conseguiu entregar o retrato.'});

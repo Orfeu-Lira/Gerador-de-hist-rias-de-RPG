@@ -1,17 +1,17 @@
 'use strict';
 const test=require('node:test');
 const assert=require('node:assert/strict');
-const {habilitado,promptRetrato,reservar,gerar,MODELO,LIMITE_DIARIO}=require('./retrato-ia');
+const {habilitado,promptRetrato,reservar,gerar,gerarConfigurado,provedor,MODELO,MODELO_GATEWAY,LIMITE_DIARIO}=require('./retrato-ia');
 const foto='UklGRkwAAABXRUJQVlA4IEAAAABwAwCdASogACAAPm00lkekIyIhKAgAgA2JZQDKLoB+AABBlBAA/vCbQ//ILlhdcjX/8gP+QH/ID/+PfYwoMAAA';
 const admin={id:4,papel:'admin'};
 const config={MESA_RETRATO_IA_ATIVO:'true',MESA_RETRATO_IA_ADMIN_ID:'4',MESA_RETRATO_IA_OPENAI_KEY:'mock'};
-test('o piloto exige chave, a ativação e o ID de um administrador exato',()=>{
- assert.equal(habilitado(admin,{}),false);
- assert.equal(habilitado(null,config),false);
- assert.equal(habilitado({...admin,id:5},config),false);
- assert.equal(habilitado({...admin,papel:'usuario'},config),false);
- assert.equal(habilitado(admin,{...config,MESA_RETRATO_IA_OPENAI_KEY:' '}),false);
- assert.equal(habilitado(admin,config),true);
+test('o piloto exige chave, a ativação e o ID de um administrador exato',async()=>{
+ assert.equal(await habilitado(admin,{}),false);
+ assert.equal(await habilitado(null,config),false);
+ assert.equal(await habilitado({...admin,id:5},config),false);
+ assert.equal(await habilitado({...admin,papel:'usuario'},config),false);
+ assert.equal(await habilitado(admin,{...config,MESA_RETRATO_IA_OPENAI_KEY:' '}),false);
+ assert.equal(await habilitado(admin,config),true);
 });
 test('somente descrição limitada e estilo permitido entram no prompt',()=>{
  assert.equal(promptRetrato({descricao:'x'.repeat(421),estilo:'ilustrado'}),null);
@@ -35,4 +35,44 @@ test('gera prévia WebP por API oficial sem seguir redirects, sem copiar URLs',a
  await assert.rejects(gerar('x','mock',async()=>Response.json({data:[{url:'https://example.com/image.webp'}]})),{status:502});
  await assert.rejects(gerar('x','mock',async()=>new Response('x'.repeat(560000))),{status:502});
  await assert.rejects(gerar('x','mock',async()=>new Response('x',{status:429})),{status:503});
+});
+
+const gatewayEnv={MESA_RETRATO_IA_ATIVO:'true',MESA_RETRATO_IA_ADMIN_ID:'4',MESA_RETRATO_IA_PROVIDER:'vercel'};
+test('o Gateway é ativado explicitamente e o OIDC só é consultado para o administrador permitido',async()=>{
+ assert.equal(provedor({}),'openai');
+ assert.equal(provedor({MESA_RETRATO_IA_PROVIDER:'outro'}),null);
+ assert.equal(await habilitado({...admin,id:5},gatewayEnv,async()=>assert.fail('Não deve tentar OIDC')),false);
+ assert.equal(await habilitado(admin,gatewayEnv,async()=>{throw Error('sem contexto') ;}),false);
+ assert.equal(await habilitado(admin,gatewayEnv,async()=>''),false);
+ assert.equal(await habilitado(admin,gatewayEnv,async()=>'oidc-mock'),true);
+});
+test('usa SDK Gateway de verdade com fetch simulado, OIDC explícito e WebP',async()=>{
+ let calls=0;
+ const imagem=await gerarConfigurado('retrato de elfa',{env:gatewayEnv,lerOidc:async()=>'oidc-mock',fetchProvider:async(url,r)=>{
+  calls++;
+  assert.equal(url,'https://ai-gateway.vercel.sh/v4/ai/image-model');
+  assert.equal(r.redirect,'error');
+  const h=new Headers(r.headers);
+  assert.equal(h.get('authorization'),'Bearer oidc-mock');
+  assert.equal(h.get('ai-gateway-auth-method'),'oidc');
+  assert.equal(h.get('ai-model-id'),MODELO_GATEWAY);
+  assert.deepEqual(JSON.parse(r.body),{prompt:'retrato de elfa',n:1,size:'1024x1024',providerOptions:{
+   gateway:{only:['openai']},openai:{quality:'low',output_format:'webp',output_compression:65,moderation:'auto'}
+  }});
+  return Response.json({images:[foto]});
+ }});
+ assert.equal(imagem,foto);
+ assert.equal(calls,1);
+});
+test('erros do Gateway não repetem chamadas e nunca seguem URLs retornadas',async()=>{
+ const executar=fetchProvider=>gerarConfigurado('test',{env:gatewayEnv,lerOidc:async()=>'oidc-mock',fetchProvider});
+ let calls=0;
+ await assert.rejects(executar(async()=>{calls++;return Response.json({error:{message:'insufficient credits'}},{status:402});}),{status:402,message:'O Vercel AI Gateway está sem créditos para este modelo.'});
+ assert.equal(calls,1);
+ calls=0;
+ await assert.rejects(executar(async()=>{calls++;return Response.json({error:{message:'indisponível'}},{status:503});}),{status:503});
+ assert.equal(calls,1);
+ await assert.rejects(executar(async()=>Response.json({images:['https://example.com/avatar.webp']})),{status:503});
+ await assert.rejects(executar(async()=>Response.json({images:['x'.repeat(560000)]})),{status:503});
+ await assert.rejects(gerarConfigurado('test',{env:gatewayEnv,lerOidc:async()=>null,fetchProvider:async()=>assert.fail('não deve chamar a rede')}),{status:503});
 });
