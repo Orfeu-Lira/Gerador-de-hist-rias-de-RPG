@@ -1,6 +1,7 @@
 'use strict';
 const {createHmac,createECDH,ECDH}=require('node:crypto');
-const webPush=require('web-push');
+// Web Push v4 é ESM. Carregar apenas no envio, sem afetar a inicialização da API.
+const enviarWebPush=async(...args)=>(await import('web-push')).sendNotification(...args);
 const {waitUntil}=require('@vercel/functions');
 
 // Apenas provedores de navegadores conhecidos. Não aceitar IPs, redirecionamentos
@@ -51,7 +52,7 @@ const textos=Object.freeze({
  conta:'Você tem um novo aviso da conta.',
  teste:'As notificações do Mesa estão funcionando neste aparelho.'
 });
-function criar({query,pool,atual,secret,origem,habilitado=true,enviar=webPush.sendNotification,agendar=waitUntil}){
+function criar({query,pool,atual,secret,origem,habilitado=true,enviar=enviarWebPush,agendar=waitUntil}){
  const vapor=habilitado?credenciais(secret,origem||'https://historiasrpg.vercel.app'):null;
  const base='/api/notificacoes/push';
  async function disparar(usuario,tipo,unico=null){

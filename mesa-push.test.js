@@ -4,7 +4,6 @@ const assert=require('node:assert/strict');
 const {createECDH,randomBytes}=require('node:crypto');
 const {readFileSync}=require('node:fs');
 const vm=require('node:vm');
-const webPush=require('web-push');
 const {criar,endpointSeguro,inscricao,credenciais}=require('./mesa-push');
 const origem='https://historiasrpg.vercel.app';
 const endpoint='https://fcm.googleapis.com/fcm/send/chave-teste';
@@ -22,7 +21,8 @@ test('aceita inscrições dos provedores conhecidos e rejeita destinos ou chaves
   assert.equal(inscricao({endpoint,keys:{...keys,p256dh}}),null);
  assert.equal(inscricao({endpoint,keys:{...keys,auth:'a'.repeat(22)}}),null);
 });
-test('as chaves são estáveis e geram uma requisição Web Push criptografada',()=>{
+test('as chaves são estáveis e geram uma requisição Web Push criptografada',async()=>{
+ const webPush=await import('web-push');
  const vapidDetails=credenciais(secret,origem);
  assert.deepEqual(credenciais(secret,origem),vapidDetails);
  assert.notEqual(credenciais(secret+'x',origem).publicKey,vapidDetails.publicKey);
