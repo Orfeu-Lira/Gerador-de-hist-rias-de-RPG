@@ -82,7 +82,7 @@ const TELAS = ['gerador','solo','dados','historico','personagens','assistente','
   $('mesa-acessibilidade-painel').insertBefore(nota,$('mesa-acessibilidade-painel').children[1]);
 })();
 let mesaAntesDaMusica='inicio';
-let mesaRetomar;
+let mesaRetomar,mesaBusca;
 // Dashboard: atalhos para ferramentas existentes, sem duplicar formulários.
 (function criarInicio(){
  const pagina=el('section');pagina.id='v-inicio';pagina.hidden=true;pagina.setAttribute('aria-labelledby','mesa-inicio-titulo');
@@ -118,7 +118,14 @@ let mesaRetomar;
   abrirSolo:id=>navegarMesa('solo',()=>soloAbrir(id,false)),
   abrirOnline:id=>navegarMesa('campanhas',()=>abrirCampanha(id).catch(e=>campanhaStatus(e.message))),
   listaSolo:()=>navegarMesa('solo'),listaOnline:()=>navegarMesa('campanhas')});
- pagina.append(hero,retomar,el('h2','O que vamos jogar?', 'mesa-home-ferramentas-titulo'),grade,el('h2','Suas ferramentas','mesa-home-ferramentas-titulo'),ferramentas);$('v-gerador').before(pagina);
+ const busca=el('details','','folha');busca.id='mesa-busca';
+ mesaBusca=window.MesaBusca?.criar({alvo:busca,api,atual:()=>eu.logado&&mesaTelaVisivel==='inicio'?eu.perfilSessao:null,abrir:(tipo,id)=>{
+  if(tipo==='solo')navegarMesa('solo',()=>soloAbrir(id,false));
+  else if(tipo==='mesa')navegarMesa('campanhas',()=>abrirCampanha(id).catch(e=>campanhaStatus(e.message)));
+  else if(tipo==='ficha')navegarMesa('personagens',null,{ficha:id});
+  else if(tipo==='historia')navegarMesa('historico',()=>abrirHistoriaBusca(id),{historias:true});
+ }});
+ pagina.append(hero,retomar,busca,el('h2','O que vamos jogar?', 'mesa-home-ferramentas-titulo'),grade,el('h2','Suas ferramentas','mesa-home-ferramentas-titulo'),ferramentas);$('v-gerador').before(pagina);
 })();
 let mesaPortalFrame=0;
 function mesaPortalAnimar(){
@@ -273,8 +280,8 @@ function mesaTransicaoTela(tela, primeira){
 }
 // Ações de navegação interativas usam a mesma transição, inclusive atalhos internos.
 // A lógica dependente da tela roda junto da troca, nunca antes do snapshot.
-function navegarMesa(tela, depois){
-  const aplicar=()=>{mostrar(tela);if(mesaTelaVisivel===tela)depois?.();};
+function navegarMesa(tela, depois, opcoes){
+  const aplicar=()=>{mostrar(tela,false,opcoes);if(mesaTelaVisivel===tela)depois?.();};
   if(mesaTransicaoAtiva){
     const anterior=mesaTransicaoAtiva;
     mesaTransicaoAtiva=null;
@@ -320,7 +327,7 @@ window.addEventListener('popstate',ev=>{
   if(tela!==mesaTelaVisivel)mostrar(tela,true);
   desenharMenuMobile(Boolean(estado?.mesaMenu && eu.logado));
 });
-function mostrar(tela, restaurando=false) {
+function mostrar(tela, restaurando=false, opcoes={}) {
   if(!TELAS.includes(tela))return;
   const retomarSolo=tela==='solo'&&mesaTelaVisivel==='musica'&&mesaAntesDaMusica==='solo'&&soloCampanhaId&&!$('solo-jogo').hidden;
   pararJornada();
@@ -332,7 +339,7 @@ function mostrar(tela, restaurando=false) {
   if(tela!=='campanhas'&&mesaTelaVisivel==='campanhas')limparCampanha();
   if(tela!=='perfil'&&mesaTelaVisivel==='perfil')perfilLimparCampos();
   if(tela!=='extras'&&mesaTelaVisivel==='extras')window.MesaExtras?.fechar();
-  if(tela!=='inicio'&&mesaTelaVisivel==='inicio')mesaRetomar?.limpar();
+  if(tela!=='inicio'&&mesaTelaVisivel==='inicio'){mesaRetomar?.limpar();mesaBusca?.limpar();}
   if(!eu.logado&&!['conta','privacidade','termos'].includes(tela))tela='conta';
   if(tela==='admin'&&eu.papel!=='admin')tela='gerador';
   if(tela==='musica'&&mesaTelaVisivel&&mesaTelaVisivel!=='musica')mesaAntesDaMusica=mesaTelaVisivel;
@@ -354,8 +361,8 @@ function mostrar(tela, restaurando=false) {
   if (tela === 'gerador' && !$('f-gerar-npc').hidden) { carregarOrigensNPC(); if(eu.logado)carregarBibliotecaNPC(); }
   if (tela === 'solo'&&!retomarSolo) soloAtualizarInicio();
   if(retomarSolo)soloAcessibilidadePosicao(true);
-  if (tela === 'historico') bibliotecaAtualizar();
-  if (tela === 'personagens') carregarPersonagens(carregarAventurasDaFicha());
+  if (tela === 'historico') {if(opcoes.historias)bibliotecaAbaAtiva='geradas';bibliotecaAtualizar();}
+  if (tela === 'personagens') carregarPersonagens(carregarAventurasDaFicha(),opcoes.ficha);
   if (tela === 'admin') {carregarResumo();notificacoesAtualizar();}
   if (tela === 'suporte') suporteListar();
   if (tela === 'novidades'||tela === 'tutorial') noticiasMesa();
@@ -1858,6 +1865,15 @@ function bibliotecaAtualizar(){
   bibliotecaCarregarSolo();
  }else carregarHistorico();
 }
+async function abrirHistoriaBusca(id){
+ const atual=bibliotecaAtual(),saida=$('saida-hist');
+ try{
+  const [a]=await api('/api/aventuras?abrir='+encodeURIComponent(id));
+  if(!atual())return;
+  if(!a||String(a.id)!==String(id))throw Error('Esta história não está mais disponível.');
+  pararJornada();desenharAventura(a.conteudo,saida,a.id,a.genero,a.tom);saida.focus();saida.scrollIntoView({block:'start'});
+ }catch(e){if(atual())aviso(e.message,true);}
+}
 async function carregarHistorico(){
  const atual=bibliotecaAtual(),lista=$('lista'),status=$('biblioteca-status');
  lista.replaceChildren();$('saida-hist').replaceChildren();status.textContent='Carregando histórias…';
@@ -2882,10 +2898,12 @@ function destacarPersonagemSelecionado(){
     botao.setAttribute('aria-current',ativo?'true':'false');
   });
 }
-async function carregarPersonagens(origensProntas=Promise.resolve()){
+async function carregarPersonagens(origensProntas=Promise.resolve(),fichaBusca=null){
   const lista=$('personagens-lista');lista.replaceChildren();
   try{
-    const [itens]=await Promise.all([api('/api/personagens'),origensProntas]);
+    const sessao=eu.perfilSessao;
+    const [itens]=await Promise.all([api('/api/personagens'+(fichaBusca?'?abrir='+encodeURIComponent(fichaBusca):'')),origensProntas]);
+    if(sessao!==eu.perfilSessao)return;
     if(mesaTelaVisivel!=='personagens')return;
     if(!itens.length){
       if(fichaAbertaId||estadoNavegacao.ler('personagem'))limparFicha();
@@ -2935,11 +2953,11 @@ async function carregarPersonagens(origensProntas=Promise.resolve()){
       };
       lista.appendChild(botao);
     }
-    const idAnterior=fichaAbertaId||Number(estadoNavegacao.ler('personagem'));
+    const idAnterior=fichaBusca||fichaAbertaId||Number(estadoNavegacao.ler('personagem'));
     if(idAnterior){
       const botao=[...lista.querySelectorAll('[data-personagem-id]')].find(b=>Number(b.dataset.personagemId)===Number(idAnterior));
-      if(botao)botao.onclick({restaurar:true});
-      else limparFicha();
+      if(botao){botao.onclick({restaurar:!fichaBusca});if(fichaBusca)$('p-nome').focus({preventScroll:true});}
+      else {limparFicha();if(fichaBusca)aviso('Esta ficha não está mais disponível.');}
     }
     destacarPersonagemSelecionado();
     atualizarKit();

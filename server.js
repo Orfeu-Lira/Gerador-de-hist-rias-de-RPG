@@ -8,6 +8,7 @@ const campanhaZonas=require('./campanha-zonas');
 const crypto = require('crypto');
 const comunidadeUtil=require('./comunidade-util');
 const avisosSociais=require('./avisos-sociais');
+const mesaBusca=require('./mesa-busca');
 const {criar:criarPush}=require('./mesa-push');
 const perfilSessao=require('./perfil-sessao');
 const express = require('express');
@@ -1583,10 +1584,23 @@ app.delete('/api/solo/campanhas/:id',asyncHandler(async(req,res)=>{
  if(!r.rowCount)return res.status(404).json({erro:'Campanha não encontrada ou em processamento.'});
  res.json({ok:true});
 }));
+// Consulta explícita por nome; o termo vai no corpo, não no endereço do navegador.
+const buscaLimite=require('express-rate-limit').rateLimit({windowMs:60000,limit:40,
+ standardHeaders:'draft-7',legacyHeaders:false,message:{erro:'Muitas buscas. Aguarde um minuto.'}});
+app.post('/api/biblioteca/busca',buscaLimite,asyncHandler(async(req,res)=>{
+  const u=await atual(req);if(!u)return res.status(401).json({erro:'Entre para buscar na sua biblioteca.'});
+  res.set('Cache-Control','private, no-store');
+  const d=mesaBusca.entrada(req.body);if(!d)return res.status(400).json({erro:'Digite de 2 a 100 caracteres e escolha uma categoria válida.'});
+  const r=await query(mesaBusca.sql,[u.id,d.q,d.tipo]);
+  res.json({itens:r.rows});
+}));
 app.get('/api/aventuras',asyncHandler(async(req,res)=>{
+  res.set('Cache-Control','private, no-store');
   const u=await atual(req);
   if (!u) return res.status(401).json({erro:'Entre para ver seu histórico.'});
-  const r=await query('SELECT id,genero,tom,jogadores,conteudo,criado_em FROM public.aventuras WHERE usuario_id=$1 ORDER BY id DESC LIMIT 30',[u.id]);
+  const alvo=req.query.abrir===undefined?null:soloId(req.query.abrir);
+  if(req.query.abrir!==undefined&&!alvo)return res.status(400).json({erro:'História inválida.'});
+  const r=await query('SELECT id,genero,tom,jogadores,conteudo,criado_em FROM public.aventuras WHERE usuario_id=$1 AND ($2::bigint IS NULL OR id=$2) ORDER BY id DESC LIMIT 30',[u.id,alvo]);
   res.json(r.rows);
 }));
 app.delete('/api/aventuras/:id',asyncHandler(async(req,res)=>{
@@ -1745,8 +1759,11 @@ app.delete('/api/personagens/:id/avatar',asyncHandler(async(req,res)=>{
   res.json({ok:true});
 }));
 app.get('/api/personagens',asyncHandler(async(req,res)=>{
+  res.set('Cache-Control','private, no-store');
   const u=await atual(req);if(!u) return res.status(401).json({erro:'Entre na sua conta para consultar suas fichas.'});
-  const r=await query('SELECT id,nome,dados,xp,aquisicoes_rpg,atualizado_em FROM public.personagens_dnd WHERE usuario_id=$1 ORDER BY atualizado_em DESC LIMIT 50',[u.id]);
+  const alvo=req.query.abrir===undefined?null:soloId(req.query.abrir);
+  if(req.query.abrir!==undefined&&!alvo)return res.status(400).json({erro:'Ficha inválida.'});
+  const r=await query('SELECT id,nome,dados,xp,aquisicoes_rpg,atualizado_em FROM public.personagens_dnd WHERE usuario_id=$1 ORDER BY (id=$2::bigint) DESC,atualizado_em DESC LIMIT 50',[u.id,alvo]);
   res.json(r.rows.map(p=>({...p,progressao:xpMesa.estado(p),habilidadesDisponiveis:recursosRpg.colecao(p).habilidades})));
 }));
 app.get('/api/personagens/:id/xp',asyncHandler(async(req,res)=>{
