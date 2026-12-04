@@ -24,3 +24,33 @@ self.addEventListener('fetch',event=>{
   return response;
  }).catch(()=>caches.match(req)));
 });
+
+// O serviço de push recebe só uma categoria. Não recebe nomes, conversas, IDs ou links pessoais.
+const AVISOS_PUSH=Object.freeze({
+ mensagem:'Você recebeu uma nova mensagem.',
+ solicitacao:'Você recebeu uma solicitação de amizade.',
+ amizade:'Uma solicitação de amizade foi aceita.',
+ convite:'Você recebeu um convite de campanha.',
+ ficha:'Uma ficha foi compartilhada com você.',
+ conta:'Você tem um novo aviso da conta.',
+ teste:'As notificações do Mesa estão funcionando neste aparelho.'
+});
+self.addEventListener('push',event=>{
+ let tipo;
+ try{tipo=event.data?.json()?.tipo;}catch{/* Versões futuras usam o texto genérico. */}
+ event.waitUntil(self.registration.showNotification('Mesa',{
+  body:Object.hasOwn(AVISOS_PUSH,tipo)?AVISOS_PUSH[tipo]:'Você tem um novo aviso no Mesa.',
+  icon:'/icons/mesa-192.png',tag:'mesa-avisos'
+ }));
+});
+self.addEventListener('notificationclick',event=>{
+ event.notification.close();
+ event.waitUntil((async()=>{
+  const janelas=await self.clients.matchAll({type:'window',includeUncontrolled:true});
+  const janela=janelas.find(c=>{const u=new URL(c.url);return u.origin===self.location.origin&&u.pathname==='/';});
+  if(janela){
+   try{await janela.focus();janela.postMessage({tipo:'mesa-abrir-notificacoes'});return;}catch{/* Abre uma janela nova se a anterior fechou. */}
+  }
+  await self.clients.openWindow(new URL('/?aviso=push',self.location.origin).href);
+ })());
+});

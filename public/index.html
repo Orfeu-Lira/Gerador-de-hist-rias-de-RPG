@@ -29,6 +29,7 @@
 <link rel="stylesheet" href="./campanha-pistas.css?v=1">
 <link rel="stylesheet" href="./mesa-controles.css?v=1">
 <link rel="stylesheet" href="./campanha-zonas.css?v=1">
+  <link rel="stylesheet" href="./mesa-push.css?v=1">
 </head>
 <body class="mesa-sem-sessao tela-acesso">
 <div id="mesa-abertura" class="mesa-intro" aria-hidden="true" inert>
@@ -64,9 +65,17 @@
     <div class="notificacoes-painel" id="notificacoes-painel" hidden>
       <div class="notificacoes-cabecalho"><div><span class="sobretitulo">CENTRAL DO MESTRE</span><h2>Notificações</h2></div><button type="button" id="notificacoes-fechar" aria-label="Fechar notificações">×</button></div>
       <p id="notificacoes-estado" role="status" class="suave">Consultando avisos...</p>
+      <section class="mesa-push-opcao" id="mesa-push-opcao" aria-labelledby="mesa-push-titulo" hidden>
+        <strong id="mesa-push-titulo">Notificações neste aparelho</strong>
+        <p id="mesa-push-estado" class="suave" role="status"></p>
+        <div class="mesa-push-acoes">
+          <button type="button" id="mesa-push-alternar" class="principal" hidden>Ativar neste aparelho</button>
+          <button type="button" id="mesa-push-teste" hidden>Enviar teste</button>
+        </div>
+      </section>
       <div id="notificacoes-lista" class="notificacoes-lista"></div>
       <div class="notificacoes-acoes"><button type="button" id="notificacoes-ler-todas" hidden>Marcar avisos da conta como lidos</button><button type="button" id="notificacoes-limpar-lidas" disabled>Limpar lidas</button><button type="button" id="notificacoes-limpar-todas" class="notificacoes-remover" disabled>Limpar caixa</button><button type="button" id="notificacoes-ir-suporte" hidden>Abrir suporte ↗</button></div>
-      <p class="notificacoes-legenda">Avisos podem ser marcados como lidos ou removidos da caixa. Remover um aviso não apaga mensagens, amizades, convites ou chamados. Novos avisos aparecem enquanto o Mesa está aberto; e-mails e notificações do sistema não estão disponíveis.</p>
+      <p class="notificacoes-legenda">Avisos podem ser marcados como lidos ou removidos da caixa. Remover um aviso não apaga mensagens, amizades, convites ou chamados.</p>
     </div>
   </div>
   <div id="aviso-publico" role="status" hidden></div>
@@ -930,6 +939,7 @@
       <p>O Mesa informa quando uma função utiliza IA. Ao solicitar histórias, NPCs, explicações de RPG ou narrações, as instruções e partes do conteúdo fornecido podem ser enviadas ao Google Gemini para gerar a resposta. As respostas são automatizadas, podem conter erros ou conteúdo impreciso e devem ser revisadas pelo usuário. Não envie CPF, dados médicos, senhas, documentos pessoais, informações de menores ou segredos de outras pessoas em prompts de RPG.</p>
       <p>O Mesa utiliza serviços técnicos externos, incluindo Supabase (banco e avatares) e Vercel (hospedagem). O player opcional do YouTube e outras mídias externas podem transmitir dados técnicos ao fornecedor quando abertos. O tratamento realizado por terceiros depende de suas próprias políticas. As bases legais de cada atividade, transferências internacionais e contratos específicos dos operadores ainda exigem validação jurídica e administrativa; não presumimos consentimento apenas porque o usuário leu este aviso.</p>
       <h2>4. Cookies, preferências e recursos externos</h2>
+      <p>Notificações do aparelho são opcionais. Se você ativá-las no sino, o Mesa guarda o endereço de entrega e as chaves da inscrição do navegador, vinculados à sua sessão. O serviço de notificações do navegador recebe apenas a categoria do aviso, sem nomes nem conteúdo de mensagens. Para parar de receber, desative no sino ou saia da conta. O envio também para quando a sessão expira.</p>
       <p>O Mesa usa um cookie de sessão necessário para autenticação e continuidade do login, inclusive quando você opta por permanecer conectado. Preferências locais, como a tela e a etapa do tutorial, podem ser mantidas no armazenamento do navegador. O aplicativo também utiliza cache técnico para recursos públicos do PWA. Não foi configurado um sistema próprio de publicidade comportamental ou de métricas de rastreamento neste aplicativo. Fontes, links externos e mídias selecionadas podem fazer conexões com serviços terceiros.</p>
       <h2>5. Compartilhamento e proteção</h2>
       <p>Dados da conta e campanhas são acessados por meio do servidor, com verificações de autorização. A comunicação pública utiliza HTTPS em produção. Nenhuma medida de segurança elimina todos os riscos; não compartilhe senhas nem inclua dados desnecessários em conteúdos de RPG.</p>
@@ -1083,7 +1093,7 @@
   </form>
   <p id="pistas-editor-status" class="campanha-estado" role="status"></p>
 </dialog>
-<dialog id="campanha-ficha-dialog" class="solo-dialog"><div class="solo-dialog-topo"><h2>Criar ficha para a mesa</h2><button id="campanha-ficha-fechar" type="button" aria-label="Fechar">×</button></div><form id="campanha-ficha-nova" class="formulario"><label for="campanha-ficha-nome">Nome</label><input id="campanha-ficha-nome" required maxlength="100"><label for="campanha-ficha-classe">Classe D&D</label><select id="campanha-ficha-classe"></select><label for="campanha-ficha-especie">Espécie</label><input id="campanha-ficha-especie" maxlength="70"><label for="campanha-ficha-antecedente">Antecedente</label><input id="campanha-ficha-antecedente" maxlength="70"><label for="campanha-ficha-cenario">Cenário</label><select id="campanha-ficha-cenario"><option>Fantasia épica</option><option>Fantasia sombria</option></select><div id="campanha-ficha-previa"></div><p class="suave">A ficha inicial usa as sugestões de atributos e equipamentos do Mesa para a classe escolhida. Revise os itens com o mestre; personalize depois em Personagens. Outros sistemas podem usar o editor completo.</p><label><input id="campanha-ficha-publica" type="checkbox"> Compartilhar ficha nesta mesa</label><button class="principal" type="submit">Criar e vincular</button><button id="campanha-ficha-editor" type="button">Abrir editor completo de fichas</button></form></dialog><script src="./solo-recomendacoes.js?v=1"></script><script src="./campanha-conversa.js?v=1"></script><script src="./discord-voz.js?v=1"></script><script src="./campanha-mestre.js?v=2"></script><script src="./mesa-player-youtube.js?v=1"></script><script src="./mesa-improviso.js?v=1"></script><script src="./campanha-sessao.js?v=1"></script><script src="./campanha-pistas.js?v=1"></script><script src="./campanha-zonas.js?v=1"></script><script src="./app.js?v=zonas73"></script>
+<dialog id="campanha-ficha-dialog" class="solo-dialog"><div class="solo-dialog-topo"><h2>Criar ficha para a mesa</h2><button id="campanha-ficha-fechar" type="button" aria-label="Fechar">×</button></div><form id="campanha-ficha-nova" class="formulario"><label for="campanha-ficha-nome">Nome</label><input id="campanha-ficha-nome" required maxlength="100"><label for="campanha-ficha-classe">Classe D&D</label><select id="campanha-ficha-classe"></select><label for="campanha-ficha-especie">Espécie</label><input id="campanha-ficha-especie" maxlength="70"><label for="campanha-ficha-antecedente">Antecedente</label><input id="campanha-ficha-antecedente" maxlength="70"><label for="campanha-ficha-cenario">Cenário</label><select id="campanha-ficha-cenario"><option>Fantasia épica</option><option>Fantasia sombria</option></select><div id="campanha-ficha-previa"></div><p class="suave">A ficha inicial usa as sugestões de atributos e equipamentos do Mesa para a classe escolhida. Revise os itens com o mestre; personalize depois em Personagens. Outros sistemas podem usar o editor completo.</p><label><input id="campanha-ficha-publica" type="checkbox"> Compartilhar ficha nesta mesa</label><button class="principal" type="submit">Criar e vincular</button><button id="campanha-ficha-editor" type="button">Abrir editor completo de fichas</button></form></dialog><script src="./solo-recomendacoes.js?v=1"></script><script src="./campanha-conversa.js?v=1"></script><script src="./discord-voz.js?v=1"></script><script src="./campanha-mestre.js?v=2"></script><script src="./mesa-player-youtube.js?v=1"></script><script src="./mesa-improviso.js?v=1"></script><script src="./campanha-sessao.js?v=1"></script><script src="./campanha-pistas.js?v=1"></script><script src="./campanha-zonas.js?v=1"></script><script src="./app.js?v=zonas73"></script><script src="./mesa-push.js?v=1"></script>
 
 </body>
 </html>

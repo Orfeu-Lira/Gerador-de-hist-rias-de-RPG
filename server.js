@@ -8,6 +8,7 @@ const campanhaZonas=require('./campanha-zonas');
 const crypto = require('crypto');
 const comunidadeUtil=require('./comunidade-util');
 const avisosSociais=require('./avisos-sociais');
+const {criar:criarPush}=require('./mesa-push');
 const perfilSessao=require('./perfil-sessao');
 const express = require('express');
 const session = require('express-session');
@@ -309,6 +310,11 @@ app.use('/api',asyncHandler(async(req,res,next)=>{
  if(!u)return res.status(401).json({erro:'Entre ou crie uma conta para acessar o Mesa.',codigo:'login_obrigatorio'});
  next();
 }));
+const pushMesa=criarPush({query,pool:require('./postgres').pool,atual,
+ secret:process.env.SESSION_SECRET,origem:ORIGEM,habilitado:!process.env.VERCEL||process.env.VERCEL_ENV==='production'});
+app.use('/api/notificacoes/push',require('express-rate-limit').rateLimit({windowMs:60000,limit:40,
+ standardHeaders:'draft-7',legacyHeaders:false,message:{erro:'Muitas operações. Aguarde um minuto.'}}));
+pushMesa.rotas(app,asyncHandler);
 // Perfil privado: sempre derivado da sessão, nunca de um ID enviado pelo cliente.
 // Comunidade: somente apelidos; nunca expor nome privado, email ou tratamento.
 const socialLimite=require('express-rate-limit').rateLimit({windowMs:60000,limit:60,standardHeaders:'draft-7',legacyHeaders:false,message:{erro:'Muitas operações na comunidade. Aguarde um minuto.'}});
@@ -350,7 +356,7 @@ app.post('/api/comunidade/amizade',asyncHandler(async(req,res)=>{
  const v=p.usuario_id;
  // Serializa operações sobre o mesmo par, inclusive bloqueio e aceitação.
  await client.query("SELECT pg_advisory_xact_lock(hashtextextended('mesa-social:'||least($1::bigint,$2::bigint)::text||':'||greatest($1::bigint,$2::bigint)::text,0))",[u.id,v]);
- const par=[u.id,v];
+ const par=[u.id,v];let push;
  if(acao==='bloquear'){
  await client.query('INSERT INTO public.mesa_bloqueios(autor,alvo) VALUES($1,$2) ON CONFLICT DO NOTHING',par);
  await client.query('DELETE FROM public.mesa_amizades WHERE a=least($1::bigint,$2::bigint) AND b=greatest($1::bigint,$2::bigint)',par);
@@ -361,15 +367,17 @@ app.post('/api/comunidade/amizade',asyncHandler(async(req,res)=>{
  if(bloqueio.rowCount){await client.query('ROLLBACK');return res.status(404).json({erro:'Perfil indisponível.'});}
  if(acao==='solicitar'){
  if(!p.encontravel){await client.query('ROLLBACK');return res.status(404).json({erro:'Perfil indisponível.'});}
- await client.query("INSERT INTO public.mesa_amizades(a,b,solicitante) VALUES(least($1::bigint,$2::bigint),greatest($1::bigint,$2::bigint),$1) ON CONFLICT DO NOTHING",par);
+ const inserida=await client.query("INSERT INTO public.mesa_amizades(a,b,solicitante) VALUES(least($1::bigint,$2::bigint),greatest($1::bigint,$2::bigint),$1) ON CONFLICT DO NOTHING",par);
+ if(inserida.rowCount)push={usuario:v,tipo:'solicitacao'};
  }else if(acao==='aceitar'){
  const r=await client.query("UPDATE public.mesa_amizades SET estado='aceita' WHERE a=least($1::bigint,$2::bigint) AND b=greatest($1::bigint,$2::bigint) AND estado='pendente' AND solicitante=$2",par);
  if(!r.rowCount){await client.query('ROLLBACK');return res.status(404).json({erro:'Solicitação indisponível.'});}
  await client.query("INSERT INTO public.mesa_avisos_conta(usuario_id,tipo,dados) SELECT $1,'amizade_aceita',jsonb_build_object('apelido',apelido) FROM public.mesa_perfis WHERE usuario_id=$2",[v,u.id]);
+ push={usuario:v,tipo:'amizade'};
  }else await client.query('DELETE FROM public.mesa_amizades WHERE a=least($1::bigint,$2::bigint) AND b=greatest($1::bigint,$2::bigint)',par);
  }
  if(acao==='bloquear'||acao==='remover')await client.query('DELETE FROM public.mesa_fichas_compartilhadas f USING public.personagens_dnd p WHERE p.id=f.personagem_id AND ((p.usuario_id=$1 AND f.destinatario=$2) OR(p.usuario_id=$2 AND f.destinatario=$1))',par);
- await client.query('COMMIT');res.json({ok:true});
+ await client.query('COMMIT');pushMesa.avisar(push);res.json({ok:true});
  }catch(e){await client.query('ROLLBACK').catch(()=>{});throw e;}finally{client.release();}
 }));
 // Compartilhamento de fichas: somente amigos escolhidos, leitura limitada.
@@ -392,15 +400,16 @@ app.post('/api/comunidade/fichas',asyncHandler(async(req,res)=>{
  const d=(await client.query('SELECT usuario_id FROM public.mesa_perfis WHERE lower(apelido)=lower($1)',[apelido])).rows[0];
  const f=await client.query('SELECT id FROM public.personagens_dnd WHERE id=$1 AND usuario_id=$2',[id,u.id]);
  if(!d||!f.rowCount||String(d.usuario_id)===String(u.id)){await client.query('ROLLBACK');return res.status(404).json({erro:'Ficha ou destinatário indisponível.'});}
- const v=d.usuario_id;
+ const v=d.usuario_id;let push;
  await client.query("SELECT pg_advisory_xact_lock(hashtextextended('mesa-social:'||least($1::bigint,$2::bigint)::text||':'||greatest($1::bigint,$2::bigint)::text,0))",[u.id,v]);
  if(acao==='revogar')await client.query('DELETE FROM public.mesa_fichas_compartilhadas WHERE personagem_id=$1 AND destinatario=$2',[id,v]);
  else{
  const a=await client.query(`SELECT 1 FROM public.mesa_amizades WHERE a=least($1::bigint,$2::bigint) AND b=greatest($1::bigint,$2::bigint) AND estado='aceita' AND NOT EXISTS(SELECT 1 FROM public.mesa_bloqueios WHERE (autor=$1 AND alvo=$2) OR(autor=$2 AND alvo=$1))`,[u.id,v]);
  if(!a.rowCount){await client.query('ROLLBACK');return res.status(403).json({erro:'Compartilhe apenas com amigos aceitos.'});}
- await client.query('INSERT INTO public.mesa_fichas_compartilhadas(personagem_id,destinatario) VALUES($1,$2) ON CONFLICT DO NOTHING',[id,v]);
+ const inserida=await client.query('INSERT INTO public.mesa_fichas_compartilhadas(personagem_id,destinatario) VALUES($1,$2) ON CONFLICT DO NOTHING',[id,v]);
+ if(inserida.rowCount)push={usuario:v,tipo:'ficha'};
  }
- await client.query('COMMIT');res.json({ok:true});
+ await client.query('COMMIT');pushMesa.avisar(push);res.json({ok:true});
  }catch(e){await client.query('ROLLBACK').catch(()=>{});throw e;}finally{client.release();}
 }));
 // Mensagens privadas: amizade ativa, bloqueios e identidade derivados da sessão.
@@ -427,7 +436,7 @@ async function conversaPrivada(req,res,operacao){
  const a=await client.query(`SELECT 1 FROM public.mesa_amizades WHERE a=least($1::bigint,$2::bigint) AND b=greatest($1::bigint,$2::bigint) AND estado='aceita' AND NOT EXISTS(SELECT 1 FROM public.mesa_bloqueios WHERE (autor=$1 AND alvo=$2) OR(autor=$2 AND alvo=$1))`,par);
  if(!a.rowCount){await client.query('ROLLBACK');return res.status(403).json({erro:'A conversa exige uma amizade ativa.'});}
  const resultado=await operacao(client,par);
- await client.query('COMMIT');res.status(resultado.status||200).json(resultado.dados);
+ await client.query('COMMIT');pushMesa.avisar(resultado.push);res.status(resultado.status||200).json(resultado.dados);
  }catch(e){await client.query('ROLLBACK').catch(()=>{});throw e;}finally{client.release();}
 }
 app.get('/api/comunidade/mensagens',asyncHandler(async(req,res)=>{
@@ -448,7 +457,7 @@ app.post('/api/comunidade/mensagens',asyncHandler(async(req,res)=>{
  if(limite.rows[0].n>=20)return {status:429,dados:{erro:'Muitas mensagens. Aguarde um minuto.'}};
  const r=await client.query('INSERT INTO public.mesa_mensagens_privadas(remetente,destinatario,chave,texto) VALUES($1,$2,$3,$4) ON CONFLICT(remetente,chave) DO NOTHING RETURNING id::text AS id',[...par,chave,texto.trim()]);
  if(!r.rowCount)return {status:409,dados:{erro:'Identificador de mensagem já utilizado.'}};
- return {dados:{id:r.rows[0].id}};
+ return {dados:{id:r.rows[0].id},push:{usuario:par[1],tipo:'mensagem'}};
  });
 }));
 app.post('/api/comunidade/mensagens/lidas',asyncHandler(async(req,res)=>{
@@ -570,7 +579,7 @@ async function comCampanha(req,res,fn){
  const sala=r.rows[0];
  const bloqueio=await client.query(`SELECT 1 FROM public.mesa_campanha_membros m JOIN public.mesa_bloqueios b ON (b.autor=$2 AND b.alvo=m.usuario_id) OR(b.alvo=$2 AND b.autor=m.usuario_id) WHERE m.campanha_id=$1 AND m.estado='ativo' LIMIT 1`,[id,u.id]);
  const resultado=await fn(client,sala,u,!!bloqueio.rowCount);
- await client.query('COMMIT');res.status(resultado.status||200).json(resultado.dados);
+ await client.query('COMMIT');pushMesa.avisar(resultado.push);res.status(resultado.status||200).json(resultado.dados);
  }catch(e){await client.query('ROLLBACK').catch(()=>{});throw e;}finally{client.release();}
 }
 const campanhaErro=(erro,status=403)=>({status,dados:{erro}});
@@ -640,7 +649,8 @@ app.post('/api/comunidade/campanhas/:id/membros',asyncHandler(async(req,res)=>{
  if(!a.rowCount)return campanhaErro('Convide somente amigos aceitos.');
  const n=await client.query('SELECT count(*)::int AS n FROM public.mesa_campanha_membros WHERE campanha_id=$1',[s.id]);
  if(n.rows[0].n>=8)return campanhaErro('Limite de oito participantes, incluindo o mestre.',409);
- await client.query("INSERT INTO public.mesa_campanha_membros(campanha_id,usuario_id,estado) VALUES($1,$2,'convidado') ON CONFLICT DO NOTHING",[s.id,p.usuario_id]);return {dados:{ok:true}};
+ const inserido=await client.query("INSERT INTO public.mesa_campanha_membros(campanha_id,usuario_id,estado) VALUES($1,$2,'convidado') ON CONFLICT DO NOTHING",[s.id,p.usuario_id]);
+ return {dados:{ok:true},push:inserido.rowCount?{usuario:p.usuario_id,tipo:'convite'}:null};
  });
 }));
 app.post('/api/comunidade/campanhas/:id/disponibilidade',asyncHandler(async(req,res)=>{
@@ -1894,7 +1904,7 @@ app.patch('/api/admin/usuarios/:id/privilegios',asyncHandler(async(req,res)=>{
   if(!r.rowCount){await client.query('ROLLBACK');return res.status(404).json({erro:'Conta não encontrada ou protegida.'});}
   const audit=await client.query('INSERT INTO public.mesa_auditoria(admin_id,acao,alvo_tipo,alvo_id,detalhes) VALUES($1,$2,$3,$4,$5::jsonb) RETURNING id',[req.admin.id,'usuario.privilegio_ia','usuario',id,JSON.stringify({iaIlimitada:ilimitada})]);
   await client.query('INSERT INTO public.mesa_avisos_conta(usuario_id,auditoria_id,tipo) VALUES($1,$2,$3)',[id,audit.rows[0].id,ilimitada?'ia_concedida':'ia_revogada']);
-  await client.query('COMMIT');res.json({ok:true,iaIlimitada:ilimitada});
+  await client.query('COMMIT');pushMesa.avisar({usuario:id,tipo:'conta'});res.json({ok:true,iaIlimitada:ilimitada});
  }catch(e){await client.query('ROLLBACK');throw e;}finally{client.release();}
 }));
 app.patch('/api/admin/usuarios/:id/suspensao',asyncHandler(async(req,res)=>{
@@ -1998,12 +2008,13 @@ app.patch('/api/admin/chamados/:id',asyncHandler(async(req,res)=>{
  try{await client.query('BEGIN');
  const anterior=(await client.query('SELECT usuario_id,status,resposta,assunto FROM public.mesa_chamados WHERE id=$1 FOR UPDATE',[id])).rows[0];
  if(!anterior){await client.query('ROLLBACK');return res.status(404).json({erro:'Chamado não encontrado.'});}
- if(anterior.status!==status||(anterior.resposta||'')!==resposta){
+ const alterado=anterior.status!==status||(anterior.resposta||'')!==resposta;
+ if(alterado){
  await client.query('UPDATE public.mesa_chamados SET status=$1,resposta=$2,atualizado_em=now() WHERE id=$3',[status,resposta,id]);
  await client.query('INSERT INTO public.mesa_auditoria(admin_id,acao,alvo_tipo,alvo_id,detalhes) VALUES($1,$2,$3,$4,$5::jsonb)',[req.admin.id,'chamado.atualizado','chamado',id,JSON.stringify({status})]);
  await client.query("INSERT INTO public.mesa_avisos_conta(usuario_id,tipo,dados) VALUES($1,'suporte_atualizado',$2::jsonb)",[anterior.usuario_id,JSON.stringify({assunto:anterior.assunto,status})]);
  }
- await client.query('COMMIT');res.json({ok:true});
+ await client.query('COMMIT');if(alterado)pushMesa.avisar({usuario:anterior.usuario_id,tipo:'conta'});res.json({ok:true});
  }catch(e){await client.query('ROLLBACK');throw e;}finally{client.release();}
 }));
 app.get('/api/admin/config',asyncHandler(async(req,res)=>{
