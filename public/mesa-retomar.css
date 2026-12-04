@@ -1,0 +1,9 @@
+#mesa-retomar{margin:1.35rem 0 1rem;padding:clamp(.8rem,2.5vw,1.15rem);border:1px solid var(--acao-borda,#baa270);border-radius:14px}
+#mesa-retomar h2,#mesa-retomar h3,#mesa-retomar p{margin:0}
+#mesa-retomar .mesa-retomar-cabecalho{display:flex;gap:.65rem;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:.75rem}
+#mesa-retomar .mesa-retomar-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.75rem}
+#mesa-retomar .mesa-retomar-grupo{display:grid;gap:.5rem;align-content:start;min-width:0;padding:.65rem;border:1px solid currentColor;border-radius:10px}
+#mesa-retomar .mesa-retomar-item{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:.4rem;padding:.5rem;border:1px solid currentColor;border-radius:10px;overflow-wrap:anywhere}
+#mesa-retomar .mesa-retomar-item span{display:block;font-size:.82rem}
+#mesa-retomar button{max-width:100%;padding:.5rem .65rem;white-space:normal}
+@media(max-width:680px){#mesa-retomar .mesa-retomar-grid{grid-template-columns:minmax(0,1fr)}}

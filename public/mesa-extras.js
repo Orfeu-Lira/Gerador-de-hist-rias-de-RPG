@@ -5,9 +5,10 @@
   ritmo:'/mesa-extras-ritmo.js?v=1',
   jogador:'/mesa-extras-jogador.js?v=1',
   viagem:'/mesa-extras-viagem.js?v=1',
-  bastidores:'/mesa-extras-bastidores.js?v=1'
+  bastidores:'/mesa-extras-bastidores.js?v=1',
+  backup:'/mesa-extras-backup.js?v=1'
  });
- const titulos={ritmo:'Ritmo da sessão',jogador:'Ferramentas do jogador',viagem:'Viagem e espólios',bastidores:'Bastidores'};
+ const titulos={ritmo:'Ritmo da sessão',jogador:'Ferramentas do jogador',viagem:'Viagem e espólios',bastidores:'Bastidores',backup:'Backup'};
  const tela=document.getElementById('v-extras');
  const corpo=document.getElementById('mx-conteudo');
  const estado=document.getElementById('mx-estado');
@@ -26,8 +27,9 @@
   }
   return Promise.resolve({id:perfil?.perfilSessao||'temporario',persistente:false});
  }
+ const chaveArea=(escopo,area)=>'mesa-extras-v1:'+escopo.id+':'+area;
  function armazenamento(escopo,area){
-  const chave='mesa-extras-v1:'+escopo.id+':'+area;
+  const chave=chaveArea(escopo,area);
   return {
    load(fallback){
     if(memoria.has(chave))return JSON.parse(memoria.get(chave));
@@ -45,6 +47,26 @@
     catch{estado.textContent='Este navegador não permite salvar agora. As mudanças ficam só nesta aba.';return false;}
    }
   };
+ }
+ function dadosBackup(espaco){
+  return Object.fromEntries(Object.keys(rotas).filter(k=>k!=='backup').map(k=>[k,armazenamento(espaco,k).load(null)]).filter(([,v])=>v!==null));
+ }
+ function restaurarBackup(espaco,dados){
+  if(!espaco.persistente)throw Error('Este navegador não permite restaurar os registros.');
+  const alteracoes=Object.entries(dados).map(([k,v])=>{
+   const chave=chaveArea(espaco,k);return {chave,antes:localStorage.getItem(chave),valor:JSON.stringify(v)};
+  });
+  const aplicadas=[];
+  try{for(const item of alteracoes){localStorage.setItem(item.chave,item.valor);aplicadas.push(item);}}
+  catch{
+   let recuperado=true;
+   for(const {chave,antes} of aplicadas.reverse()){
+    try{if(antes===null)localStorage.removeItem(chave);else localStorage.setItem(chave,antes);}
+    catch{recuperado=false;}
+   }
+   throw Error(recuperado?'Não foi possível restaurar. Os dados anteriores foram mantidos.':'A restauração foi interrompida. Confira os dados antes de tentar novamente.');
+  }
+  for(const {chave} of alteracoes)memoria.delete(chave);
  }
  function limpar(){
   token++;
@@ -72,6 +94,11 @@
   try{
    const [espaco]=await Promise.all([escopo(perfil),modulos.get(alvo)]);
    if(tentativa!==token||tela.hidden)return;
+   if(alvo==='backup'){
+    estado.textContent='';
+    window.MesaExtrasBackup.montar(corpo,{dados:()=>dadosBackup(espaco),restaurar:d=>restaurarBackup(espaco,d),compativel:espaco.persistente});
+    return;
+   }
    const montar=window.MesaExtrasModules?.[alvo];
    if(typeof montar!=='function')throw Error('Não foi possível abrir as ferramentas.');
    estado.textContent='';

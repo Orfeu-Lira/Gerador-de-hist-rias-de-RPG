@@ -30,7 +30,8 @@
 <link rel="stylesheet" href="./mesa-controles.css?v=1">
 <link rel="stylesheet" href="./campanha-zonas.css?v=1">
   <link rel="stylesheet" href="./mesa-push.css?v=1">
-  <link rel="stylesheet" href="./mesa-extras.css?v=1">
+  <link rel="stylesheet" href="./mesa-extras.css?v=2">
+  <link rel="stylesheet" href="./mesa-retomar.css?v=1">
 </head>
 <body class="mesa-sem-sessao tela-acesso">
 <div id="mesa-abertura" class="mesa-intro" aria-hidden="true" inert>
@@ -412,6 +413,7 @@
       <button type="button" data-mx-area="jogador" aria-pressed="false" aria-controls="mx-conteudo">Jogador<span>Cartões, dados e contadores</span></button>
       <button type="button" data-mx-area="viagem" aria-pressed="false" aria-controls="mx-conteudo">Viagem e espólios<span>Rota, provisões, vigília e moedas</span></button>
       <button type="button" data-mx-area="bastidores" aria-pressed="false" aria-controls="mx-conteudo">Bastidores<span>Relações, linha do tempo, locais e nomes</span></button>
+      <button type="button" data-mx-area="backup" aria-pressed="false" aria-controls="mx-conteudo">Backup<span>Baixar ou restaurar uma cópia</span></button>
     </nav>
     <section class="mx-espaco" aria-labelledby="mx-area-titulo">
       <h2 id="mx-area-titulo">Ritmo da sessão</h2>
@@ -1117,7 +1119,7 @@
   </form>
   <p id="pistas-editor-status" class="campanha-estado" role="status"></p>
 </dialog>
-<dialog id="campanha-ficha-dialog" class="solo-dialog"><div class="solo-dialog-topo"><h2>Criar ficha para a mesa</h2><button id="campanha-ficha-fechar" type="button" aria-label="Fechar">×</button></div><form id="campanha-ficha-nova" class="formulario"><label for="campanha-ficha-nome">Nome</label><input id="campanha-ficha-nome" required maxlength="100"><label for="campanha-ficha-classe">Classe D&D</label><select id="campanha-ficha-classe"></select><label for="campanha-ficha-especie">Espécie</label><input id="campanha-ficha-especie" maxlength="70"><label for="campanha-ficha-antecedente">Antecedente</label><input id="campanha-ficha-antecedente" maxlength="70"><label for="campanha-ficha-cenario">Cenário</label><select id="campanha-ficha-cenario"><option>Fantasia épica</option><option>Fantasia sombria</option></select><div id="campanha-ficha-previa"></div><p class="suave">A ficha inicial usa as sugestões de atributos e equipamentos do Mesa para a classe escolhida. Revise os itens com o mestre; personalize depois em Personagens. Outros sistemas podem usar o editor completo.</p><label><input id="campanha-ficha-publica" type="checkbox"> Compartilhar ficha nesta mesa</label><button class="principal" type="submit">Criar e vincular</button><button id="campanha-ficha-editor" type="button">Abrir editor completo de fichas</button></form></dialog><script src="./solo-recomendacoes.js?v=1"></script><script src="./campanha-conversa.js?v=1"></script><script src="./discord-voz.js?v=1"></script><script src="./campanha-mestre.js?v=2"></script><script src="./mesa-player-youtube.js?v=1"></script><script src="./mesa-improviso.js?v=1"></script><script src="./campanha-sessao.js?v=1"></script><script src="./campanha-pistas.js?v=1"></script><script src="./campanha-zonas.js?v=1"></script><script src="./mesa-extras.js?v=1"></script><script src="./app.js?v=extras74"></script><script src="./mesa-push.js?v=1"></script>
+<dialog id="campanha-ficha-dialog" class="solo-dialog"><div class="solo-dialog-topo"><h2>Criar ficha para a mesa</h2><button id="campanha-ficha-fechar" type="button" aria-label="Fechar">×</button></div><form id="campanha-ficha-nova" class="formulario"><label for="campanha-ficha-nome">Nome</label><input id="campanha-ficha-nome" required maxlength="100"><label for="campanha-ficha-classe">Classe D&D</label><select id="campanha-ficha-classe"></select><label for="campanha-ficha-especie">Espécie</label><input id="campanha-ficha-especie" maxlength="70"><label for="campanha-ficha-antecedente">Antecedente</label><input id="campanha-ficha-antecedente" maxlength="70"><label for="campanha-ficha-cenario">Cenário</label><select id="campanha-ficha-cenario"><option>Fantasia épica</option><option>Fantasia sombria</option></select><div id="campanha-ficha-previa"></div><p class="suave">A ficha inicial usa as sugestões de atributos e equipamentos do Mesa para a classe escolhida. Revise os itens com o mestre; personalize depois em Personagens. Outros sistemas podem usar o editor completo.</p><label><input id="campanha-ficha-publica" type="checkbox"> Compartilhar ficha nesta mesa</label><button class="principal" type="submit">Criar e vincular</button><button id="campanha-ficha-editor" type="button">Abrir editor completo de fichas</button></form></dialog><script src="./solo-recomendacoes.js?v=1"></script><script src="./campanha-conversa.js?v=1"></script><script src="./discord-voz.js?v=1"></script><script src="./campanha-mestre.js?v=2"></script><script src="./mesa-player-youtube.js?v=1"></script><script src="./mesa-improviso.js?v=1"></script><script src="./campanha-sessao.js?v=1"></script><script src="./campanha-pistas.js?v=1"></script><script src="./campanha-zonas.js?v=1"></script><script src="./mesa-extras.js?v=2"></script><script src="./mesa-retomar.js?v=1"></script><script src="./app.js?v=retomar75"></script><script src="./mesa-push.js?v=1"></script>
 
 </body>
 </html>

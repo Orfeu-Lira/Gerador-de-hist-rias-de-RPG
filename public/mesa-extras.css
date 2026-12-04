@@ -2,7 +2,7 @@
 body[data-mesa-tema="escuro"] #v-extras{--mx-fundo:#16241e;--mx-borda:#ad9f7f}
 body.mesa-alto-contraste #v-extras{--mx-fundo:#000;--mx-borda:#fff;--mx-texto:#fff;--mx-suave:#fff}
 #v-extras p,#v-extras h2,#v-extras h3,#v-extras li{overflow-wrap:anywhere}
-#v-extras .mx-abas{display:grid;gap:.55rem;grid-template-columns:repeat(4,minmax(0,1fr));margin:1.05rem 0}
+#v-extras .mx-abas{display:grid;gap:.55rem;grid-template-columns:repeat(5,minmax(0,1fr));margin:1.05rem 0}
 #v-extras .mx-abas>button{font-weight:700;padding:.65rem;min-width:0;white-space:normal}
 #v-extras .mx-abas>button span{display:block;font-size:.75rem;font-weight:500;margin-top:.2rem}
 #v-extras .mx-aviso{margin:.7rem 0 0}
@@ -28,3 +28,10 @@ body.mesa-alto-contraste #v-extras{--mx-fundo:#000;--mx-borda:#fff;--mx-texto:#f
  #v-extras .mx-grid{grid-template-columns:minmax(0,1fr)}
  #v-extras .mx-abas{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+
+#v-extras .mx-backup-previa:empty{display:none}
+#v-extras .mx-backup-previa{display:grid;justify-items:start;gap:.55rem}
+#v-extras .mx-backup-escolhas{display:grid;gap:.4rem;min-width:0;width:100%;border:1px solid currentColor;border-radius:8px;padding:.5rem}
+#v-extras .mx-backup-opcao{display:flex;align-items:center;min-height:44px;gap:.45rem}
+#v-extras .mx-backup-opcao span{min-width:0;overflow-wrap:anywhere}
+#v-extras .mx-backup-opcao small{display:block}

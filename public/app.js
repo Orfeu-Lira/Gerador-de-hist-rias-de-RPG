@@ -82,6 +82,7 @@ const TELAS = ['gerador','solo','dados','historico','personagens','assistente','
   $('mesa-acessibilidade-painel').insertBefore(nota,$('mesa-acessibilidade-painel').children[1]);
 })();
 let mesaAntesDaMusica='inicio';
+let mesaRetomar;
 // Dashboard: atalhos para ferramentas existentes, sem duplicar formulários.
 (function criarInicio(){
  const pagina=el('section');pagina.id='v-inicio';pagina.hidden=true;pagina.setAttribute('aria-labelledby','mesa-inicio-titulo');
@@ -112,7 +113,12 @@ let mesaAntesDaMusica='inicio';
   b.onclick=()=>navegarMesa(tela,typeof npc==='boolean'?()=>modoGeradorNPC(npc):undefined);
   (indice<4?grade:ferramentas).append(b);
  }
- pagina.append(hero,el('h2','O que vamos jogar?', 'mesa-home-ferramentas-titulo'),grade,el('h2','Suas ferramentas','mesa-home-ferramentas-titulo'),ferramentas);$('v-gerador').before(pagina);
+ const retomar=el('section','','folha');retomar.id='mesa-retomar';retomar.hidden=true;retomar.setAttribute('aria-labelledby','mesa-retomar-titulo');
+ mesaRetomar=window.MesaRetomar?.criar({api,alvo:retomar,atual:()=>eu.logado&&mesaTelaVisivel==='inicio'?eu.perfilSessao:null,
+  abrirSolo:id=>navegarMesa('solo',()=>soloAbrir(id,false)),
+  abrirOnline:id=>navegarMesa('campanhas',()=>abrirCampanha(id).catch(e=>campanhaStatus(e.message))),
+  listaSolo:()=>navegarMesa('solo'),listaOnline:()=>navegarMesa('campanhas')});
+ pagina.append(hero,retomar,el('h2','O que vamos jogar?', 'mesa-home-ferramentas-titulo'),grade,el('h2','Suas ferramentas','mesa-home-ferramentas-titulo'),ferramentas);$('v-gerador').before(pagina);
 })();
 let mesaPortalFrame=0;
 function mesaPortalAnimar(){
@@ -326,6 +332,7 @@ function mostrar(tela, restaurando=false) {
   if(tela!=='campanhas'&&mesaTelaVisivel==='campanhas')limparCampanha();
   if(tela!=='perfil'&&mesaTelaVisivel==='perfil')perfilLimparCampos();
   if(tela!=='extras'&&mesaTelaVisivel==='extras')window.MesaExtras?.fechar();
+  if(tela!=='inicio'&&mesaTelaVisivel==='inicio')mesaRetomar?.limpar();
   if(!eu.logado&&!['conta','privacidade','termos'].includes(tela))tela='conta';
   if(tela==='admin'&&eu.papel!=='admin')tela='gerador';
   if(tela==='musica'&&mesaTelaVisivel&&mesaTelaVisivel!=='musica')mesaAntesDaMusica=mesaTelaVisivel;
@@ -364,7 +371,7 @@ function mostrar(tela, restaurando=false) {
   }
   if (tela === 'mensagens') iniciarMensagens();
   if (tela === 'campanhas') iniciarCampanhas();
-  if (tela === 'inicio') {mesaSaudacao();if(mudou)mesaPortalAnimar();}
+  if (tela === 'inicio') {mesaSaudacao();if(mudou){mesaPortalAnimar();mesaRetomar?.abrir();}}
 }
 $('abrir-tutorial-menu').onclick=()=>navegarMesa('tutorial');
 $('solo-ir-gerador')?.addEventListener('click',()=>navegarMesa('gerador'));
