@@ -1,0 +1,30 @@
+#v-extras{--mx-fundo:#214438;--mx-borda:#ac9464;--mx-texto:#fff3dc;--mx-suave:#e7d7b9;min-width:0}
+body[data-mesa-tema="escuro"] #v-extras{--mx-fundo:#16241e;--mx-borda:#ad9f7f}
+body.mesa-alto-contraste #v-extras{--mx-fundo:#000;--mx-borda:#fff;--mx-texto:#fff;--mx-suave:#fff}
+#v-extras p,#v-extras h2,#v-extras h3,#v-extras li{overflow-wrap:anywhere}
+#v-extras .mx-abas{display:grid;gap:.55rem;grid-template-columns:repeat(4,minmax(0,1fr));margin:1.05rem 0}
+#v-extras .mx-abas>button{font-weight:700;padding:.65rem;min-width:0;white-space:normal}
+#v-extras .mx-abas>button span{display:block;font-size:.75rem;font-weight:500;margin-top:.2rem}
+#v-extras .mx-aviso{margin:.7rem 0 0}
+#v-extras .mx-espaco{margin-top:1rem}
+#v-extras .mx-espaco>h2{margin:0 0 .55rem}
+#v-extras #mx-estado:empty{display:none}
+#v-extras .mx-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.8rem;align-items:start}
+#v-extras .mx-card{min-width:0;padding:clamp(.75rem,2.5vw,1.15rem);border:1px solid var(--mx-borda);border-radius:14px;background:var(--mx-fundo);color:var(--mx-texto);display:grid;gap:.55rem}
+#v-extras .mx-card h2,#v-extras .mx-card h3,#v-extras .mx-card h4,#v-extras .mx-card p,#v-extras .mx-card ul,#v-extras .mx-card ol{margin:0}
+#v-extras .mx-card h3,#v-extras .mx-card h4,#v-extras .mx-card label{color:inherit}
+#v-extras .mx-card .suave,#v-extras .mx-card .mx-muted{color:var(--mx-suave);font-size:.9rem}
+#v-extras .mx-row{display:flex;align-items:center;flex-wrap:wrap;gap:.45rem;min-width:0}
+#v-extras .mx-list{display:grid;gap:.45rem;max-width:100%;padding-inline-start:1.25rem}
+#v-extras .mx-list:empty{display:none}
+#v-extras .mx-card input:not([type="checkbox"]),#v-extras .mx-card select,#v-extras .mx-card textarea{max-width:100%;min-width:0}
+#v-extras .mx-card form{display:grid;gap:.4rem;min-width:0}
+#v-extras .mx-card button{padding:.55rem .68rem;max-width:100%;white-space:normal;overflow-wrap:anywhere}
+#v-extras .mx-tempo{font-size:clamp(1.8rem,5vw,2.6rem);font-weight:700;font-variant-numeric:tabular-nums;line-height:1.15}
+#v-extras .mx-card output{font-weight:700;overflow-wrap:anywhere}
+#v-extras .mx-card [hidden]{display:none}
+#v-personagens .mx-ficha-atalho,#v-dados .mx-ficha-atalho{display:inline-flex;align-items:center;min-height:44px;margin-block:.45rem}
+@media(max-width:740px){
+ #v-extras .mx-grid{grid-template-columns:minmax(0,1fr)}
+ #v-extras .mx-abas{grid-template-columns:repeat(2,minmax(0,1fr))}
+}

@@ -30,6 +30,7 @@
 <link rel="stylesheet" href="./mesa-controles.css?v=1">
 <link rel="stylesheet" href="./campanha-zonas.css?v=1">
   <link rel="stylesheet" href="./mesa-push.css?v=1">
+  <link rel="stylesheet" href="./mesa-extras.css?v=1">
 </head>
 <body class="mesa-sem-sessao tela-acesso">
 <div id="mesa-abertura" class="mesa-intro" aria-hidden="true" inert>
@@ -399,6 +400,26 @@
     <div class="tutorial-atualizacoes folha"><h2>Dicas para começar</h2><p>Não é necessário saber programar ou ter experiência em RPG. Os resultados gerados são sugestões narrativas; regras, equipamentos e habilidades devem ser confirmados com o mestre e o sistema utilizado.</p></div>
   </section>
 
+  <section id="v-extras" hidden aria-labelledby="mx-titulo">
+    <header class="pagina-intro">
+      <span class="sobretitulo">UTILIDADES DO MESA</span>
+      <h1 id="mx-titulo">Ferramentas de RPG</h1>
+      <p>Organize sessões, faça rolagens manuais e prepare a próxima aventura.</p>
+      <p class="mx-aviso suave">Os registros ficam neste navegador. Não são enviados à campanha, ao Mestre IA ou às fichas oficiais.</p>
+    </header>
+    <nav class="mx-abas" aria-label="Áreas das ferramentas de RPG">
+      <button type="button" data-mx-area="ritmo" aria-pressed="true" aria-controls="mx-conteudo">Ritmo da sessão<span>Tempos, checklist e pauta</span></button>
+      <button type="button" data-mx-area="jogador" aria-pressed="false" aria-controls="mx-conteudo">Jogador<span>Cartões, dados e contadores</span></button>
+      <button type="button" data-mx-area="viagem" aria-pressed="false" aria-controls="mx-conteudo">Viagem e espólios<span>Rota, provisões, vigília e moedas</span></button>
+      <button type="button" data-mx-area="bastidores" aria-pressed="false" aria-controls="mx-conteudo">Bastidores<span>Relações, linha do tempo, locais e nomes</span></button>
+    </nav>
+    <section class="mx-espaco" aria-labelledby="mx-area-titulo">
+      <h2 id="mx-area-titulo">Ritmo da sessão</h2>
+      <p id="mx-estado" role="status"></p>
+      <div id="mx-conteudo"></div>
+    </section>
+  </section>
+
   <section id="v-improviso" hidden aria-labelledby="improviso-titulo">
     <div class="pagina-intro"><span class="sobretitulo">✧ FERRAMENTAS DA MESA</span><h1 id="improviso-titulo">Kit de Improviso</h1><p>Quando o grupo sair do roteiro, sorteie uma carta e adapte a ideia à sua cena. Funciona sem usar IA ou gastar gerações.</p></div>
     <div class="improviso-layout">
@@ -430,6 +451,7 @@
   </section>
 
   <section id="v-dados" hidden>
+    <a class="guia-abrir mx-ficha-atalho" href="/?tela=extras&amp;area=jogador" target="_blank" rel="noopener">Rolagens favoritas e histórico ↗</a>
     <div class="pagina-intro"><span class="sobretitulo">FERRAMENTAS DO MESTRE</span><h1>Oráculo dos dados</h1><p>Um pouco de sorte para escrever o próximo destino.</p></div>
     <div class="folha">
       <label for="qtd">Quantidade de dados</label>
@@ -542,7 +564,7 @@
     <div class="ficha-layout">
       <div class="folha"><div class="painel-titulo"><h2>Minha biblioteca</h2><button id="nova-ficha" class="guia-abrir" type="button">+ Nova ficha</button></div><div id="personagens-lista"></div><p class="suave">As fichas são privadas e ficam vinculadas à sua conta.</p></div>
       <form id="f-personagem" class="folha" autocomplete="off">
-        <h2 id="ficha-form-titulo">Nova personagem</h2><div id="ficha-xp" class="mesa-xp" hidden></div><div id="ficha-aquisicoes" class="mesa-recursos" hidden></div>
+        <h2 id="ficha-form-titulo">Nova personagem</h2><a class="guia-abrir mx-ficha-atalho" href="/?tela=extras&amp;area=jogador" target="_blank" rel="noopener">Cartões de ação e contadores ↗</a><div id="ficha-xp" class="mesa-xp" hidden></div><div id="ficha-aquisicoes" class="mesa-recursos" hidden></div>
         <button id="ficha-guia-abrir" type="button" class="guia-abrir" aria-controls="ficha-guia" aria-expanded="false">✧ Criar com ajuda passo a passo</button>
         <section id="ficha-guia" class="guia-exemplo" aria-labelledby="ficha-guia-titulo" hidden>
           <h3 id="ficha-guia-titulo">Criando sua personagem</h3>
@@ -736,6 +758,7 @@
        <button id="zonas-mestre-atalho" class="mestre-atalho" type="button"><strong>Mapa por Zonas</strong><small>Ver e mover peças</small></button>
        <button id="pistas-mestre-atalho" class="mestre-atalho" type="button"><strong>Quadro de Pistas</strong><small>Preparar e revelar pistas</small></button>
        <a class="mestre-atalho improviso-atalho" href="/?tela=improviso" target="_blank" rel="noopener"><strong>Kit de Improviso ↗</strong><small>Abrir em nova aba</small></a>
+       <a class="mestre-atalho improviso-atalho" href="/?tela=extras&amp;area=ritmo" target="_blank" rel="noopener"><strong>Ritmo da sessão ↗</strong><small>Relógio, intervalo e pauta</small></a>
       </div>
      <details class="sessao-editor" id="sessao-editor">
       <summary>Cenas e recapitulação</summary>
@@ -765,6 +788,7 @@
      </section>
      <section id="mestre-area-bastidores" class="mestre-area" aria-labelledby="mestre-bastidores-titulo" hidden>
       <div class="mestre-cabecalho"><h3 id="mestre-bastidores-titulo">Preparação privada</h3><p>Só você vê suas anotações e a história-base.</p></div>
+      <a class="guia-abrir" href="/?tela=extras&amp;area=bastidores" target="_blank" rel="noopener">Abrir ferramentas de bastidores ↗</a>
       <section class="campanha-mestre-card">
        <label class="mestre-label-notas" for="campanha-mestre-notas">Notas privadas</label><p id="mestre-notas-ajuda">Planeje encontros, guarde pistas e anote lembretes. Use Salvar painel para guardar suas alterações.</p>
        <textarea id="campanha-mestre-notas" rows="7" maxlength="5000" aria-describedby="mestre-notas-ajuda" disabled></textarea>
@@ -1093,7 +1117,7 @@
   </form>
   <p id="pistas-editor-status" class="campanha-estado" role="status"></p>
 </dialog>
-<dialog id="campanha-ficha-dialog" class="solo-dialog"><div class="solo-dialog-topo"><h2>Criar ficha para a mesa</h2><button id="campanha-ficha-fechar" type="button" aria-label="Fechar">×</button></div><form id="campanha-ficha-nova" class="formulario"><label for="campanha-ficha-nome">Nome</label><input id="campanha-ficha-nome" required maxlength="100"><label for="campanha-ficha-classe">Classe D&D</label><select id="campanha-ficha-classe"></select><label for="campanha-ficha-especie">Espécie</label><input id="campanha-ficha-especie" maxlength="70"><label for="campanha-ficha-antecedente">Antecedente</label><input id="campanha-ficha-antecedente" maxlength="70"><label for="campanha-ficha-cenario">Cenário</label><select id="campanha-ficha-cenario"><option>Fantasia épica</option><option>Fantasia sombria</option></select><div id="campanha-ficha-previa"></div><p class="suave">A ficha inicial usa as sugestões de atributos e equipamentos do Mesa para a classe escolhida. Revise os itens com o mestre; personalize depois em Personagens. Outros sistemas podem usar o editor completo.</p><label><input id="campanha-ficha-publica" type="checkbox"> Compartilhar ficha nesta mesa</label><button class="principal" type="submit">Criar e vincular</button><button id="campanha-ficha-editor" type="button">Abrir editor completo de fichas</button></form></dialog><script src="./solo-recomendacoes.js?v=1"></script><script src="./campanha-conversa.js?v=1"></script><script src="./discord-voz.js?v=1"></script><script src="./campanha-mestre.js?v=2"></script><script src="./mesa-player-youtube.js?v=1"></script><script src="./mesa-improviso.js?v=1"></script><script src="./campanha-sessao.js?v=1"></script><script src="./campanha-pistas.js?v=1"></script><script src="./campanha-zonas.js?v=1"></script><script src="./app.js?v=zonas73"></script><script src="./mesa-push.js?v=1"></script>
+<dialog id="campanha-ficha-dialog" class="solo-dialog"><div class="solo-dialog-topo"><h2>Criar ficha para a mesa</h2><button id="campanha-ficha-fechar" type="button" aria-label="Fechar">×</button></div><form id="campanha-ficha-nova" class="formulario"><label for="campanha-ficha-nome">Nome</label><input id="campanha-ficha-nome" required maxlength="100"><label for="campanha-ficha-classe">Classe D&D</label><select id="campanha-ficha-classe"></select><label for="campanha-ficha-especie">Espécie</label><input id="campanha-ficha-especie" maxlength="70"><label for="campanha-ficha-antecedente">Antecedente</label><input id="campanha-ficha-antecedente" maxlength="70"><label for="campanha-ficha-cenario">Cenário</label><select id="campanha-ficha-cenario"><option>Fantasia épica</option><option>Fantasia sombria</option></select><div id="campanha-ficha-previa"></div><p class="suave">A ficha inicial usa as sugestões de atributos e equipamentos do Mesa para a classe escolhida. Revise os itens com o mestre; personalize depois em Personagens. Outros sistemas podem usar o editor completo.</p><label><input id="campanha-ficha-publica" type="checkbox"> Compartilhar ficha nesta mesa</label><button class="principal" type="submit">Criar e vincular</button><button id="campanha-ficha-editor" type="button">Abrir editor completo de fichas</button></form></dialog><script src="./solo-recomendacoes.js?v=1"></script><script src="./campanha-conversa.js?v=1"></script><script src="./discord-voz.js?v=1"></script><script src="./campanha-mestre.js?v=2"></script><script src="./mesa-player-youtube.js?v=1"></script><script src="./mesa-improviso.js?v=1"></script><script src="./campanha-sessao.js?v=1"></script><script src="./campanha-pistas.js?v=1"></script><script src="./campanha-zonas.js?v=1"></script><script src="./mesa-extras.js?v=1"></script><script src="./app.js?v=extras74"></script><script src="./mesa-push.js?v=1"></script>
 
 </body>
 </html>
