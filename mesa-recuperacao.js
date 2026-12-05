@@ -8,14 +8,53 @@ const tokenValido = token => typeof token === 'string' && /^[a-f0-9]{64}$/.test(
 const resumir = token => crypto.createHash('sha256').update(token).digest('hex');
 
 function configurar(env) {
-  if (!env.RESEND_API_KEY?.trim() || !env.RESET_EMAIL_FROM?.trim() || !env.PASSWORD_RESET_URL) return null;
+  const provedor = env.RESET_EMAIL_PROVIDER?.trim().toLowerCase() || 'resend';
+  if (!env.PASSWORD_RESET_URL) return null;
+  let url;
   try {
-    const url = new URL(env.PASSWORD_RESET_URL);
+    url = new URL(env.PASSWORD_RESET_URL);
     if (url.protocol !== 'https:' || url.username || url.password || url.search || url.hash) return null;
-    return { apiKey: env.RESEND_API_KEY.trim(), remetente: env.RESET_EMAIL_FROM.trim(), url: url.href };
   } catch {
     return null;
   }
+  if (provedor === 'brevo') {
+    const apiKey = env.BREVO_API_KEY?.trim();
+    const remetente = env.BREVO_RESET_FROM?.trim();
+    if (!apiKey || !remetente || !/^[^\s<>@]+@[^\s<>@]+\.[^\s<>@]+$/.test(remetente)) return null;
+    return { provedor, apiKey, remetente, url: url.href };
+  }
+  if (provedor !== 'resend' || !env.RESEND_API_KEY?.trim() || !env.RESET_EMAIL_FROM?.trim()) return null;
+  return { provedor, apiKey: env.RESEND_API_KEY.trim(), remetente: env.RESET_EMAIL_FROM.trim(), url: url.href };
+}
+
+const escaparHtml = texto => texto.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+function enviar(fetcher, config, email, destino) {
+  const sujeito = 'Mesa | Redefinição de senha';
+  const instrucoes = 'Use este link para definir uma nova senha no Mesa (válido por ' + duracao + ' minutos e de uso único):';
+  const rodape = 'Se você não solicitou a troca, ignore este e-mail.';
+  const texto = [instrucoes, destino.href, rodape].join('\n\n');
+  const comum = { method: 'POST', signal: AbortSignal.timeout(10000) };
+  if (config.provedor === 'brevo') {
+    return fetcher('https://api.brevo.com/v3/smtp/email', {
+      ...comum,
+      headers: { 'api-key': config.apiKey, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        sender: { name: 'Mesa', email: config.remetente },
+        to: [{ email, contactPixelTrackingConsent: false }],
+        subject: sujeito,
+        textContent: texto,
+        // Não gerar âncora rastreável. A pessoa pode colar o endereço, se
+        // o cliente de e-mail não o converter automaticamente em um link.
+        htmlContent: [instrucoes, destino.href, rodape].map(t => '<p>' + escaparHtml(t) + '</p>').join('')
+      })
+    });
+  }
+  return fetcher('https://api.resend.com/emails', {
+    ...comum,
+    headers: { Authorization: 'Bearer ' + config.apiKey, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ from: config.remetente, to: [email], subject: sujeito, text: texto })
+  });
 }
 
 async function transacao(pool, executar) {
@@ -58,18 +97,7 @@ function criar({ pool, fetcher = globalThis.fetch, log = console.error }) {
     });
     if (!usuario) return;
     try {
-      const resposta = await fetcher('https://api.resend.com/emails', {
-        method: 'POST',
-        headers: { Authorization: 'Bearer ' + config.apiKey, 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          from: config.remetente, to: [usuario.email],
-          subject: 'Mesa | Redefinição de senha',
-          text: 'Use este link para definir uma nova senha no Mesa (válido por ' + duracao +
-            ' minutos e de uso único):\n\n' + destino.href +
-            '\n\nSe você não solicitou a troca, ignore este e-mail.'
-        }),
-        signal: AbortSignal.timeout(10000)
-      });
+      const resposta = await enviar(fetcher, config, usuario.email, destino);
       if (resposta.ok) return;
       log('Recuperação de senha: provedor recusou o envio (HTTP ' + resposta.status + ').');
     } catch {

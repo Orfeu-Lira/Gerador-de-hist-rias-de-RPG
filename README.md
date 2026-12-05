@@ -27,10 +27,20 @@ Use `.env.example` como ponto de partida local. Não publique `.env`, senhas, ch
 | `NODE_ENV` | `production` ativa verificações de origem e cookie seguro para implantação HTTPS. |
 | `FRONTEND_ORIGIN` | Em produção, obrigatória: origem HTTPS exata do frontend, sem caminho ou barra final; também usada na verificação de origem das requisições. |
 | `PORT` | Porta do servidor local; padrão `3000`. |
-| `RESEND_API_KEY`, `RESET_EMAIL_FROM`, `PASSWORD_RESET_URL` | Configuram a recuperação de senha por e-mail. Use um remetente num domínio próprio verificado no Resend. No Mesa público, a URL é `https://historiasrpg.vercel.app/`; deve usar HTTPS e não ter parâmetros ou fragmento. Sem as três variáveis, a recuperação fica indisponível. |
+| `PASSWORD_RESET_URL` | URL pública HTTPS do Mesa (em produção, `https://historiasrpg.vercel.app/`), sem parâmetros ou fragmento. |
+| `RESET_EMAIL_PROVIDER` | `resend` (padrão) ou `brevo`. Apenas o provedor selecionado é usado. |
+| `RESEND_API_KEY`, `RESET_EMAIL_FROM` | Credenciais do Resend. O remetente precisa pertencer a um domínio verificado. |
+| `BREVO_API_KEY`, `BREVO_RESET_FROM` | Credenciais da Brevo. Informe apenas o endereço verificado do remetente (sem nome ou sinais `<>`). |
 | `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | Configuração de armazenamento de avatares; a chave de serviço é secreta e deve ficar exclusivamente no servidor. |
 
 As variáveis de banco e IA devem apontar para recursos isolados quando estiver testando. Não reutilize segredos locais em produção.
+
+## Recuperação com Brevo sem domínio próprio
+
+1. Valide um remetente na conta da Brevo e confirme que o envio transacional está ativo. A [Brevo pode substituir o endereço exibido](https://help.brevo.com/hc/pt/articles/14925263522578-Satisfazer-os-requisitos-do-Gmail-Yahoo-e-Microsoft-para-remetentes-de-e-mail) por um do próprio serviço quando não há domínio autenticado.
+2. Antes de usar dados reais, configure [privacidade de rastreamento](https://help.brevo.com/hc/en-us/articles/37114679474706-About-email-tracking-pixels-and-the-CNIL-recommendation-in-Brevo) com o consentimento por contato (o Mesa envia `false`) e [retenção mínima](https://help.brevo.com/hc/en-us/articles/4415743225746-Configure-a-custom-retention-period-for-your-transactional-logs-and-email-previews) de prévias e registros. Defina os registros para um mês e selecione “Never store previews”; só configure usuários autorizados, pois a mensagem contém um link de redefinição temporário.
+3. Configure `RESET_EMAIL_PROVIDER=brevo`, `BREVO_API_KEY`, `BREVO_RESET_FROM` e `PASSWORD_RESET_URL` nas variáveis protegidas da Vercel, sem enviar chave em chat. Gere novo deploy. Teste em ambiente isolado com um usuário e caixa de teste: confira entrega, endereço exibido, URL direta, validade, uso único e novo login.
+4. Habilite em produção só após o teste e a aprovação do responsável. Sem configuração completa, o Mesa mantém o suporte como alternativa e não aceita solicitações de envio.
 
 ## Administrador inicial
 

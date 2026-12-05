@@ -66,3 +66,36 @@ test('recusa do provedor remove o link e não registra e-mail ou token no log', 
   assert.match(logs[0], /403/);
   assert.doesNotMatch(logs[0], /example|[a-f0-9]{64}/);
 });
+
+const envBrevo = {
+  RESET_EMAIL_PROVIDER:'brevo', BREVO_API_KEY:'brevo-teste',
+  BREVO_RESET_FROM:'remetente@example.test', PASSWORD_RESET_URL:env.PASSWORD_RESET_URL,
+};
+test('Brevo é opcional, exige configuração explícita e não reaproveita credenciais Resend', () => {
+  assert.equal(configurar(envBrevo).provedor, 'brevo');
+  assert.equal(configurar({ ...envBrevo, ...env, BREVO_API_KEY: '' }), null);
+  assert.equal(configurar({ ...envBrevo, BREVO_RESET_FROM:'Mesa <mesa@example.test>' }), null);
+  assert.equal(configurar({ ...env, RESET_EMAIL_PROVIDER:'desconhecido' }), null);
+  assert.equal(configurar({ ...envBrevo, RESET_EMAIL_PROVIDER: undefined }), null);
+  assert.equal(configurar(env).provedor, 'resend');
+});
+
+test('Brevo recebe mensagem de redefinição sem âncora rastreável e com consentimento desativado', async () => {
+  const conta = { id: 1, email: 'jogador@example.test' };
+  const { pool } = simularBanco(conta);
+  let pedido;
+  const rec = criar({ pool, fetcher: async (url, opcoes) => { pedido = { url, opcoes }; return { ok: true }; } });
+  await rec.solicitar(conta.email, configurar(envBrevo));
+  assert.equal(pedido.url, 'https://api.brevo.com/v3/smtp/email');
+  assert.equal(pedido.opcoes.headers['api-key'], envBrevo.BREVO_API_KEY);
+  assert.equal(pedido.opcoes.headers.Authorization, undefined);
+  const corpo = JSON.parse(pedido.opcoes.body);
+  assert.deepEqual(corpo.sender, { name: 'Mesa', email: envBrevo.BREVO_RESET_FROM });
+  assert.deepEqual(corpo.to, [{ email: conta.email, contactPixelTrackingConsent: false }]);
+  assert.doesNotMatch(corpo.htmlContent, /<a\b|<img\b/);
+  const url = new URL(corpo.textContent.split('\n\n')[1]);
+  assert.equal(url.origin, 'https://mesa.example.test');
+  assert.match(url.hash, /^#reset_token=[a-f0-9]{64}$/);
+  assert.ok(corpo.htmlContent.includes(url.href));
+  assert.equal(JSON.stringify(corpo).includes(envBrevo.BREVO_API_KEY), false);
+});
