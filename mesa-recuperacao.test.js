@@ -1,0 +1,68 @@
+'use strict';
+
+const assert = require('node:assert/strict');
+const { test } = require('node:test');
+const { createHash } = require('node:crypto');
+const { configurar, criar, tokenValido } = require('./mesa-recuperacao');
+
+const env = { RESEND_API_KEY: 'chave-teste', RESET_EMAIL_FROM: 'Mesa <mesa@example.test>', PASSWORD_RESET_URL:'https://mesa.example.test/' };
+test('recuperação exige remetente, chave e origem HTTPS sem credenciais, consulta ou fragmento', () => {
+  assert.equal(configurar(env).url, env.PASSWORD_RESET_URL);
+  for (const url of ['http://mesa.example.test', 'https://u:p@mesa.example.test', 'https://mesa.example.test/?x=1', 'https://mesa.example.test/#x','inválida']) {
+    assert.equal(configurar({ ...env, PASSWORD_RESET_URL: url }), null);
+  }
+  assert.equal(configurar({ ...env, RESET_EMAIL_FROM: ' ' }), null);
+  assert.equal(tokenValido('a'.repeat(64)), true);
+  assert.equal(tokenValido(null), false);
+  assert.equal(tokenValido('a'.repeat(64) + '!'), false);
+});
+
+function simularBanco(conta, recente = false) {
+  const operacoes = [];
+  const cliente = {
+    async query(sql, args) {
+      operacoes.push({ sql, args });
+      if (/SELECT id,email/.test(sql)) return { rows: conta ? [conta] : [] };
+      if (/SELECT 1 FROM/.test(sql)) return { rowCount: Number(recente) };
+      return { rows: [], rowCount: 1 };
+    },
+    release() {},
+  };
+  return { operacoes, pool: { connect: async () => cliente, query: cliente.query } };
+}
+
+test('link de uso único leva o token no fragmento e o banco recebe apenas seu hash', async () => {
+  const conta = { id: 1, email: 'mesa@example.test' };
+  const { operacoes, pool } = simularBanco(conta);
+  let envio;
+  const recuperacao = criar({ pool, fetcher: async (_, req) => { envio = JSON.parse(req.body); return { ok:true }; } });
+  await recuperacao.solicitar(conta.email, configurar(env));
+  const url = new URL(envio.text.split('\n\n')[1]);
+  const token = new URLSearchParams(url.hash.slice(1)).get('reset_token');
+  assert.equal(url.search, '');
+  assert.equal(url.origin, 'https://mesa.example.test');
+  assert.equal(tokenValido(token), true);
+  assert.deepEqual(envio.to, [conta.email]);
+  const gravacao = operacoes.find(o => o.sql.startsWith('INSERT INTO public.redefinicoes_senha'));
+  assert.deepEqual(gravacao.args, [createHash('sha256').update(token).digest('hex'), 1, 20]);
+  assert.equal(JSON.stringify(operacoes).includes(token), false);
+});
+
+test('conta inexistente ou solicitação recente não gera envio', async () => {
+  for (const conta of [null, { id: 1, email: 'mesa@example.test' }]) {
+    const { operacoes, pool } = simularBanco(conta, true);
+    await criar({ pool, fetcher: async () => assert.fail('Enviou sem necessidade') }).solicitar('mesa@example.test', configurar(env));
+    assert.equal(operacoes.some(o => o.sql.startsWith('INSERT')), false);
+  }
+});
+
+test('recusa do provedor remove o link e não registra e-mail ou token no log', async () => {
+  const { operacoes, pool } = simularBanco({ id: 1, email: 'mesa@example.test' });
+  const logs = [];
+  await criar({ pool, log: msg => logs.push(msg), fetcher: async () => ({ ok:false, status:403 }) })
+    .solicitar('mesa@example.test', configurar(env));
+  assert.ok(operacoes.at(-1).sql.includes('WHERE token_hash=$1'));
+  assert.equal(logs.length, 1);
+  assert.match(logs[0], /403/);
+  assert.doesNotMatch(logs[0], /example|[a-f0-9]{64}/);
+});

@@ -5,6 +5,19 @@ const API_BASE_URL = (window.MESA_CONFIG && window.MESA_CONFIG.apiBaseUrl || '')
 const GENEROS = ['Fantasia sombria', 'Fantasia épica', 'D&D clássico', 'Ficção científica', 'Terror', 'Investigação', 'Piratas e mares'];
 const TONS = ['Misterioso', 'Aventureiro', 'Sombrio', 'Leve e bem-humorado', 'Tenso'];
 let eu = { logado: false };
+// Links novos trazem o código no fragmento, que não faz parte da requisição HTTP.
+// Links antigos continuam válidos; removemos o código da barra assim que o app inicia.
+let tokenRecuperacao = (() => {
+ const url = new URL(location.href);
+ const fragmento = new URLSearchParams(url.hash.slice(1));
+ const temFragmento = fragmento.has('reset_token');
+ if (!temFragmento && !url.searchParams.has('reset_token')) return null;
+ const valor = temFragmento ? fragmento.get('reset_token') : url.searchParams.get('reset_token');
+ if (temFragmento) { fragmento.delete('reset_token'); url.hash = fragmento.toString(); }
+ url.searchParams.delete('reset_token');
+ history.replaceState(history.state, '', url.pathname + url.search + url.hash);
+ return valor;
+})();
  
 // Cria um elemento com texto. Usar textContent (e não innerHTML) impede que
 // um texto malicioso vire código na página (XSS).
@@ -3685,7 +3698,7 @@ for(const id of ['l-email','c-email','r-email']){
   const valor=campo.value.trim();
   const valido=valor!==''&&campo.validity.typeMismatch===false&&
    (typeof window.mesaEmailValido==='function'?window.mesaEmailValido(valor):/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(valor));
-  const mensagem=valor&&!valido?'Informe um endereço completo, como nome@exemplo.com.':'';
+  const mensagem=valor&&!valido?'Informe um e-mail válido.':'';
   campo.setCustomValidity(mensagem);
   campo.setAttribute('aria-invalid',String(Boolean(mensagem)));
   if(exibir){
@@ -3704,41 +3717,77 @@ for(const id of ['l-email','c-email','r-email']){
 function abrirFormularioConta(id) {
   formulariosConta.forEach(chave => { $(chave).hidden = chave !== id; });
 }
-function limparTokenDaUrl() {
-  const u = new URL(window.location.href);
-  if (u.searchParams.has('reset_token')) {
-    u.searchParams.delete('reset_token');
-    history.replaceState(null, '', u.pathname + u.search + u.hash);
-  }
+function limparRedefinicao() {
+ tokenRecuperacao = null;
+ $('f-redefinir').reset();
+ $('redefinir-status').textContent = '';
 }
-$('voltar-inicio').onclick = () => { limparTokenDaUrl(); abrirFormularioConta('f-login'); navegarMesa('gerador'); };
+function abrirRecuperacao(mensagem = '') {
+ limparRedefinicao();
+ $('r-email').value = $('l-email').value;
+ $('recuperar-status').textContent = mensagem;
+ $('recuperar-ajuda').hidden = true;
+ abrirFormularioConta('f-recuperar');
+ aviso('');
+ $('r-email').focus();
+}
+function abrirRedefinicaoInicial() {
+ mostrar('conta');
+ if (!/^[a-f0-9]{64}$/.test(tokenRecuperacao)) {
+  abrirRecuperacao('Este link é inválido. Solicite outro.');
+  return;
+ }
+ abrirFormularioConta('f-redefinir');
+ $('nova-senha').focus();
+}
+$('voltar-inicio').onclick = () => { limparRedefinicao(); abrirFormularioConta('f-login'); navegarMesa('gerador'); };
 $('ir-cadastro').onclick = () => abrirFormularioConta('f-cadastro');
 $('ir-login').onclick = () => abrirFormularioConta('f-login');
-$('ir-recuperar').onclick = () => { $('r-email').value = $('l-email').value; abrirFormularioConta('f-recuperar'); aviso(''); };
-$('recuperar-voltar').onclick = () => { abrirFormularioConta('f-login'); aviso(''); };
-$('redefinir-voltar').onclick = () => { limparTokenDaUrl(); abrirFormularioConta('f-login'); aviso(''); };
+$('ir-recuperar').onclick = () => abrirRecuperacao();
+$('recuperar-voltar').onclick = () => { abrirFormularioConta('f-login'); aviso(''); $('ir-recuperar').focus(); };
+$('redefinir-voltar').onclick = () => { limparRedefinicao(); abrirFormularioConta('f-login'); aviso(''); $('l-email').focus(); };
+$('redefinir-novo-link').onclick = () => abrirRecuperacao();
 $('f-recuperar').onsubmit = async ev => {
   ev.preventDefault();
   const botao = $('f-recuperar').querySelector('button[type="submit"]');
+  const status = $('recuperar-status');
   botao.disabled = true;
+  status.textContent = 'Enviando solicitação…';
+  $('recuperar-ajuda').hidden = true;
   try {
     const resultado = await api('/api/senha/solicitar', 'POST', { email: $('r-email').value.trim() });
-    aviso(resultado.mensagem || 'Se houver uma conta, enviaremos as instruções por e-mail.', true);
-  } catch (e) { aviso(e.message); }
-  finally { botao.disabled = false; }
+    status.textContent = resultado.mensagem || 'Se o e-mail estiver cadastrado, você receberá um link. Confira também o spam.';
+  } catch (e) {
+    status.textContent = e.message;
+    $('recuperar-ajuda').hidden = e.status !== 503;
+  } finally { botao.disabled = false; }
 };
 $('f-redefinir').onsubmit = async ev => {
   ev.preventDefault();
-  if ($('nova-senha').value !== $('nova-senha-confirmacao').value) { aviso('As senhas digitadas não coincidem.'); return; }
+  const status = $('redefinir-status');
+  if ($('nova-senha').value !== $('nova-senha-confirmacao').value) {
+    status.textContent = 'As senhas digitadas não coincidem.';
+    $('nova-senha-confirmacao').focus();
+    return;
+  }
   const botao = $('f-redefinir').querySelector('button[type="submit"]');
   botao.disabled = true;
+  status.textContent = 'Salvando nova senha…';
   try {
-    await api('/api/senha/redefinir', 'POST', { token: new URL(location.href).searchParams.get('reset_token'), senha: $('nova-senha').value });
-    $('nova-senha').value = ''; $('nova-senha-confirmacao').value = '';
-    limparTokenDaUrl(); abrirFormularioConta('f-login');
+    await api('/api/senha/redefinir', 'POST', { token: tokenRecuperacao, senha: $('nova-senha').value });
+    limparRedefinicao();
+    eu = { logado: false };
+    montarNav();
+    notificacoesSessao();
+    mostrar('conta', true);
+    abrirFormularioConta('f-login');
+    $('l-senha').value = '';
+    $('l-email').focus();
     aviso('Senha atualizada. Entre com sua nova senha.', true);
-  } catch (e) { aviso(e.message); }
-  finally { botao.disabled = false; }
+  } catch (e) {
+    if (e.dados?.codigo === 'link_invalido') abrirRecuperacao(e.message);
+    else status.textContent = e.message;
+  } finally { botao.disabled = false; }
 };
 function mesaSaudacao(){
  const t=$('mesa-inicio-titulo');if(!t)return;
@@ -4281,8 +4330,8 @@ document.addEventListener('keydown',e=>{
 
 atualizarEu().then(() => {
   if(eu.logado)noticiasMesa();
-  if (new URL(location.href).searchParams.has('reset_token')) {
-    abrirFormularioConta('f-redefinir'); mostrar('conta');
+  if (tokenRecuperacao !== null) {
+    abrirRedefinicaoInicial();
   } else {
     const pedida=new URL(location.href).searchParams.get('tela');
     const anterior=history.state?.mesaTela || estadoNavegacao.ler('tela');
@@ -4293,8 +4342,8 @@ atualizarEu().then(() => {
   // Um erro de rede/banco na inicialização não significa que o usuário saiu.
   // Mantemos o contexto visual e pedimos que tente novamente.
   montarNav();
-  if (new URL(location.href).searchParams.has('reset_token')) {
-    abrirFormularioConta('f-redefinir'); mostrar('conta');
+  if (tokenRecuperacao !== null) {
+    abrirRedefinicaoInicial();
   } else {
     const pedida=new URL(location.href).searchParams.get('tela');
     mostrar(['termos','privacidade'].includes(pedida)?pedida:'conta');

@@ -27,7 +27,7 @@ Use `.env.example` como ponto de partida local. Não publique `.env`, senhas, ch
 | `NODE_ENV` | `production` ativa verificações de origem e cookie seguro para implantação HTTPS. |
 | `FRONTEND_ORIGIN` | Em produção, obrigatória: origem HTTPS exata do frontend, sem caminho ou barra final; também usada na verificação de origem das requisições. |
 | `PORT` | Porta do servidor local; padrão `3000`. |
-| `RESEND_API_KEY`, `RESET_EMAIL_FROM`, `PASSWORD_RESET_URL` | Configuram a recuperação de senha por e-mail. A URL deve usar HTTPS e não ter parâmetros ou fragmento. Sem as três variáveis, a recuperação fica indisponível. |
+| `RESEND_API_KEY`, `RESET_EMAIL_FROM`, `PASSWORD_RESET_URL` | Configuram a recuperação de senha por e-mail. Use um remetente num domínio próprio verificado no Resend. No Mesa público, a URL é `https://historiasrpg.vercel.app/`; deve usar HTTPS e não ter parâmetros ou fragmento. Sem as três variáveis, a recuperação fica indisponível. |
 | `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | Configuração de armazenamento de avatares; a chave de serviço é secreta e deve ficar exclusivamente no servidor. |
 
 As variáveis de banco e IA devem apontar para recursos isolados quando estiver testando. Não reutilize segredos locais em produção.

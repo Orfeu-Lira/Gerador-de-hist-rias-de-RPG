@@ -15,7 +15,9 @@ const express = require('express');
 const session = require('express-session');
 const helmet = require('helmet');
 const bcrypt = require('bcryptjs');
-const { query } = require('./postgres');
+const { query, pool } = require('./postgres');
+const { waitUntil } = require('@vercel/functions');
+const recuperacaoModulo = require('./mesa-recuperacao');
 const xpMesa=require('./xp');
 const recursosRpg=require('./recursos-rpg');
 const soloHistorico=require('./solo-historico');
@@ -135,7 +137,7 @@ const exigirLimiteAuth=async(req,res,classe,email='')=>{
  const ip=String(req.ip||'indefinido').slice(0,120);
  const id=classe+':'+crypto.createHmac('sha256',process.env.SESSION_SECRET)
   .update(email?email.trim().toLowerCase():ip).digest('hex');
- const janelas={cadastro:[5,1800],loginIp:[20,900],loginConta:[8,900],recuperacao:[5,900],exclusao:[5,900]};
+ const janelas={cadastro:[5,1800],loginIp:[20,900],loginConta:[8,900],recuperacao:[5,900],recuperacaoEmail:[3,1800],exclusao:[5,900]};
  const [max,segundos]=janelas[classe];
  const r=await query(`INSERT INTO public.mesa_rate_limits(chave,total,expira_em)
  VALUES($1,1,now()+($2::int * interval '1 second'))
@@ -205,96 +207,36 @@ app.post('/api/login',asyncHandler(async(req,res) => {
   await refreshSession(req,Number(u.id),req.body?.manterConectado === true);
   res.json({ok:true});
 }));
-// Recuperação de senha: links únicos por 20 min, enviados pelo Resend.
-// A URL pública deve ser definida pelo responsável, jamais inferida de Host/Origin.
-const limiteRecuperacao = require('express-rate-limit').rateLimit({
-  windowMs: 15 * 60 * 1000, limit: 5, standardHeaders: 'draft-7', legacyHeaders: false,
-  message: { erro: 'Muitas tentativas. Aguarde alguns minutos e tente novamente.' }
-});
-const resetConfigurado = () =>
-  Boolean(process.env.RESEND_API_KEY && process.env.RESET_EMAIL_FROM && process.env.PASSWORD_RESET_URL);
-const urlRecuperacao = () => {
-  const destino = new URL(process.env.PASSWORD_RESET_URL);
-  if (destino.protocol !== 'https:' || destino.username || destino.password || destino.search || destino.hash) {
-    throw new Error('PASSWORD_RESET_URL deve ser HTTPS e não conter parâmetros.');
-  }
-  return destino;
-};
-app.post('/api/senha/solicitar', limiteRecuperacao, asyncHandler(async (req,res) => {
-  if(!await exigirLimiteAuth(req,res,'recuperacao'))return;
-  if (!resetConfigurado()) return res.status(503).json({erro:'A recuperação por e-mail está sendo configurada. Tente novamente mais tarde.'});
+// Recuperação pública, sem indicar se a conta existe ou se houve envio.
+const recuperacao = recuperacaoModulo.criar({ pool });
+app.post('/api/senha/solicitar', asyncHandler(async (req,res) => {
+  const config = recuperacaoModulo.configurar(process.env);
+  if (!config) return res.status(503).json({
+    codigo:'recuperacao_indisponivel', erro:'O envio de links por e-mail está indisponível no momento.'
+  });
   const email = req.body?.email;
   if (!emailValido(email)) return res.status(400).json({erro:'Informe um e-mail válido.'});
-  const mensagem = 'Se este e-mail estiver cadastrado, você receberá instruções para redefinir sua senha.';
-  const r = await query('SELECT id,email FROM public.usuarios WHERE email=$1', [email.trim().toLowerCase()]);
-  const usuario = r.rows[0];
-  if (!usuario) return res.json({mensagem});
-  const recente = await query(
-    "SELECT 1 FROM public.redefinicoes_senha WHERE usuario_id=$1 AND criado_em > NOW() - INTERVAL '60 seconds' LIMIT 1",
-    [usuario.id]
-  );
-  if (recente.rowCount) return res.json({mensagem});
-  const token = crypto.randomBytes(32).toString('hex');
-  const tokenHash = crypto.createHash('sha256').update(token).digest('hex');
-  const destino = urlRecuperacao();
-  destino.searchParams.set('reset_token', token);
-  await query(
-    "INSERT INTO public.redefinicoes_senha(token_hash,usuario_id,expira_em) VALUES($1,$2,NOW() + INTERVAL '20 minutes')",
-    [tokenHash,usuario.id]
-  );
-  let enviado = false;
-  try {
-    const resposta = await fetch('https://api.resend.com/emails', {
-      method: 'POST',
-      headers: { Authorization: 'Bearer ' + process.env.RESEND_API_KEY, 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        from: process.env.RESET_EMAIL_FROM, to: [usuario.email],
-        subject: 'Mesa | Redefinição de senha',
-        text: 'Você solicitou uma nova senha para o Mesa. Acesse o link (válido por 20 minutos e uso único): ' +
-          destino.toString() + '\\nSe não foi você, ignore esta mensagem.'
-      }),
-      signal: AbortSignal.timeout(10000)
-    });
-    enviado = resposta.ok;
-  } catch (erro) {
-    console.error('Falha de envio de recuperação:', erro.name);
-  }
-  if (!enviado) {
-    await query('DELETE FROM public.redefinicoes_senha WHERE token_hash=$1',[tokenHash]);
-    return res.status(503).json({erro:'O serviço de e-mail está indisponível. Tente novamente mais tarde.'});
-  }
-  res.json({mensagem});
+  if (!await exigirLimiteAuth(req,res,'recuperacao')) return;
+  if (!await exigirLimiteAuth(req,res,'recuperacaoEmail',email)) return;
+  const trabalho = recuperacao.solicitar(email.trim().toLowerCase(), config)
+    .catch(() => console.error('Recuperação de senha: falha interna ao processar a solicitação.'));
+  // Na Vercel, a consulta e o envio continuam sem expor no tempo da resposta
+  // se existe conta. Fora dela, o processo precisa deixar a tarefa completar.
+  if (process.env.VERCEL === '1') waitUntil(trabalho);
+  else await trabalho;
+  res.json({mensagem:'Se o e-mail estiver cadastrado, você receberá um link para redefinir a senha. Confira também o spam.'});
 }));
-app.post('/api/senha/redefinir', limiteRecuperacao, asyncHandler(async(req,res) => {
-  if(!await exigirLimiteAuth(req,res,'recuperacao'))return;
+app.post('/api/senha/redefinir', asyncHandler(async (req,res) => {
+  if (!await exigirLimiteAuth(req,res,'recuperacao')) return;
   const {token,senha} = req.body || {};
-  if (typeof token !== 'string' || !/^[a-f0-9]{64}$/.test(token) || !senhaValida(senha)) {
-    return res.status(400).json({erro:'Link inválido ou senha fora do limite de 8 a 72 caracteres e 72 bytes em UTF-8.'});
-  }
-  const tokenHash = crypto.createHash('sha256').update(token).digest('hex');
-  const hash = await bcrypt.hash(senha,12);
-  const {pool} = require('./postgres');
-  const cliente = await pool.connect();
-  try {
-    await cliente.query('BEGIN');
-    const r = await cliente.query(
-      'SELECT usuario_id FROM public.redefinicoes_senha WHERE token_hash=$1 AND expira_em>NOW() FOR UPDATE',
-      [tokenHash]
-    );
-    if (!r.rowCount) {
-      await cliente.query('ROLLBACK');
-      return res.status(400).json({erro:'O link expirou ou já foi utilizado. Solicite um novo.'});
-    }
-    const usuarioId = r.rows[0].usuario_id;
-    await cliente.query('UPDATE public.usuarios SET senha_hash=$1 WHERE id=$2',[hash,usuarioId]);
-    await cliente.query('DELETE FROM public.redefinicoes_senha WHERE usuario_id=$1',[usuarioId]);
-    await cliente.query("DELETE FROM public.sessoes WHERE sessao->>'userId'=$1::text",[String(usuarioId)]);
-    await cliente.query('COMMIT');
-  } catch (e) {
-    await cliente.query('ROLLBACK');
-    throw e;
-  } finally {cliente.release();}
-  res.json({ok:true});
+  if (!recuperacaoModulo.tokenValido(token)) return res.status(400).json({
+    codigo:'link_invalido', erro:'O link é inválido. Solicite um novo.'
+  });
+  if (!senhaValida(senha)) return res.status(400).json({erro:'Use de 8 a 72 caracteres e no máximo 72 bytes em UTF-8.'});
+  if (!await recuperacao.redefinir(token,senha)) return res.status(400).json({
+    codigo:'link_invalido', erro:'O link expirou ou já foi utilizado. Solicite um novo.'
+  });
+  res.clearCookie('mesa.sid',{sameSite:PRODUCAO?'none':'lax',secure:PRODUCAO}).json({ok:true});
 }));
 app.post('/api/logout', (req,res,next) => {
   req.session.destroy(e => e ? next(e) : (res.clearCookie('mesa.sid',{sameSite:PRODUCAO?'none':'lax',secure:PRODUCAO}),res.json({ok:true})));
