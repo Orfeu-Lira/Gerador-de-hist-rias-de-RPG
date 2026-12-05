@@ -99,3 +99,11 @@ test('Brevo recebe mensagem de redefinição sem âncora rastreável e com conse
   assert.ok(corpo.htmlContent.includes(url.href));
   assert.equal(JSON.stringify(corpo).includes(envBrevo.BREVO_API_KEY), false);
 });
+
+test('piloto da Brevo bloqueia outros endereços antes de consultar o banco', async () => {
+  const cfg = configurar({ ...envBrevo, RESET_EMAIL_PROVIDER:undefined, RESET_EMAIL_PILOT_EMAIL:'  Mesa@example.test  ' });
+  assert.equal(cfg.provedor, 'brevo');
+  assert.equal(cfg.piloto, 'mesa@example.test');
+  const pool = { connect: () => assert.fail('Piloto não deve consultar outra conta') };
+  await criar({ pool }).solicitar('outra@example.test', cfg);
+});

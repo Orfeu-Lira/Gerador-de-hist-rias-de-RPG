@@ -211,10 +211,10 @@ app.post('/api/login',asyncHandler(async(req,res) => {
 const recuperacao = recuperacaoModulo.criar({ pool });
 app.post('/api/senha/solicitar', asyncHandler(async (req,res) => {
   const config = recuperacaoModulo.configurar(process.env);
-  if (!config) return res.status(503).json({
+  const email = req.body?.email;
+  if (!config || (config.piloto && (typeof email !== 'string' || email.trim().toLowerCase() !== config.piloto))) return res.status(503).json({
     codigo:'recuperacao_indisponivel', erro:'O envio de links por e-mail está indisponível no momento.'
   });
-  const email = req.body?.email;
   if (!emailValido(email)) return res.status(400).json({erro:'Informe um e-mail válido.'});
   if (!await exigirLimiteAuth(req,res,'recuperacao')) return;
   if (!await exigirLimiteAuth(req,res,'recuperacaoEmail',email)) return;

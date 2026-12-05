@@ -8,7 +8,8 @@ const tokenValido = token => typeof token === 'string' && /^[a-f0-9]{64}$/.test(
 const resumir = token => crypto.createHash('sha256').update(token).digest('hex');
 
 function configurar(env) {
-  const provedor = env.RESET_EMAIL_PROVIDER?.trim().toLowerCase() || 'resend';
+  const piloto = env.RESET_EMAIL_PILOT_EMAIL?.trim().toLowerCase() || '';
+  const provedor = env.RESET_EMAIL_PROVIDER?.trim().toLowerCase() || (piloto ? 'brevo' : 'resend');
   if (!env.PASSWORD_RESET_URL) return null;
   let url;
   try {
@@ -21,10 +22,10 @@ function configurar(env) {
     const apiKey = env.BREVO_API_KEY?.trim();
     const remetente = env.BREVO_RESET_FROM?.trim();
     if (!apiKey || !remetente || !/^[^\s<>@]+@[^\s<>@]+\.[^\s<>@]+$/.test(remetente)) return null;
-    return { provedor, apiKey, remetente, url: url.href };
+    return { provedor, apiKey, remetente, url: url.href, piloto };
   }
   if (provedor !== 'resend' || !env.RESEND_API_KEY?.trim() || !env.RESET_EMAIL_FROM?.trim()) return null;
-  return { provedor, apiKey: env.RESEND_API_KEY.trim(), remetente: env.RESET_EMAIL_FROM.trim(), url: url.href };
+  return { provedor, apiKey: env.RESEND_API_KEY.trim(), remetente: env.RESET_EMAIL_FROM.trim(), url: url.href, piloto };
 }
 
 const escaparHtml = texto => texto.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -74,6 +75,7 @@ async function transacao(pool, executar) {
 
 function criar({ pool, fetcher = globalThis.fetch, log = console.error }) {
   async function solicitar(email, config) {
+    if (config.piloto && config.piloto !== email) return;
     const token = crypto.randomBytes(32).toString('hex');
     const tokenHash = resumir(token);
     const destino = new URL(config.url);
