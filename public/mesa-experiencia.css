@@ -221,3 +221,257 @@ body.mesa-alto-contraste #v-inicio .mesa-home-card strong{color:inherit}
 @keyframes mesa-portal-entrada{from{opacity:0;transform:scale(.84) rotate(-8deg)}to{opacity:1;transform:scale(1) rotate(0)}}
 @media(prefers-reduced-motion:reduce){.mesa-intro{display:none!important}}
 html.mesa-movimento-reduzido .mesa-intro{display:none!important}
+
+/* Revisão mobile: harmonia cromática e ações com respiro.
+   Todos os verdes compartilham matiz de floresta; o dourado é um acento,
+   não uma borda repetida. A iluminação vem das superfícies e da tipografia. */
+body:not(.mesa-alto-contraste){
+ --mesa-floresta-950:#10221c;
+ --mesa-floresta-900:#162c24;
+ --mesa-floresta-850:#1c362b;
+ --mesa-floresta-800:#274637;
+ --mesa-floresta-700:#365c49;
+ --mesa-ouro-suave:#dfc28a;
+ --mesa-ouro-vivo:#f0d7a5;
+ --mesa-papel:#faf5e9;
+ --mesa-tinta-escura:#28382c;
+ --mesa-texto:#f2ecdc;
+ --mesa-texto-suave:#c6d2c4;
+ --mesa-superficie:var(--mesa-floresta-900);
+ --mesa-superficie-alta:var(--mesa-floresta-850);
+ --mesa-canvas:var(--mesa-floresta-950);
+ --mesa-ouro:var(--mesa-ouro-suave);
+ --mesa-ink:var(--mesa-texto);
+ --mesa-muted:var(--mesa-texto-suave);
+ --mesa-linha:#607b67;
+ --console-copy:var(--mesa-texto);
+ --console-muted:var(--mesa-texto-suave);
+ --console-ice:var(--mesa-ouro-suave);
+ --console-solid:var(--mesa-floresta-700);
+ background:radial-gradient(ellipse at 75% 0%,#253e30 0%,transparent 60%),var(--mesa-floresta-950);
+}
+body[data-mesa-tema=escuro]:not(.mesa-alto-contraste){
+ --pergaminho:#203229;--tinta:var(--mesa-texto);--suave:var(--mesa-texto-suave);
+ background:var(--mesa-floresta-950);
+}
+body[data-mesa-tema=escuro]:not(.mesa-alto-contraste) :is(.folha,.acesso-cartao,.solo-dialog,.solo-ficha-item,.jornada-player,.mesa-acessibilidade-painel,.mesa-perfil-card,.mesa-chat-historico,.mesa-chat-bolha:not(.minha)){
+ background:var(--mesa-floresta-850);color:var(--mesa-texto);border-color:transparent;
+}
+body:not(.mesa-alto-contraste).tela-acesso{
+ background:radial-gradient(ellipse at 50% 0%,#2b4535,transparent 65%),var(--mesa-floresta-950);
+}
+body:not(.mesa-alto-contraste):not([data-mesa-tema=escuro]) :is(.folha:not(.solo-compositor,.campanha-painel,.campanha-hud,.campanha-rodada,.campanha-compositor),.acesso-cartao){
+ --pergaminho:var(--mesa-papel);--tinta:var(--mesa-tinta-escura);--suave:#53614f;
+}
+
+/* Ações secundárias são transparentes; a ação principal continua preenchida.
+   Mantemos a largura da borda (transparente) para evitar reflow entre estados. */
+@layer mesa-controles{
+ body:not(.mesa-alto-contraste){
+  --acao-fundo:transparent;--acao-tinta:currentColor;
+  --acao-borda:transparent;--acao-sombra:transparent;
+  --acao-ouro:#dfc28a;--acao-ouro-tinta:#292719;--acao-ouro-borda:transparent;
+  --acao-selecao:#365c49;--acao-selecao-tinta:#fff0cf;
+  --acao-foco:#ffe4a5;
+ }
+ body:not(.mesa-alto-contraste) :where(section[id^="v-"],dialog,.mesa-acessibilidade-painel,.notificacoes-painel,.mesa-cookies-aviso,#musica-mini)
+ :where(button:not(.link,.dado,.menu-fundo),input[type="submit"],a:is(.guia-abrir,.improviso-atalho)){
+  --controle-fundo:transparent;--controle-tinta:currentColor;
+  --controle-borda:transparent;--controle-relevo:none;
+  border-color:transparent!important;
+  border-radius:12px!important;
+  font-weight:650;
+ }
+ body:not(.mesa-alto-contraste) :where(section[id^="v-"],dialog,.mesa-acessibilidade-painel,.notificacoes-painel,.mesa-cookies-aviso,#musica-mini)
+ :where(button.principal,input[type="submit"],button[data-mesa-acao="principal"]){
+  --controle-fundo:var(--acao-ouro);--controle-tinta:var(--acao-ouro-tinta);
+  --controle-relevo:none;
+ }
+ body:not(.mesa-alto-contraste) :where(section[id^="v-"],dialog)
+ :where(button[data-mesa-acao="perigo"],.mesa-exclusao-conta button,.apagar-ficha,.notificacoes-remover){
+  --controle-fundo:#753b36;--controle-tinta:#fff4ed;--controle-relevo:none;
+ }
+ body:not(.mesa-alto-contraste) :where(section[id^="v-"],dialog,.mesa-acessibilidade-painel)
+ :where(button:is([aria-pressed="true"],[aria-selected="true"]),a[aria-current="page"]){
+  --controle-fundo:var(--acao-selecao);--controle-tinta:var(--acao-selecao-tinta);
+  --controle-relevo:none;font-weight:750;
+ }
+ body:not(.mesa-alto-contraste) :where(section[id^="v-"],dialog,.mesa-acessibilidade-painel,.notificacoes-painel,.mesa-cookies-aviso,#musica-mini)
+ :where(button:disabled,button[aria-disabled="true"],input[type="submit"]:disabled){
+  --controle-fundo:transparent;--controle-tinta:currentColor;
+  --controle-relevo:none;opacity:.48!important;
+ }
+ body:not(.mesa-alto-contraste) :where(section[id^="v-"],dialog) :where(details>summary){
+  background:transparent!important;color:inherit!important;
+  border-color:transparent!important;
+  border-radius:10px!important;padding:11px 12px!important;
+ }
+ body:not(.mesa-alto-contraste) :where(section[id^="v-"],dialog) :where(details[open]>summary){
+  background:#a5b28b1b!important;
+ }
+ body:not(.mesa-alto-contraste) :where(section[id^="v-"],dialog) :where(details>summary)::marker{
+  color:currentColor!important;
+ }
+ body:not(.mesa-alto-contraste) :where(#v-inicio) .mesa-home-card{
+  --controle-fundo:#94bb9b0c;--controle-tinta:var(--mesa-texto);
+  --controle-borda:transparent;--controle-relevo:none;
+  border-radius:16px!important;
+ }
+ body:not(.mesa-alto-contraste) :where(#v-inicio) .mesa-home-destaque{
+  --controle-fundo:#2f4b39;--controle-tinta:var(--mesa-ouro-vivo);
+  --controle-borda:transparent;--controle-relevo:none;
+ }
+ body:not(.mesa-alto-contraste) :where(#solo-jogo) #solo-enviar{
+  --controle-fundo:var(--acao-ouro);--controle-tinta:var(--acao-ouro-tinta);
+ }
+ body:not(.mesa-alto-contraste) :is(#nav .menu-item,.mesa-mobile-nav button,.menu-retrair,.menu-ajuda,.menu-abrir-mobile,.notificacoes-abrir,.mesa-acessibilidade-atalho,#mesa-comunicacao-abrir){
+  border-color:transparent!important;box-shadow:none!important;
+ }
+ body:not(.mesa-alto-contraste) :is(#nav .menu-item,.mesa-mobile-nav button):is([aria-current="page"],[aria-expanded="true"]){
+  border-color:transparent!important;box-shadow:none!important;
+ }
+ /* O foco continua visível, inclusive quando todas as bordas decorativas somem. */
+ body:not(.mesa-alto-contraste) :is(#nav,.mesa-mobile-nav,section[id^="v-"],dialog,.mesa-acessibilidade-painel,.notificacoes-painel,#musica-mini)
+ :is(button,a[href],summary,input,select,textarea):focus-visible,
+ body:not(.mesa-alto-contraste) :is(.menu-retrair,.menu-ajuda,.menu-abrir-mobile,.notificacoes-abrir,.mesa-acessibilidade-atalho,#mesa-comunicacao-abrir):focus-visible{
+  outline:3px solid #f3cf83!important;outline-offset:2px!important;
+  box-shadow:0 0 0 2px #172c23!important;
+ }
+ @media(hover:hover){
+  body:not(.mesa-alto-contraste) :where(section[id^="v-"],dialog,.mesa-acessibilidade-painel,.notificacoes-painel,#musica-mini)
+  :where(button:not(.principal,.mesa-home-card,.link,.dado,[data-mesa-acao="principal"],[data-mesa-acao="perigo"],[aria-pressed="true"],[aria-selected="true"],:disabled,[aria-disabled="true"]),a.guia-abrir):hover{
+   --controle-fundo:#9daf8d24;filter:none;
+  }
+ }
+}
+body:not(.mesa-alto-contraste) :is(.topo,.mesa-mobile-nav){background:var(--mesa-floresta-900);border-color:transparent;box-shadow:none}
+body:not(.mesa-alto-contraste) #nav .mesa-nav-grupo{border-color:transparent;}
+body:not(.mesa-alto-contraste) #nav .mesa-nav-titulo{color:#9caf9d}
+body:not(.mesa-alto-contraste) #nav .menu-item{color:var(--mesa-texto-suave);background:transparent;transform:none}
+body:not(.mesa-alto-contraste) #nav .menu-item[aria-current="page"]{
+ background:#dfc28a1b;color:var(--mesa-ouro-vivo);
+}
+body:not(.mesa-alto-contraste) #nav .menu-item[aria-current="page"] .menu-item-texto{font-weight:800}
+body:not(.mesa-alto-contraste) #nav .menu-item:hover:not([aria-current="page"]){background:#94bb9b15}
+body:not(.mesa-alto-contraste) :is(.menu-retrair,.menu-ajuda,.menu-abrir-mobile,.notificacoes-abrir,.mesa-acessibilidade-atalho,#mesa-comunicacao-abrir){
+ background:var(--mesa-floresta-900);color:var(--mesa-ouro-vivo);border-radius:12px;box-shadow:none;transform:none;
+}
+body:not(.mesa-alto-contraste) .marca-emblema{border-color:transparent;background:#dfc28a15;color:var(--mesa-ouro-suave)}
+body:not(.mesa-alto-contraste) .mesa-mobile-nav button{background:transparent;color:var(--mesa-texto-suave)}
+body:not(.mesa-alto-contraste) .mesa-mobile-nav button[aria-current="page"]{background:#dfc28a1c;color:var(--mesa-ouro-vivo)}
+body:not(.mesa-alto-contraste) :is(#v-inicio .mesa-home-hero,#v-inicio #mesa-busca,#v-inicio #mesa-retomar){border-color:transparent;box-shadow:none}
+body:not(.mesa-alto-contraste) #v-inicio .mesa-home-hero{
+ background:radial-gradient(ellipse at 90% 45%,#536346 0%,transparent 70%),var(--mesa-floresta-900);
+}
+body:not(.mesa-alto-contraste) #v-inicio .mesa-home-card .mesa-home-icone{
+ background:transparent;color:var(--mesa-ouro-suave);
+}
+body:not(.mesa-alto-contraste) #v-inicio .mesa-home-destaque .mesa-home-icone{background:#dfc28a12;color:var(--mesa-ouro-vivo)}
+body:not(.mesa-alto-contraste) #v-inicio .mesa-home-selo{background:#dfc28a1b;border-color:transparent;color:var(--mesa-ouro-vivo)}
+body:not(.mesa-alto-contraste) #v-inicio .mesa-home-card .mesa-home-descricao{color:var(--mesa-texto-suave)}
+body:not(.mesa-alto-contraste) #v-dados .dado{
+ background:#395c4514;border-color:transparent;color:#284132;box-shadow:none;
+}
+body[data-mesa-tema=escuro]:not(.mesa-alto-contraste) #v-dados .dado{
+ background:#dfc28a14;color:var(--mesa-ouro-vivo);
+}
+body:not(.mesa-alto-contraste) :is(#solo-jogo .solo-conversa,#solo-jogo .solo-compositor,#solo-resumo-recursos.solo-hud,#v-campanhas .campanha-painel){
+ background:var(--mesa-floresta-900);border-color:transparent;
+}
+body:not(.mesa-alto-contraste) #solo-jogo .solo-compositor textarea{border-color:#7a907a}
+body:not(.mesa-alto-contraste) #solo-jogo .solo-mensagem.jogador{background:var(--mesa-floresta-800);border-color:transparent}
+body:not(.mesa-alto-contraste) #solo-jogo .solo-mensagem.mestre{
+ background:#fbf3e3;color:#352d22;border-color:transparent;
+}
+body[data-mesa-tema=escuro]:not(.mesa-alto-contraste) #solo-jogo .solo-mensagem.mestre{
+ background:#243a30;color:var(--mesa-texto);border-color:transparent;
+}
+body:not(.mesa-alto-contraste) .biblioteca-card{background:var(--mesa-floresta-850);border-color:transparent}
+body:not(.mesa-alto-contraste) .biblioteca-card-solo{border-color:transparent}
+body:not(.mesa-alto-contraste) .mesa-player-musica{background:var(--mesa-floresta-900);border-color:transparent;box-shadow:none}
+
+/* Espaçamento consistente dos grupos de ação, sem reempilhar a lógica do app. */
+#nav{gap:9px}
+#nav .mesa-nav-itens{gap:7px}
+#nav .mesa-nav-grupo{margin-top:10px;padding-top:6px}
+#nav .menu-item{min-height:48px;padding-block:12px}
+#v-inicio .mesa-home-grade{gap:18px}
+#v-inicio .mesa-home-card{padding-block:20px}
+#v-inicio .mesa-home-ferramentas-titulo{margin-block:30px 15px}
+:is(.acoes,.gerador-modos,.solo-entrada-acoes,.solo-menu-acoes,.solo-compositor-atalhos,.solo-ficha-abas,.ficha-abas,.biblioteca-abas,.biblioteca-acoes,.campanha-abas,.campanha-filtros,.campanha-cartao-acoes,.campanha-mestre-acoes,.pistas-acoes,.pistas-filtros,.sessao-acoes,.sessao-atalhos,.mx-abas,.mestre-atalhos,.improviso-acoes,.avatar-ia-acoes,.notificacoes-acoes,.notificacoes-item-acoes,.mesa-push-acoes,.mesa-acessibilidade-acoes,.mesa-amigo-acoes,.mesa-comunicacao-atalhos,.admin-abas,.tutorial-acoes,.mesa-player-botoes){
+ gap:12px 14px;
+}
+#v-personagens .ficha-abas,#solo-personagem-dialog .solo-ficha-abas,#v-campanhas :is(.campanha-abas,.campanha-filtros){gap:12px}
+#v-dados #dados{gap:12px}
+#solo-jogo .solo-topo-acoes{gap:8px;flex-wrap:wrap}
+#solo-jogo .solo-compositor-opcoes{gap:10px}
+#solo-jogo .solo-compositor-atalhos{gap:10px}
+#solo-jogo .solo-compositor-linha{gap:12px}
+#solo-jogo .solo-compositor{gap:13px}
+#solo-jogo .solo-teste{gap:12px}
+#solo-jogo .solo-conversa{margin-block:3px}
+.mesa-acessibilidade-painel{gap:15px}
+@media(max-width:850px){
+ body:not(.mesa-sem-sessao)>main{padding-inline:clamp(15px,4vw,24px)}
+ #nav .menu-item{min-height:50px;padding-block:12px}
+ #nav .mesa-nav-itens{gap:8px}
+ #nav .mesa-nav-grupo{margin-top:14px}
+ .mesa-mobile-nav{gap:5px;padding:9px 7px calc(9px + env(safe-area-inset-bottom,0px))}
+ .mesa-mobile-nav button{min-height:48px;padding:4px 1px;gap:5px;border-radius:11px}
+ .mesa-mobile-nav button small{font-size:clamp(.65rem,2.8vw,.73rem);line-height:1.15;white-space:normal;overflow-wrap:anywhere;text-align:center}
+ .mesa-acessibilidade{bottom:calc(80px + env(safe-area-inset-bottom,0px))}
+ body:not(.mesa-sem-sessao)>main{padding-bottom:calc(138px + env(safe-area-inset-bottom,0px))}
+ #v-inicio .mesa-home-hero{padding:20px 16px;margin-bottom:26px;gap:8px}
+ #v-inicio .mesa-home-hero .mesa-portal-arte img{max-width:94px}
+ #v-inicio .mesa-home-grade{gap:15px}
+ #solo-jogo .solo-topo-acoes{gap:7px}
+ #solo-jogo .solo-compositor{gap:12px;padding:12px}
+ #solo-jogo #solo-enviar{width:48px;height:48px}
+ #v-campanhas .campanha-abas{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #v-campanhas .campanha-filtros{gap:10px}
+ #v-personagens .ficha-abas button,#v-campanhas :is(.campanha-abas,.campanha-filtros) button{padding:10px 8px}
+ .mesa-player-musica[data-compacto="true"] .mesa-player-botoes{gap:8px}
+}
+@media(max-width:505px){
+ /* Uma coluna intencional, como uma lista de ferramentas; sem dois alvos apertados. */
+ #v-inicio .mesa-home-grade:not(.mesa-home-modos),#v-inicio .mesa-home-modos{
+  grid-template-columns:minmax(0,1fr);gap:15px;margin:0 0 28px;
+ }
+ #v-inicio .mesa-home-modos .mesa-home-destaque,#v-inicio .mesa-home-modos .mesa-home-card[data-mesa-destino=campanhas]{grid-area:auto}
+ #v-inicio .mesa-home-modos .mesa-home-card,#v-inicio .mesa-home-grade:not(.mesa-home-modos) .mesa-home-card{
+  display:grid;align-items:center;grid-template-columns:42px minmax(0,1fr);gap:5px 14px;
+  min-height:86px;padding:17px 32px 17px 14px;
+ }
+ #v-inicio .mesa-home-card .mesa-home-icone{
+  grid-column:1;grid-row:1/span 3;width:40px;height:40px;
+ }
+ #v-inicio .mesa-home-card :is(strong,.mesa-home-descricao,.mesa-home-selo){grid-column:2}
+ #v-inicio .mesa-home-card strong{font-size:1.04rem;line-height:1.35}
+ #v-inicio .mesa-home-card .mesa-home-descricao{font-size:.88rem!important;line-height:1.48}
+ #v-inicio .mesa-home-modos .mesa-home-destaque{min-height:118px}
+ #v-inicio .mesa-home-destaque strong{font-size:1.15rem}
+ #v-inicio .mesa-home-seta{right:15px;top:23px}
+ #v-gerador .gerador-modos,.solo-entrada-acoes{gap:13px}
+ #v-gerador .gerador-modos .gerador-modo,.solo-entrada-acoes>button{flex:1 1 100%;min-height:48px}
+ #v-personagens .ficha-abas,#solo-personagem-dialog .solo-ficha-abas{gap:10px}
+ #v-dados #dados{gap:12px}
+ .mesa-acessibilidade-acoes,.mesa-comunicacao-atalhos{gap:12px}
+ .mesa-acessibilidade-painel{padding:15px}
+}
+@media(max-width:360px){
+ #solo-jogo .solo-topo-acoes{gap:5px}
+ .mesa-mobile-nav{gap:3px;padding-inline:5px}
+ #v-inicio .mesa-home-modos .mesa-home-card,#v-inicio .mesa-home-grade:not(.mesa-home-modos) .mesa-home-card{
+  grid-template-columns:34px minmax(0,1fr);gap:5px 10px;padding-inline:10px 28px;
+ }
+}
+
+@media(forced-colors:active){
+ @layer mesa-controles{
+  body:not(.mesa-alto-contraste) :is(#nav,.mesa-mobile-nav,section[id^="v-"],dialog,.mesa-acessibilidade-painel,.notificacoes-painel,#musica-mini)
+  :is(button,a[href],summary,input,select,textarea):focus-visible,
+  body:not(.mesa-alto-contraste) :is(.menu-retrair,.menu-ajuda,.menu-abrir-mobile,.notificacoes-abrir,.mesa-acessibilidade-atalho,#mesa-comunicacao-abrir):focus-visible{
+   outline-color:Highlight!important;box-shadow:none!important;
+  }
+ }
+}
