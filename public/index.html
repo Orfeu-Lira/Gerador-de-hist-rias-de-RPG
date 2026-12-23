@@ -33,11 +33,12 @@
   <link rel="stylesheet" href="./mesa-extras.css?v=2">
   <link rel="stylesheet" href="./mesa-retomar.css?v=1">
   <link rel="stylesheet" href="./mesa-busca.css?v=1">
+  <link rel="stylesheet" href="./mesa-experiencia.css?v=1">
 </head>
 <body class="mesa-sem-sessao tela-acesso">
 <div id="mesa-abertura" class="mesa-intro" aria-hidden="true" inert>
   <div class="mesa-intro-centro">
-    <div class="mesa-intro-selo">✦</div>
+    <div class="mesa-intro-selo"><img src="./icons/portal-d20.svg?v=2" alt="" width="160" height="136"></div>
     <div class="mesa-intro-nome">MESA</div>
     <div class="mesa-intro-legenda">Seu portal de aventuras</div>
     <div class="mesa-intro-linha"></div>
@@ -87,8 +88,8 @@
   <!-- Gerador disponível somente após autenticação. -->
   <div id="mesa-conteudo" tabindex="-1" aria-label="Conteúdo da página"></div>
   <section id="v-gerador" hidden>
-    <div class="hero mesa-gerador-hero"><div class="hero-copia"><span class="sobretitulo">✧ O ATELIÊ DE AVENTURAS</span><h1>Grandes histórias <em>começam aqui.</em></h1><p>Transforme uma ideia em uma jornada inesquecível. Escolha o mundo, reúna seu grupo e deixe a imaginação conduzir o próximo capítulo.</p><div class="hero-tracos"><span>✦ Histórias com IA</span><span>✦ Feito para mestres</span><span>✦ Suas aventuras salvas</span></div></div><div class="hero-arte" aria-hidden="true"><span>✧</span></div></div>
-    <div class="secao-intro"><span class="sobretitulo">01 / CRIAÇÃO</span><h2>Gerador de aventuras e NPCs</h2><p>Crie uma história completa ou desenvolva apenas um personagem para a sua campanha.</p></div>
+    <div class="hero mesa-gerador-hero"><div class="hero-copia"><h1>Grandes histórias <em>começam aqui.</em></h1><p>Transforme uma ideia em uma jornada inesquecível. Escolha o mundo, reúna seu grupo e deixe a imaginação conduzir o próximo capítulo.</p><div class="hero-tracos"><span>✦ Histórias com IA</span><span>✦ Feito para mestres</span><span>✦ Suas aventuras salvas</span></div></div><div class="hero-arte" aria-hidden="true"><span>✧</span></div></div>
+    <div class="secao-intro"><h2>Gerador de aventuras e NPCs</h2><p>Crie uma história completa ou desenvolva apenas um personagem para a sua campanha.</p></div>
     <div class="gerador-modos" role="group" aria-label="O que deseja gerar?">
       <button type="button" id="modo-aventura" aria-pressed="true" class="gerador-modo ativo">✦ Aventura completa</button>
       <button type="button" id="modo-npc" aria-pressed="false" class="gerador-modo">♙ Apenas NPC</button>
@@ -1070,9 +1071,13 @@
       </div>
       <label for="mesa-velocidade-voz">Velocidade da leitura</label>
       <select id="mesa-velocidade-voz"><option value="0.75">Mais devagar (0,75×)</option><option value="1" selected>Normal (1×)</option><option value="1.25">Mais rápido (1,25×)</option></select>
+      <fieldset class="mesa-a11y-grupo"><legend>Leitura e aparência</legend>
       <label class="mesa-acessibilidade-check"><input type="checkbox" id="mesa-fonte-grande"> Aumentar tamanho dos textos</label>
       <label class="mesa-acessibilidade-check"><input type="checkbox" id="mesa-alto-contraste"> Alto contraste</label>
       <label class="mesa-acessibilidade-check"><input type="checkbox" id="mesa-reduzir-movimento"> Reduzir animações</label>
+      <label class="mesa-acessibilidade-check"><input type="checkbox" id="mesa-leitura-confortavel"> Espaçamento confortável para leitura</label>
+      </fieldset>
+      <button type="button" id="mesa-a11y-restaurar">Restaurar preferências</button>
 
       <p id="mesa-acessibilidade-status" class="suave" role="status" aria-live="polite">As opções são salvas neste dispositivo.</p>
     </section>
@@ -1125,7 +1130,7 @@
   </form>
   <p id="pistas-editor-status" class="campanha-estado" role="status"></p>
 </dialog>
-<dialog id="campanha-ficha-dialog" class="solo-dialog"><div class="solo-dialog-topo"><h2>Criar ficha para a mesa</h2><button id="campanha-ficha-fechar" type="button" aria-label="Fechar">×</button></div><form id="campanha-ficha-nova" class="formulario"><label for="campanha-ficha-nome">Nome</label><input id="campanha-ficha-nome" required maxlength="100"><label for="campanha-ficha-classe">Classe D&D</label><select id="campanha-ficha-classe"></select><label for="campanha-ficha-especie">Espécie</label><input id="campanha-ficha-especie" maxlength="70"><label for="campanha-ficha-antecedente">Antecedente</label><input id="campanha-ficha-antecedente" maxlength="70"><label for="campanha-ficha-cenario">Cenário</label><select id="campanha-ficha-cenario"><option>Fantasia épica</option><option>Fantasia sombria</option></select><div id="campanha-ficha-previa"></div><p class="suave">A ficha inicial usa as sugestões de atributos e equipamentos do Mesa para a classe escolhida. Revise os itens com o mestre; personalize depois em Personagens. Outros sistemas podem usar o editor completo.</p><label><input id="campanha-ficha-publica" type="checkbox"> Compartilhar ficha nesta mesa</label><button class="principal" type="submit">Criar e vincular</button><button id="campanha-ficha-editor" type="button">Abrir editor completo de fichas</button></form></dialog><script src="./solo-recomendacoes.js?v=1"></script><script src="./campanha-conversa.js?v=1"></script><script src="./discord-voz.js?v=1"></script><script src="./campanha-mestre.js?v=2"></script><script src="./mesa-player-youtube.js?v=1"></script><script src="./mesa-improviso.js?v=1"></script><script src="./campanha-sessao.js?v=1"></script><script src="./campanha-pistas.js?v=1"></script><script src="./campanha-zonas.js?v=1"></script><script src="./mesa-extras.js?v=2"></script><script src="./mesa-retomar.js?v=1"></script><script src="./mesa-busca.js?v=1"></script><script src="./app.js?v=recuperacao77"></script><script src="./mesa-push.js?v=1"></script>
+<dialog id="campanha-ficha-dialog" class="solo-dialog"><div class="solo-dialog-topo"><h2>Criar ficha para a mesa</h2><button id="campanha-ficha-fechar" type="button" aria-label="Fechar">×</button></div><form id="campanha-ficha-nova" class="formulario"><label for="campanha-ficha-nome">Nome</label><input id="campanha-ficha-nome" required maxlength="100"><label for="campanha-ficha-classe">Classe D&D</label><select id="campanha-ficha-classe"></select><label for="campanha-ficha-especie">Espécie</label><input id="campanha-ficha-especie" maxlength="70"><label for="campanha-ficha-antecedente">Antecedente</label><input id="campanha-ficha-antecedente" maxlength="70"><label for="campanha-ficha-cenario">Cenário</label><select id="campanha-ficha-cenario"><option>Fantasia épica</option><option>Fantasia sombria</option></select><div id="campanha-ficha-previa"></div><p class="suave">A ficha inicial usa as sugestões de atributos e equipamentos do Mesa para a classe escolhida. Revise os itens com o mestre; personalize depois em Personagens. Outros sistemas podem usar o editor completo.</p><label><input id="campanha-ficha-publica" type="checkbox"> Compartilhar ficha nesta mesa</label><button class="principal" type="submit">Criar e vincular</button><button id="campanha-ficha-editor" type="button">Abrir editor completo de fichas</button></form></dialog><script src="./solo-recomendacoes.js?v=1"></script><script src="./campanha-conversa.js?v=1"></script><script src="./discord-voz.js?v=1"></script><script src="./campanha-mestre.js?v=2"></script><script src="./mesa-player-youtube.js?v=1"></script><script src="./mesa-improviso.js?v=1"></script><script src="./campanha-sessao.js?v=1"></script><script src="./campanha-pistas.js?v=1"></script><script src="./campanha-zonas.js?v=1"></script><script src="./mesa-extras.js?v=2"></script><script src="./mesa-retomar.js?v=1"></script><script src="./mesa-busca.js?v=1"></script><script src="./app.js?v=recuperacao77"></script><script src="./mesa-push.js?v=1"></script><script src="./mesa-experiencia.js?v=1"></script>
 
 </body>
 </html>
