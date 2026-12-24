@@ -1,8 +1,8 @@
 {
   "id": "/",
-  "name": "Mesa — Aventuras e RPG",
+  "name": "Mesa — RPG de mesa",
   "short_name": "Mesa RPG",
-  "description": "Crie aventuras, organize fichas e jogue RPG com o Mesa.",
+  "description": "Jogue RPG de mesa, organize campanhas, personagens e sessões.",
   "lang": "pt-BR",
   "start_url": "/",
   "scope": "/",

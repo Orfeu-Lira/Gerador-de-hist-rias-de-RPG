@@ -1,5 +1,6 @@
 'use strict';
 const xp=require('./xp');
+const mesa5e=require('./public/mesa-5e');
 const evolucao=require('./evolucao-nivel');
 const grimorio=require('./grimorio');
 const vida={Bárbaro:[12,7],Guerreiro:[10,6],Paladino:[10,6],Patrulheiro:[10,6],Bardo:[8,5],Clérigo:[8,5],Druida:[8,5],Monge:[8,5],Ladino:[8,5],Bruxo:[8,5],Feiticeiro:[6,4],Mago:[6,4]};
@@ -39,7 +40,7 @@ function premiar(h,{campanhaId,turno,origem='solo',agora=new Date().toISOString(
 }
 function estado(p,c={},modo='padrao'){
  if(!p)return null;const d=p.dados||{},dnd=d.edicao==='2024',exp=xp.estado(p),nivel=dnd?exp.nivel:Math.min(20,1+Math.floor(Math.sqrt(Math.max(0,exp.total)/100)));
- const mod=Math.floor((Number(d.atributos?.con??10)-10)/2),[faces,fixo]=Object.hasOwn(vida,d.classe)?vida[d.classe]:[8,5];
+ const mod=Math.floor((Number(mesa5e.atributosFinais(d)?.con??10)-10)/2),[faces,fixo]=Object.hasOwn(vida,d.classe)?vida[d.classe]:[8,5];
  const pvMax=dnd?Math.max(1,faces+mod)+(nivel-1)*Math.max(1,fixo+mod):20+(nivel-1)*5,manaMax=modo==='mana'?10+(nivel-1)*5:0;
  const atual=(v,max,old)=>!int(v,0,10000)||!int(old,0,10000)?max:clamp(v+(v>0?Math.max(0,max-old):0),0,max);
  return {nivel,pv:atual(c.pv,pvMax,c.pvMax),pvMax,mana:manaMax?(c.manaMax===0?manaMax:atual(c.mana,manaMax,c.manaMax)):0,manaMax,...(({itens,habilidades})=>({itens,habilidades}))(colecao(p)),modo,dnd,grimorio:grimorio.estado(p,c,nivel,modo),praticaPendente:typeof c.praticaPendente==='string'?c.praticaPendente:null};

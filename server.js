@@ -19,6 +19,7 @@ const { query, pool } = require('./postgres');
 const { waitUntil } = require('@vercel/functions');
 const recuperacaoModulo = require('./mesa-recuperacao');
 const xpMesa=require('./xp');
+const mesa5e=require('./public/mesa-5e');
 const recursosRpg=require('./recursos-rpg');
 const soloHistorico=require('./solo-historico');
 const soloDiario=require('./solo-diario');
@@ -1243,7 +1244,7 @@ app.post('/api/solo/campanhas',asyncHandler(async(req,res)=>{
  let preferencias;
  try{preferencias=preferenciasSolo.validar(req.body?.preferencias);}
  catch{return res.status(400).json({erro:'Preferências da aventura inválidas.'});}
- const personagemId=req.body?.personagemId==null?null:soloId(req.body.personagemId),progressao=req.body?.progressao??'xp',modoRecursos=req.body?.modoRecursos??'mana';
+ const personagemId=req.body?.personagemId==null?null:soloId(req.body.personagemId),progressao=req.body?.progressao??'xp',modoRecursos=req.body?.modoRecursos??'padrao';
  if(!['padrao','mana'].includes(modoRecursos))return res.status(400).json({erro:'Modo de recursos inválido.'});
  if((req.body?.personagemId!=null&&!personagemId)||!['xp','marcos','nenhuma'].includes(progressao))return res.status(400).json({erro:'Progressão inválida.'});
  const personagem=personagemId?(await query('SELECT id,nome,dados,xp,aquisicoes_rpg FROM public.personagens_dnd WHERE id=$1 AND usuario_id=$2',[personagemId,u.id])).rows[0]:null;
@@ -1588,7 +1589,7 @@ function validarFichaDnd(dados) {
       typeof dados.especie !== 'string' || dados.especie.length > 70 ||
       typeof dados.antecedente !== 'string' || dados.antecedente.length > 70 ||
       typeof dados.notas !== 'string' || dados.notas.length > 1500) return false;
-  const cenarios = ['','Piratas e mares','Fantasia épica','Fantasia sombria','Investigação','Terror','Ficção científica'];
+  const cenarios = ['','Piratas e mares','D&D clássico','Fantasia épica','Fantasia sombria','Investigação','Terror','Ficção científica'];
   const especialidadesPorCenario = {
     'Piratas e mares':['Capitão','Navegador','Artilheiro','Médico de bordo','Espião do porto','Caçador de tesouros'],
     'Fantasia épica':['Cavaleiro','Guardião','Batedor','Diplomata','Erudito arcano','Curandeiro itinerante'],
@@ -1610,14 +1611,14 @@ function validarFichaDnd(dados) {
     if (!generosNarrativos.includes(dados.cenario)) return false;
     if (!dados.especialidade || dados.classe || dados.nivel !== 1) return false;
     // Narrativas não usam point buy nem HP de D&D. Os atributos não são necessários.
-    if (dados.atributos !== undefined) return false;
+    if (dados.atributos !== undefined || dados.regras5e !== undefined) return false;
     return true;
   }
   if (!dados.atributos || typeof dados.atributos !== 'object') return false;
   const valores = CHAVES_DND.map(k => dados.atributos[k]);
   if (!valores.every(v => Number.isInteger(v) && Object.hasOwn(CUSTOS_DND,v))) return false;
   const custo = valores.reduce((s,v) => s+CUSTOS_DND[v],0);
-  return custo <= 27;
+  return custo <= 27 && (dados.regras5e===undefined || (Object.hasOwn(mesa5e.classes,dados.classe) && mesa5e.validar(dados.regras5e,dados.classe)));
 }
 // Avatar privado no Supabase Storage. A chave de serviço fica SOMENTE no servidor.
 const avatarConfigurado=()=>Boolean(process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY);
@@ -1715,7 +1716,7 @@ app.get('/api/personagens/:id/xp',asyncHandler(async(req,res)=>{
 }));
 app.post('/api/personagens',asyncHandler(async(req,res)=>{
   const u=await atual(req);if(!u) return res.status(401).json({erro:'Entre na sua conta para salvar uma ficha.'});
-  const dados=req.body?.dados;if(!validarFichaDnd(dados)) return res.status(400).json({erro:'Ficha inválida. Use atributos base entre 8 e 15 e até 27 pontos.'});
+  const dados=req.body?.dados;if(!validarFichaDnd(dados)) return res.status(400).json({erro:'Ficha inválida. Confira classe, atributos base (8 a 15, até 27 pontos), bônus de antecedente e defesa.'});
   if (dados.aventuraId) {
     const a=await query('SELECT 1 FROM public.aventuras WHERE id=$1 AND usuario_id=$2',[dados.aventuraId,u.id]);
     if(!a.rowCount) return res.status(400).json({erro:'A aventura selecionada não está disponível na sua conta.'});

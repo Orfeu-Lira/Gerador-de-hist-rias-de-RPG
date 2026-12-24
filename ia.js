@@ -180,7 +180,7 @@ function validarTesteIA(t){
   tipo,extraQuantidade,extraLados,critico,vantagem};
 }
 async function narrarSolo({genero,tom,premissa,resumo,historico,acao,tipo,inicio,recursos=null,uso=null,companheiros=[],personagem=null,preferencias=null}) {
-  const atributos = personagem?.dados?.edicao === '2024' ? personagem.dados.atributos : null;
+  const atributos = personagem?.dados?.edicao === '2024' ? require('./public/mesa-5e').atributosFinais(personagem.dados) : null;
   const prompt = [
     'Você é um mestre narrador de RPG solo, em português brasileiro.',
     'Retorne exclusivamente JSON com campos narracao e resumo, teste opcional, conquista (categoria ou null) e efeitos (objeto ou null).',
@@ -204,7 +204,7 @@ async function narrarSolo({genero,tom,premissa,resumo,historico,acao,tipo,inicio
     'No D&D clássico, dano crítico duplica os DADOS de dano, inclusive os adicionais, mas não os modificadores. Use critico=true SOMENTE se o dano for explicitamente de um acerto crítico confirmado, nunca aleatoriamente.',
     'Para dano e cura, dificuldade deve ser null. Nunca invente os resultados: a rolagem é calculada pelo servidor.',
     'Se não houver teste, teste deve ser null. Se o último turno relatou uma rolagem, NUNCA peça novamente o mesmo teste: use o resultado e a dificuldade para narrar o sucesso ou falha.',
-    'Evite assumir D&D; use d20 em testes narrativos como padrão, explicando o número de faces e possíveis modificadores.',
+    'Quando houver ficha D&D 2024, siga a base da quinta edição revisada. Sem ficha ou em sistema narrativo, adapte os testes à campanha sem inventar estatísticas oficiais.',
     require('./solo-preferencias').instrucoes(preferencias) || 'Faça 2 a 5 parágrafos curtos de narração, encerrando com oportunidade para ação livre.',
     'Encerre a narração com oportunidade para ação livre.',
     'O resumo de até 2800 caracteres deve registrar eventos persistentes, personagens, lugares, decisões, missão e situação atual.',

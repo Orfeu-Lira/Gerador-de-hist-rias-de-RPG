@@ -62,16 +62,16 @@
  if(inicio){
   const modos=inicio.querySelectorAll('.mesa-home-modos .mesa-home-card');
   // Classes semânticas de apresentação; os botões e seus eventos continuam os originais.
-  ['solo','campanhas','gerador','npc'].forEach((destino,i)=>{if(modos[i])modos[i].dataset.mesaDestino=destino;});
+  // Os destinos são atribuídos diretamente ao criar os atalhos.
   const hero=inicio.querySelector('.mesa-home-hero');
   const titulo=hero?.querySelector('h1');
   if(titulo){
-   const em=document.createElement('em');em.textContent='aventura';
-   titulo.replaceChildren('Sua próxima ',em,'.');
+   const em=document.createElement('em');em.textContent='mesa de RPG';
+   titulo.replaceChildren('Sua ',em,'.');
   }
   const legenda=hero?.querySelector('.sobretitulo');
   if(legenda)legenda.textContent='MESA · RPG DE MESA';
   const intro=hero?.querySelector('p');
-  if(intro)intro.textContent='Jogue sozinho, reúna seu grupo ou prepare a próxima história.';
+  if(intro)intro.textContent='Organize campanhas, fichas e sessões com as regras da quinta edição. Use IA apenas quando desejar.';
  }
 })();
