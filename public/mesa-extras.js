@@ -3,7 +3,7 @@
  'use strict';
  const rotas=Object.freeze({
   ritmo:'/mesa-extras-ritmo.js?v=1',
-  jogador:'/mesa-extras-jogador.js?v=1',
+  jogador:'/mesa-extras-jogador.js?v=2',
   viagem:'/mesa-extras-viagem.js?v=1',
   bastidores:'/mesa-extras-bastidores.js?v=1',
   backup:'/mesa-extras-backup.js?v=1'

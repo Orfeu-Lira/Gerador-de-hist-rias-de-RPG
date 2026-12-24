@@ -341,6 +341,7 @@ window.addEventListener('popstate',ev=>{
   desenharMenuMobile(Boolean(estado?.mesaMenu && eu.logado));
 });
 function mostrar(tela, restaurando=false, opcoes={}) {
+  if(mesaTelaVisivel!==tela)window.MesaDadosGesto?.cancelar();
   if(!TELAS.includes(tela))return;
   const retomarSolo=tela==='solo'&&mesaTelaVisivel==='musica'&&mesaAntesDaMusica==='solo'&&soloCampanhaId&&!$('solo-jogo').hidden;
   pararJornada();
@@ -1218,6 +1219,8 @@ function soloAdicionarTeste(art,teste,numero,confirmarModificador=false){
  botao.onclick=async()=>{
   if(soloOcupado||!soloCampanhaId)return;
   const campanha=soloCampanhaId;
+  if(window.MesaDadosGesto&&!(await window.MesaDadosGesto.preparar({faces,quantidade:teste.vantagem&&teste.vantagem!=='normal'?2:(critico?q*2:q),rotulo:formula,tipo:'Teste do Mestre Solo'})))return;
+  if(soloOcupado||campanha!==soloCampanhaId||mesaTelaVisivel!=='solo'||!botao.isConnected||botao.disabled)return;
   soloOcupado=true;botao.disabled=true;$('solo-enviar').disabled=true;$('solo-voltar').disabled=true;
   const animacao=iniciarAnimacaoDado(palco,faces,critico?q*2:q);
   acessibilidadeSomDado();
@@ -1826,7 +1829,12 @@ $('dados-preparar-dano').onclick=()=>{
 
 [4,6,8,10,12,20,100].forEach(lados=>{
  const botao=el('button','d'+lados,'dado');botao.type='button';
- botao.onclick=()=>dadosRolar(lados);
+ botao.onclick=async()=>{
+  const quantidade=Number($('qtd').value),tipo=$('dados-tipo').value;
+  const q=tipo==='dano'&&$('dados-critico').checked?quantidade*2:['ataque','teste'].includes(tipo)&&$('dados-vantagem').value!=='normal'?2:quantidade;
+  if(window.MesaDadosGesto&&!(await window.MesaDadosGesto.preparar({faces:lados,quantidade:q,tipo:'Oráculo dos dados'})))return;
+  if(mesaTelaVisivel==='dados'&&!botao.disabled)dadosRolar(lados);
+ };
  dadosBotoes.push({lados,botao});$('dados').appendChild(botao);
 });
 dadosTipoAtualizar();
@@ -3563,7 +3571,15 @@ function campanhaPintarRodada(d){
 async function campanhaDisponibilidade(disponivel,apelido){const id=campanhaId,v=campanhaVersao;if(!id)return;if(!disponivel&&(apelido||campanhaRodadaDados?.fase==='testes')&&!confirm('Marcar '+(apelido||'você')+' como ausente? '+(campanhaRodadaDados?.fase==='testes'?'O teste pendente será dispensado sem recompensa.':'A rodada não aguardará esta pessoa.')))return;try{await api(campanhaBase+'/'+id+'/disponibilidade','POST',{disponivel,...(apelido?{apelido}:{})});if(v!==campanhaVersao)return;await atualizarCampanha();if(campanhaIniciada&&campanhaRodadaDados?.pronta&&!campanhaIABusy)await campanhaNarrar();}catch(e){if(v===campanhaVersao)campanhaStatus(e.message);}}
 $('campanha-disponibilidade').onclick=()=>{const j=campanhaRodadaDados?.jogadores.find(x=>x.eu);if(j)campanhaDisponibilidade(!j.disponivel);};
 $('campanha-passar').onclick=()=>{if(!campanhaBloqueada&&confirm('Confirmar que você passa a vez nesta rodada?'))enviarEventoCampanha({tipo:'acao',texto:'Passou a vez.',passouVez:true});};
-$('campanha-teste-rolar').onclick=()=>{const j=campanhaRodadaDados?.jogadores.find(x=>x.eu);if(j?.teste&&!j.feito&&!campanhaIABusy&&!campanhaEnviando)enviarEventoCampanha({tipo:'dado',faces:j.teste.config.lados});};
+$('campanha-teste-rolar').onclick=async()=>{
+ const j=campanhaRodadaDados?.jogadores.find(x=>x.eu),id=campanhaId,v=campanhaVersao,b=$('campanha-teste-rolar');
+ if(!j?.teste||j.feito||campanhaIABusy||campanhaEnviando||b.disabled||!id)return;
+ const c=j.teste.config,assinatura=JSON.stringify(j.teste),fase=campanhaRodadaDados.fase;
+ if(window.MesaDadosGesto&&!(await window.MesaDadosGesto.preparar({faces:c.lados,quantidade:c.vantagem!=='normal'?2:c.quantidade*(c.critico?2:1),rotulo:$('campanha-teste-calculo').textContent,tipo:'Teste da campanha'})))return;
+ const atual=campanhaRodadaDados?.jogadores.find(x=>x.eu);
+ if(id!==campanhaId||v!==campanhaVersao||mesaTelaVisivel!=='campanhas'||campanhaEncerrada||campanhaIABusy||campanhaEnviando||b.disabled||!atual?.teste||atual.feito||campanhaRodadaDados.fase!==fase||JSON.stringify(atual.teste)!==assinatura){if(id===campanhaId)campanhaStatus('O teste mudou. Confira o teste atual antes de rolar.');return;}
+ enviarEventoCampanha({tipo:'dado',faces:c.lados});
+};
 function campanhaFichaPrevia(){const classe=$('campanha-ficha-classe').value,s=sugestoesDnd[classe],cenario=$('campanha-ficha-cenario').value,alvo=$('campanha-ficha-previa');alvo.replaceChildren();if(!s)return;const a=s.valores,vida=classesVidaDnd[classe][0]+Math.floor((a[2]-10)/2);alvo.append(el('strong','Nível 1 · '+vida+' PV · 0 XP'),el('p',atributosDnd.map(([k,n],i)=>n+' '+a[i]).join(' · ')),el('strong','Inventário inicial'));for(const item of [...new Set([...(kitsDnd[classe]||[]),...(kitPorCenario[cenario]||[])])])alvo.append(el('p','• '+item));}
 $('campanha-ficha-classe').onchange=campanhaFichaPrevia;$('campanha-ficha-cenario').onchange=campanhaFichaPrevia;
 function campanhaPintarGrupo(d){
@@ -3688,7 +3704,14 @@ $('campanha-sair').onclick=()=>acaoMembroCampanha(campanhaMestre?'encerrar':'sai
 $('campanha-voltar').onclick=()=>{limparCampanha();iniciarCampanhas();$('campanhas-titulo').focus({preventScroll:true});};
 $('campanhas-atualizar').onclick=carregarCampanhas;
 $('campanha-evento').onsubmit=async ev=>{ev.preventDefault();if(campanhaIA&&campanhaBloqueada)return;const b=ev.currentTarget.querySelector('button[type=submit]'),campo=$('campanha-texto'),texto=campo.value.trim();if(!texto)return;campo.readOnly=true;b.disabled=true;const tipo=$('campanha-tipo').value,det=detectarCinema(texto),efeito=tipo==='narracao'?($('campanha-efeito').value==='auto'?det.efeito:$('campanha-efeito').value):'nenhum',cor=$('campanha-cor').value==='auto'?det.cor:$('campanha-cor').value;try{await enviarEventoCampanha({tipo,texto,efeito,cor,habilidadeId:tipo==='acao'&&!campanhaMestre&&!campanhaIA?$('campanha-pratica').value||null:null,usoRecurso:campanhaIA&&tipo==='acao'?$('campanha-uso').value||null:null});}finally{campo.readOnly=false;b.disabled=campanhaEncerrada||campanhaBloqueada;}};
-$('campanha-rolar').onclick=async()=>{if(campanhaIA)return;const b=$('campanha-rolar');b.disabled=true;try{await enviarEventoCampanha({tipo:'dado',faces:Number($('campanha-dado').value),quantidade:Number($('campanha-dado-quantidade').value),modificador:Number($('campanha-dado-modificador').value)});}finally{b.disabled=campanhaEncerrada||campanhaBloqueada;}};
+$('campanha-rolar').onclick=async()=>{
+ const b=$('campanha-rolar'),id=campanhaId,v=campanhaVersao;
+ if(campanhaIA||campanhaEncerrada||campanhaEnviando||!id||b.disabled)return;
+ const d={tipo:'dado',faces:Number($('campanha-dado').value),quantidade:Number($('campanha-dado-quantidade').value),modificador:Number($('campanha-dado-modificador').value)};
+ if(window.MesaDadosGesto&&!(await window.MesaDadosGesto.preparar({faces:d.faces,quantidade:d.quantidade,rotulo:d.quantidade+'d'+d.faces+(d.modificador?' '+(d.modificador>0?'+':'−')+' '+Math.abs(d.modificador):''),tipo:'Rolagem para a mesa'})))return;
+ if(id!==campanhaId||v!==campanhaVersao||mesaTelaVisivel!=='campanhas'||campanhaIA||campanhaEncerrada||campanhaEnviando||b.disabled)return;
+ b.disabled=true;try{await enviarEventoCampanha(d);}finally{if(v===campanhaVersao)b.disabled=campanhaEncerrada||campanhaBloqueada;}
+};
 function iniciarCampanhas(){if(campanhaFichaRetorno){const r=campanhaFichaRetorno;campanhaFichaRetorno=null;if(r.sessao===eu.perfilSessao)abrirCampanha(r.id).catch(e=>campanhaStatus(e.message));}if(!campanhaTimer)campanhaTimer=setInterval(()=>{if(mesaTelaVisivel!=='campanhas'||document.hidden||!navigator.onLine)return;if(campanhaId){if(!campanhaEncerrada){atualizarCampanha();mesaQuadroPistas.atualizar();mesaMapaZonas.atualizar();}}else if(Date.now()-campanhaListaUltima>=20000)carregarCampanhas();},5000);if(!campanhaId){carregarCampanhas();campanhaCarregarOrigens().catch(e=>campanhaStatus(e.message));}}
 // ---- Conta e recuperação de acesso ----
 const formulariosConta = ['f-login','f-cadastro','f-recuperar','f-redefinir'];
