@@ -62,3 +62,43 @@ test('rotas preservam a privacidade do mapa em arquivo, para convidados e ao blo
  assert.match(f.q[2][0],/INSERT INTO public.mesa_campanha_mapa_zonas/);
  assert.equal(f.q[2][1][0],'50');
 });
+
+test('névoa filtra os locais e peças na resposta, não somente na interface',()=>{
+ const secreta={acao:'nova-zona',id:zona2,nome:'Cripta secreta',oculta:true};
+ const q0=fazer(fazer(inicial(),portao).mapa,secreta).mapa;
+ const q1=fazer(q0,{acao:'nova-peca',id:npc,nome:'Guardião secreto',tipo:'npc'}).mapa;
+ const q2=fazer(q1,mover(npc,zona2,'peca')).mapa;
+ const player=estado(q2,membros,false,false,'220022');
+ assert.equal(player.zonas.length,1);
+ assert.equal(player.pecas.length,membros.length);
+ for(const segredo of [zona2,npc,'Cripta secreta','Guardião secreto'])assert.ok(!JSON.stringify(player).includes(segredo));
+ const host=estado(q2,membros,true,false,'110011');
+ assert.equal(host.zonas.find(z=>z.id===zona2).oculta,true);
+ assert.equal(host.pecas.find(p=>p.id===npc).zona,zona2);
+ assert.deepEqual(fazer(q2,mover('lyra',zona2),false,'220022'),fazer(q2,mover('lyra','774e9696-df5d-4b7c-a7d0-045301e3f770'),false,'220022'));
+ assert.equal(fazer(q2,mover('lyra',zona2)).status,409);
+ const clima={acao:'config-zona',id:zona2,clima:'neve',luz:'noite',oculta:false};
+ assert.equal(fazer(q2,clima,false,'220022').status,403);
+ const q3=fazer(q2,clima).mapa;
+ const vis=estado(q3,membros,false,false,'220022');
+ assert.equal(vis.pecas.find(p=>p.id===npc).zona,zona2);
+ assert.deepEqual(vis.zonas.find(z=>z.id===zona2),{id:zona2,nome:'Cripta secreta',clima:'neve',luz:'noite',oculta:false});
+ const q4=fazer(q3,mover('lyra',zona2),false,'220022').mapa;
+ assert.equal(fazer(q4,{...clima,oculta:true}).status,409);
+});
+test('peça mantida em segredo desde a criação ou após movimento',()=>{
+ const q0=fazer(inicial(),portao).mapa;
+ const q1=fazer(q0,{acao:'nova-peca',id:npc,nome:'Segredo',tipo:'npc',oculta:true}).mapa;
+ assert.ok(!JSON.stringify(estado(q1,membros,false,false,'220022')).includes('Segredo'));
+ const q2=fazer(q1,mover(npc,zona,'peca')).mapa;
+ assert.equal(estado(q2,membros,true,false,'110011').pecas.find(p=>p.id===npc).oculta,true);
+ const d={acao:'visibilidade-peca',id:npc,oculta:false};
+ assert.equal(fazer(q2,d,false,'220022').status,403);
+ const q3=fazer(q2,d).mapa;
+ assert.equal(estado(q3,membros,false,false,'220022').pecas.find(p=>p.id===npc).nome,'Segredo');
+ const q4=fazer(q3,{...d,oculta:true}).mapa;
+ assert.equal(estado(q4,membros,false,false,'220022').pecas.some(p=>p.id===npc),false);
+ assert.equal(validar({...d,oculta:'true'}),null);
+ assert.equal(validar({...portao,oculta:'false'}),null);
+ assert.equal(validar({acao:'config-zona',id:zona,clima:'url(javascript:foo)',luz:'dia',oculta:false}),null);
+});

@@ -32,3 +32,43 @@ body:not(.mesa-alto-contraste) #campanha-zonas span.zonas-peca { border:1px soli
 @media(max-width:850px) {
  #v-campanhas .campanha-abas:has(#campanha-zonas-aba:not([hidden])) { grid-template-columns:repeat(3,minmax(0,1fr)); }
 }
+
+/* Atmosfera da zona: dados compartilhados, apresentação estática e leve. */
+.zonas-ambiente-info { display:flex; flex-wrap:wrap; align-items:center; gap:5px; margin:8px 0; font-size:.76rem; }
+.zonas-ambiente-info > span { border:1px solid currentColor; padding:3px 8px; border-radius:999px; line-height:1.4; }
+.zonas-nevoa-info { font-size:.84rem; padding:8px 10px; margin:12px 0; border-inline-start:2px solid currentColor; }
+.zonas-nevoa-badge { font-weight:700; }
+.zonas-cartao[data-nevoa] { border-style:dashed; }
+.zonas-peca[data-nevoa] { border-style:dashed; }
+.zonas-cartao li { display:flex; align-items:center; flex-wrap:wrap; gap:4px; }
+.zonas-peca-vis { font-size:.75rem; }
+.zonas-check { display:flex; align-items:center; gap:8px; min-height:44px; }
+.zonas-check input[type=checkbox] { width:1.2rem; height:1.2rem; min-width:1.2rem; margin:0; }
+.zonas-config { border:0; padding:0; margin:0; min-width:0; display:grid; gap:12px; }
+.zonas-config[hidden] { display:none; }
+.zonas-config legend { font-weight:700; margin-bottom:8px; }
+.zonas-campo { display:grid; gap:6px; min-width:0; }
+.zonas-campo select { width:100%; max-width:100%; min-width:0; font-size:16px; }
+body:not(.mesa-alto-contraste) #campanha-zonas .zonas-cartao:not([data-fora]) {
+ --zonas-luz:#19372e; --zonas-clima:transparent;
+ background:linear-gradient(145deg,var(--zonas-clima),transparent 70%),radial-gradient(ellipse at 100% 0,var(--zonas-luz),transparent 80%),#122b25;
+}
+body:not(.mesa-alto-contraste) #campanha-zonas .zonas-cartao[data-luz=dia] { --zonas-luz:#3b5940; }
+body:not(.mesa-alto-contraste) #campanha-zonas .zonas-cartao[data-luz=crepusculo] { --zonas-luz:#5b3e34; }
+body:not(.mesa-alto-contraste) #campanha-zonas .zonas-cartao[data-luz=noite] { --zonas-luz:#283b5a; }
+body:not(.mesa-alto-contraste) #campanha-zonas .zonas-cartao[data-luz=tochas] { --zonas-luz:#75502a; }
+body:not(.mesa-alto-contraste) #campanha-zonas .zonas-cartao[data-luz=escuridao] { --zonas-luz:#111716; }
+body:not(.mesa-alto-contraste) #campanha-zonas .zonas-cartao[data-clima=chuva] { --zonas-clima:#16465976; }
+body:not(.mesa-alto-contraste) #campanha-zonas .zonas-cartao[data-clima=neblina] { --zonas-clima:#8fa5bd31; }
+body:not(.mesa-alto-contraste) #campanha-zonas .zonas-cartao[data-clima=neve] { --zonas-clima:#c9e5ed25; }
+body:not(.mesa-alto-contraste) #campanha-zonas .zonas-cartao[data-clima=tempestade] { --zonas-clima:#192d5b8a; }
+body:not(.mesa-alto-contraste) #campanha-zonas .zonas-cartao[data-nevoa] { background:repeating-linear-gradient(135deg,#b0bdcd0b 0 8px,transparent 8px 19px),radial-gradient(ellipse at 100% 0,#354855,transparent 70%),#172924; border-color:#b0bdcd; }
+body:not(.mesa-alto-contraste) #campanha-zonas .zonas-ambiente-info > span { background:#0d201fe8; color:#d7e2dc; border-color:#839b8b; }
+@media(max-width:700px) {
+ .zonas-peca-vis,.zonas-acoes button { min-height:44px; }
+ .zonas-acoes { margin-top:10px; }
+}
+/* Desligar os cenários não interfere nas informações compartilhadas do mapa. */
+html[data-imersao-visual=desligado] body:not(.mesa-alto-contraste) #campanha-zonas .zonas-cartao:not([data-fora]) {
+ background:#102722;
+}

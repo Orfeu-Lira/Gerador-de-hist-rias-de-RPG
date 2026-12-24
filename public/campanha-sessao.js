@@ -6,6 +6,8 @@ window.mesaCampanhaSessao=(()=>{
  const artes={cripta:'Cripta iluminada por duas tochas',floresta:'Floresta de pinheiros sob uma lua dourada',orbita:'Planeta com anéis e uma nave entre as estrelas'};
  const resumoCampos={decisoes:'Decisões',pistas:'Pistas encontradas',pendencias:'O que ficou em aberto'};
  const nomes={cena:'Cena',resumo:'Resumo'};
+ const camposImersao=['cenario','clima','periodo','evento','personagem','expressao'];
+ const ativarImersao=get('sessao-imersao-ativar'),direcaoImersao=get('sessao-imersao-campos');
  const secoes=Object.fromEntries(Object.keys(nomes).map(k=>{
   const form=get('sessao-form-'+k);
   return [k,{form,cartao:get('sessao-'+k),corpo:get('sessao-'+k+'-conteudo'),
@@ -17,6 +19,10 @@ window.mesaCampanhaSessao=(()=>{
  function controles(s){
   const fechado=!contexto?.editar||contexto.arquivada;
   for(const e of s.form.elements)e.disabled=fechado||s.ocupado;
+  if(s===secoes.cena){
+   direcaoImersao.hidden=!ativarImersao.checked;
+   direcaoImersao.disabled=fechado||s.ocupado||!ativarImersao.checked;
+  }
   const mudou=s.publicado?.revisao!==s.rascunho;
   s.recarregar.hidden=fechado||!mudou;
   s.remover.hidden=fechado||!s.publicado?.conteudo||mudou;
@@ -25,7 +31,12 @@ window.mesaCampanhaSessao=(()=>{
  function preencher(s){
   s.form.reset();
   for(const [campo,valor] of Object.entries(s.publicado?.conteudo||{})){
-   const input=s.form.elements.namedItem(campo);if(input)input.value=valor;
+   if(s===secoes.cena&&campo==='imersao'){
+    ativarImersao.checked=!!valor;
+    if(valor)for(const k of camposImersao)s.form.elements.namedItem(k).value=valor[k];
+   }else{
+    const input=s.form.elements.namedItem(campo);if(input)input.value=valor;
+   }
   }
   s.rascunho=s.publicado?.revisao??0;s.sujo=false;controles(s);
  }
@@ -72,6 +83,7 @@ window.mesaCampanhaSessao=(()=>{
    const nova=d?.[k]||{revisao:0,conteudo:null};
    if(s.publicado&&nova.revisao<=s.publicado.revisao){controles(s);continue;}
    const anterior=s.publicado;s.publicado=nova;pintar(k,s,nova.conteudo,!!anterior);
+   if(k==='cena')window.MesaImersao?.campanhaCena?.(nova.conteudo?.imersao??null,nova.conteudo?.titulo??'',nova.revisao);
    if(!s.sujo&&!s.ocupado)preencher(s);
    if(s.sujo&&!s.ocupado&&s.rascunho!==nova.revisao)s.status.textContent='Mudou em outra aba. Copie o rascunho antes de carregar a versão publicada.';
    controles(s);
@@ -88,7 +100,7 @@ window.mesaCampanhaSessao=(()=>{
   atalhos.dados.hidden=get('campanha-dados-livres').hidden&&get('campanha-teste-ia').hidden;
  }
  function limpar(){
-  contexto=null;toolbar.hidden=true;delete sala.dataset.sessaoFoco;foco.setAttribute('aria-pressed','false');
+  contexto=null;window.MesaImersao?.campanhaCena?.(null,'',-1);toolbar.hidden=true;delete sala.dataset.sessaoFoco;foco.setAttribute('aria-pressed','false');
   get('sessao-editor').open=false;get('sessao-editor').hidden=true;
   get('sessao-anuncio').textContent='';get('sessao-som-status').textContent='';
   for(const [k,s] of Object.entries(secoes)){
@@ -110,7 +122,7 @@ window.mesaCampanhaSessao=(()=>{
   contexto?.abrirAba(k);
  };
  for(const [k,s] of Object.entries(secoes)){
-  s.form.oninput=()=>{s.sujo=true;};
+  s.form.oninput=()=>{s.sujo=true;if(k==='cena')controles(s);};
   async function salvar(c){
    const a=contexto;
    if(!a?.editar||a.arquivada||s.ocupado||s.rascunho!==s.publicado?.revisao)return;
@@ -131,6 +143,12 @@ window.mesaCampanhaSessao=(()=>{
   s.form.onsubmit=ev=>{
    ev.preventDefault();
    const c=Object.fromEntries([...new FormData(s.form)].map(([key,value])=>[key,value.trim()]));
+   if(k==='cena'){
+    const imersao=Object.fromEntries(camposImersao.map(campo=>[campo,c[campo]??'']));
+    for(const campo of camposImersao)delete c[campo];
+    delete c['imersao-ativar'];
+    if(ativarImersao.checked)c.imersao=imersao;
+   }
    if(k==='cena'&&!c.titulo){s.status.textContent='Informe um título pra cena.';return;}
    if(k==='resumo'&&!Object.values(c).some(Boolean)){s.status.textContent='Preencha pelo menos uma parte do resumo.';return;}
    salvar(c);

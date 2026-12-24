@@ -6,6 +6,10 @@ const negado=()=>erro(403,'Esta ação não está disponível para você.');
 const erro=(status,msg)=>({status,dados:{erro:msg}});
 const inicial=()=>({zonas:[],pecas:[],posicoes:{}});
 const tipos=['npc','objeto'];
+const climas=['limpo','chuva','neblina','neve','tempestade'];
+const luzes=['dia','crepusculo','noite','tochas','escuridao'];
+const ambiente=z=>({clima:climas.includes(z.clima)?z.clima:'limpo',luz:luzes.includes(z.luz)?z.luz:'dia',oculta:z.oculta===true});
+const ocultacaoValida=d=>d.oculta===undefined||typeof d.oculta==='boolean';
 const acha=(lista,id)=>lista.find(x=>x.id===id);
 
 function validar(d){
@@ -20,12 +24,21 @@ function validar(d){
  if(!uid(id))return null;
  if(['nova-zona','renomear-zona'].includes(acao)){
   const nome=texto(d.nome,45);
-  return nome?{acao,id,nome}:null;
+  if(!nome||!ocultacaoValida(d))return null;
+  // Criação em sigilo evita publicar o nome da zona antes de ocultá-la.
+  return {acao,id,nome,...(acao==='nova-zona'&&d.oculta===true?{oculta:true}:{})};
  }
  if(acao==='nova-peca'){
   const nome=texto(d.nome,55);
-  if(!nome||!tipos.includes(d.tipo))return null;
-  return {acao,id,nome,tipo:d.tipo};
+  if(!nome||!tipos.includes(d.tipo)||!ocultacaoValida(d))return null;
+  return {acao,id,nome,tipo:d.tipo,...(d.oculta===true?{oculta:true}:{})};
+ }
+ if(acao==='config-zona'){
+  if(!climas.includes(d.clima)||!luzes.includes(d.luz)||typeof d.oculta!=='boolean')return null;
+  return {acao,id,clima:d.clima,luz:d.luz,oculta:d.oculta};
+ }
+ if(acao==='visibilidade-peca'){
+  return typeof d.oculta==='boolean'?{acao,id,oculta:d.oculta}:null;
  }
  return ['tirar-zona','tirar-peca'].includes(acao)?{acao,id}:null;
 }
@@ -38,7 +51,10 @@ function operar(q,d,membros,mestre,u){
   if(d.especie==='peca'&&!mestre)return negado();
   const membro=d.especie==='jogador'&&membros.find(m=>m.apelido===d.id);
   if(d.especie==='jogador'&&(!membro||(!mestre&&String(membro.usuario_id)!==String(u))))return negado();
-  if(d.zona!==null&&!acha(zonas,d.zona))return erro(404,'Esse local não existe mais no mapa.');
+  const destino=d.zona!==null?acha(zonas,d.zona):null;
+  // Zonas encobertas respondem como inexistentes para jogadores.
+  if(d.zona!==null&&(!destino||(!mestre&&destino.oculta===true)))return erro(404,'Esse local não existe mais no mapa.');
+  if(d.especie==='jogador'&&destino?.oculta===true)return erro(409,'Revele a zona antes de mover um jogador para lá.');
   if(d.especie==='peca'){
    if(!peca)return erro(404,'Peça indisponível.');
    return peca.zona===d.zona?{mapa:q}:concluir({pecas:pecas.map(p=>p===peca?{...p,zona:d.zona}:p)});
@@ -58,7 +74,19 @@ function operar(q,d,membros,mestre,u){
    return concluir({zonas:zonas.map(z=>z===zona?{...z,nome:d.nome}:z)});
   }
   if(zonas.length>=8)return erro(409,'O mapa comporta até oito locais.');
-  return concluir({zonas:[...zonas,{id:d.id,nome:d.nome}]});
+  return concluir({zonas:[...zonas,{id:d.id,nome:d.nome,...(d.oculta===true?{oculta:true}:{})}]});
+ }
+ case 'config-zona':{
+  if(!zona)return erro(404,'Local indisponível.');
+  if(d.oculta&&membros.some(m=>posicoes[m.usuario_id]===zona.id))return erro(409,'Mova os personagens para fora antes de ocultar esta zona.');
+  const antes=ambiente(zona);
+  if(antes.clima===d.clima&&antes.luz===d.luz&&antes.oculta===d.oculta)return {mapa:q};
+  return concluir({zonas:zonas.map(z=>z===zona?{...z,clima:d.clima,luz:d.luz,oculta:d.oculta}:z)});
+ }
+ case 'visibilidade-peca':{
+  if(!peca)return erro(404,'Peça indisponível.');
+  if((peca.oculta===true)===d.oculta)return {mapa:q};
+  return concluir({pecas:pecas.map(p=>p===peca?{...p,oculta:d.oculta}:p)});
  }
  case 'tirar-zona':{
   if(!zona)return {mapa:q};
@@ -68,21 +96,25 @@ function operar(q,d,membros,mestre,u){
  case 'nova-peca':
   if(peca)return peca.nome===d.nome&&peca.tipo===d.tipo?{mapa:q}:erro(409,'Identificador de peça já usado.');
   if(pecas.length>=20)return erro(409,'O mapa comporta até vinte NPCs ou objetos.');
-  return concluir({pecas:[...pecas,{id:d.id,nome:d.nome,tipo:d.tipo,zona:null}]});
+  return concluir({pecas:[...pecas,{id:d.id,nome:d.nome,tipo:d.tipo,zona:null,...(d.oculta===true?{oculta:true}:{})}]});
  case 'tirar-peca':
   return peca?concluir({pecas:pecas.filter(p=>p!==peca)}):{mapa:q};
  default:return erro(400,'Ação inválida.');
  }
 }
 function estado(q,membros,mestre,arquivada,u){
- const zona=id=>acha(q.zonas,id)?id:null;
- const jogadores=membros.map(m=>{
+ const visiveis=q.zonas.filter(z=>mestre||z.oculta!==true);
+ const zona=id=>acha(visiveis,id)?id:null;
+ // Uma peça não reaparece na reserva se estiver dentro de uma zona oculta.
+ const naNevoa=id=>acha(q.zonas,id)?.oculta===true;
+ const jogadores=membros.filter(m=>mestre||!naNevoa(q.posicoes[m.usuario_id])).map(m=>{
   const minha=String(m.usuario_id)===String(u);
   return {especie:'jogador',id:m.apelido,nome:m.nome||m.apelido,
    apelido:m.apelido,minha,tipo:'personagem',zona:zona(q.posicoes[m.usuario_id])};
  });
- return {mestre,arquivada,zonas:q.zonas.map(z=>({id:z.id,nome:z.nome})),
-  pecas:[...jogadores,...q.pecas.map(p=>({especie:'peca',id:p.id,nome:p.nome,tipo:p.tipo,zona:zona(p.zona)}))]};
+ return {mestre,arquivada,zonas:visiveis.map(z=>({id:z.id,nome:z.nome,...ambiente(z)})),
+  pecas:[...jogadores,...q.pecas.filter(p=>mestre||(p.oculta!==true&&!naNevoa(p.zona)))
+   .map(p=>({especie:'peca',id:p.id,nome:p.nome,tipo:p.tipo,zona:zona(p.zona),...(mestre?{oculta:p.oculta===true}:{})}))]};
 }
 function rotas(comCampanha){
  function executar(req,res,d){

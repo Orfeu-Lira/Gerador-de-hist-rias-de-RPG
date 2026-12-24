@@ -1,0 +1,64 @@
+/* Faixa compacta, decorativa e local. O histórico e os controles não perdem espaço de leitura. */
+.imersao-cena{position:relative;isolation:isolate;display:flex;align-items:center;gap:14px;flex-wrap:wrap;min-width:0;min-height:90px;padding:12px 16px;margin:0 0 12px;border-radius:12px;overflow:hidden;background:#192d27;color:#fff4da;box-shadow:inset 0 0 0 1px #c5a65c50}
+.imersao-cena[hidden],.imersao-cena [hidden]{display:none!important}
+.imersao-paisagem{position:absolute;z-index:-1;inset:0;background-color:#1a342d;background-image:linear-gradient(90deg,#091813fa,#14281dd9 48%,#14281d38),radial-gradient(ellipse at 80% 50%,#c4a96155,transparent 60%);background-position:center,right;background-size:cover;background-repeat:no-repeat;pointer-events:none}
+.imersao-cena[data-cenario=floresta] .imersao-paisagem{background-image:linear-gradient(90deg,#0b1a15f2 8%,#14281dcc 40%,transparent),url('./icons/cenas/floresta.svg')}
+.imersao-cena[data-cenario=cripta] .imersao-paisagem{background-image:linear-gradient(90deg,#151b19f5 8%,#1b2922c9 42%,transparent),url('./icons/cenas/cripta.svg')}
+.imersao-cena[data-cenario=orbita] .imersao-paisagem{background-image:linear-gradient(90deg,#101727f8 8%,#101727ca 42%,transparent),url('./icons/cenas/orbita.svg')}
+.imersao-cena[data-cenario=taverna] .imersao-paisagem{background-image:linear-gradient(90deg,#211a14f7 5%,#281e14db 45%,transparent),radial-gradient(ellipse at 80% 68%,#f6ae4dbe 0%,#9a4e286b 15%,transparent 38%),repeating-linear-gradient(90deg,#302a22 0 52px,#181a16 53px 57px,#58402a 58px 60px)}
+.imersao-cena[data-cenario=castelo] .imersao-paisagem{background-image:linear-gradient(90deg,#0c171bf8 5%,#14211bcb 48%,transparent),linear-gradient(165deg,transparent 36%,#667b73 37% 42%,#1a2928 43% 69%,#101a19 70%),repeating-linear-gradient(90deg,#252f2d 0 37px,#424f49 38px 47px,#1e2825 48px 65px)}
+.imersao-cena[data-cenario=cidade] .imersao-paisagem{background-image:linear-gradient(90deg,#131b16f8 5%,#17271dd6 42%,transparent),repeating-linear-gradient(110deg,transparent 0 54px,#d9bc665f 55px 60px,transparent 61px 96px),linear-gradient(150deg,#678373,#483e2d 55%,#17231d)}
+.imersao-clima,.imersao-luz{position:absolute;inset:0;pointer-events:none}
+.imersao-cena[data-periodo=noite] .imersao-luz{background:linear-gradient(100deg,transparent 55%,#10284e70)}
+.imersao-cena[data-periodo=crepusculo] .imersao-luz{background:linear-gradient(100deg,transparent 45%,#b8794261)}
+.imersao-cena[data-clima=chuva] .imersao-clima,.imersao-cena[data-clima=tempestade] .imersao-clima{background:repeating-linear-gradient(113deg,transparent 0 17px,#a4d3d43b 18px 19px,transparent 20px 35px);mask-image:linear-gradient(90deg,transparent 45%,#000);opacity:.62}
+.imersao-cena[data-clima=neblina] .imersao-clima{background:radial-gradient(ellipse at 85% 80%,#c9dadc7d,transparent 63%);opacity:.72}
+.imersao-cena[data-clima=neve] .imersao-clima{background-image:radial-gradient(circle,#fff9 1px,transparent 2px),radial-gradient(circle,#fff7 1px,transparent 2px);background-position:0 0,13px 22px;background-size:31px 39px,57px 45px;mask-image:linear-gradient(90deg,transparent 48%,#000)}
+.imersao-cena[data-qualidade=completo][data-clima=chuva] .imersao-clima,.imersao-cena[data-qualidade=completo][data-clima=tempestade] .imersao-clima,.imersao-cena[data-qualidade=completo][data-clima=neve] .imersao-clima{animation:imersao-precipitacao 8s linear infinite}
+.imersao-cena[data-qualidade=completo][data-clima=neblina] .imersao-clima{animation:imersao-bruma 7s ease-in-out infinite alternate}
+@keyframes imersao-precipitacao{from{background-position:0 0,13px 22px}to{background-position:-31px 78px,-44px 112px}}
+@keyframes imersao-bruma{from{opacity:.3}to{opacity:.75}}
+.imersao-conteudo{display:flex;flex:1 1 190px;flex-direction:column;gap:3px;min-width:0}
+.imersao-sobre{color:#eed18b;font-size:.68rem;letter-spacing:.09em;font-weight:750}
+.imersao-titulo{font-size:1.08rem;line-height:1.25;overflow-wrap:anywhere}
+.imersao-meta{font-size:.75rem;color:#ece6d1;line-height:1.35}
+.imersao-npc{display:flex;align-items:center;gap:8px;min-width:0;background:#10251fe6;border-radius:8px;padding:6px 9px;max-width:100%;color:#fff4da}
+.imersao-npc>div{min-width:0;display:grid;gap:2px}.imersao-npc strong,.imersao-npc small{overflow-wrap:anywhere}
+.imersao-npc strong{font-size:.85rem}.imersao-npc small{font-size:.7rem;color:#e1ceaa}
+.imersao-avatar{display:grid;place-items:center;flex:0 0 34px;height:34px;border-radius:50%;color:#f9df9e;background:radial-gradient(circle,#455d4a,#19291e);box-shadow:inset 0 0 0 1px #cba65c;font-weight:bold}
+.imersao-evento{flex:1 0 100%;padding:4px 8px;border-radius:6px;color:#fff4da;background:#11241ecc;font-weight:650;font-size:.8rem}
+.imersao-cena[data-evento=dano] .imersao-evento{background:#602b26}
+.imersao-cena[data-evento=cura] .imersao-evento{background:#205836}
+.imersao-cena[data-evento=critico] .imersao-evento,.imersao-cena[data-evento=chefe] .imersao-evento,.imersao-cena[data-evento=revelacao] .imersao-evento{background:#5a431f;color:#fff1c1}
+.imersao-cena[data-evento=magia] .imersao-evento{background:#443461}
+.imersao-cena[data-evento][data-qualidade=completo] .imersao-evento{animation:imersao-entrar .38s ease-out}
+@keyframes imersao-entrar{from{opacity:.45;transform:translateY(3px)}to{opacity:1;transform:none}}
+.imersao-opcoes{margin-top:16px;padding:10px;border-radius:10px;background:var(--superficie,#1b2b24)}
+.imersao-opcoes summary{cursor:pointer;font-weight:700;min-height:32px;display:list-item}
+.imersao-opcoes-corpo{display:grid;gap:12px;padding-top:10px;min-width:0}
+.imersao-opcoes-corpo label{display:flex;flex-wrap:wrap;gap:8px;align-items:center;min-width:0}
+.imersao-opcoes-corpo select,.imersao-opcoes-corpo input[type=file],.imersao-opcoes-corpo input[type=range]{width:100%;max-width:100%;min-width:0}
+.imersao-audio-acoes{display:flex;gap:8px;flex-wrap:wrap}
+#sessao-imersao-campos:not([hidden]){display:grid;gap:8px;min-width:0;margin:0;padding:10px;border:1px solid var(--borda,#af945950);border-radius:8px}
+#sessao-imersao-campos select{width:100%;min-width:0}
+.mesa-alto-contraste .imersao-cena{color:#fff;background:#000;box-shadow:inset 0 0 0 2px white}
+.mesa-alto-contraste .imersao-paisagem{display:none}
+.mesa-alto-contraste .imersao-meta,.mesa-alto-contraste .imersao-sobre{color:#fff}
+@media(max-width:700px){.imersao-cena{min-height:72px;gap:7px;padding:9px 11px;margin-bottom:8px}.imersao-conteudo{flex-basis:145px}.imersao-titulo{font-size:.95rem}.imersao-meta{font-size:.7rem}.imersao-npc{padding:4px 6px}.imersao-avatar{flex-basis:28px;height:28px}.imersao-evento{font-size:.75rem}}
+@media(prefers-reduced-motion:reduce){.imersao-cena *{animation:none!important;transition:none!important}}
+.mesa-movimento-reduzido .imersao-cena *{animation:none!important;transition:none!important}
+/* Ícones ilustrativos de emoção, não retratos de pessoas reais. */
+.imersao-avatar{position:relative;flex-basis:42px;height:42px;overflow:hidden;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:2px}
+.imersao-rosto{position:relative;display:block;background:#d9b97b;width:18px;height:19px;border-radius:45% 45% 50% 50%;box-shadow:0 -3px 0 3px #192a23;flex:none}
+.imersao-rosto::before{content:"";position:absolute;top:6px;left:3px;width:3px;height:3px;border-radius:50%;background:#16261e;box-shadow:9px 0 0 #16261e}
+.imersao-rosto::after{content:"";position:absolute;left:6px;bottom:4px;width:6px;height:1px;background:#493221}
+.imersao-avatar[data-expressao=alegre] .imersao-rosto::after{height:3px;border-radius:0 0 9px 9px}
+.imersao-avatar[data-expressao=ameacadora] .imersao-rosto::before{transform:rotate(12deg);height:2px;border-radius:0}
+.imersao-avatar[data-expressao=surpresa] .imersao-rosto::after{width:4px;height:4px;border-radius:50%}
+.imersao-avatar[data-expressao=seria] .imersao-rosto::before{height:2px;border-radius:0}
+.imersao-npc-iniciais{font-size:.56rem;line-height:1;color:#fff0c9;margin-top:3px}
+.imersao-evento{align-self:flex-start;padding:3px 7px;flex:none;min-height:0}
+@media(max-width:700px){.imersao-avatar{flex-basis:36px;height:36px}}
+.imersao-cena[data-evento=dano]{box-shadow:inset 0 0 0 2px #ab5145}
+.imersao-cena[data-evento=cura]{box-shadow:inset 0 0 0 2px #75b477}
+.imersao-cena[data-evento=critico],.imersao-cena[data-evento=chefe]{box-shadow:inset 0 0 0 2px #e8c071}

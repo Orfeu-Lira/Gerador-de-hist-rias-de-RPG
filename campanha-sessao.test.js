@@ -50,3 +50,31 @@ test('mestre publica, preserva o outro cartão, rejeita conflito e pode retirar 
  assert.equal(f.chamadas.filter(c=>c[0].startsWith('UPDATE')).length,3);
  assert.deepEqual(f.chamadas[0],['Cache-Control','private, no-store']);
 });
+
+const imersao={cenario:'cripta',clima:'neblina',periodo:'noite',evento:'chefe',personagem:' Guardiã ',expressao:'ameacadora'};
+test('direção é opcional, limitada a opções locais e não expõe outros campos',()=>{
+ const c=validar('cena',{revisao:3,conteudo:{...cena,imersao:{...imersao,painelPrivado:'segredo'}}});
+ assert.deepEqual(c.conteudo.imersao,{...imersao,personagem:'Guardiã'});
+ for(const d of [[],{},'cripta',{...imersao,cenario:'https://example.test/image.webp'},{...imersao,clima:'qualquer'},
+  {...imersao,periodo:10},{...imersao,evento:'<script>'},{...imersao,expressao:'unicornio'},
+  {...imersao,personagem:'x'.repeat(81)},{...imersao,personagem:'abc\0x'}]){
+  assert.equal(validar('cena',{revisao:3,conteudo:{...cena,imersao:d}}),null);
+ }
+ assert.equal(validar('cena',{revisao:0,conteudo:{...cena,imersao:null}}).conteudo.imersao,undefined);
+ const legado=estado({sessao_compartilhada:{cena:{revisao:7,conteudo:{...cena,imersao:{cenario:'inválido'}}}}});
+ assert.equal(legado.cena.revisao,7);
+ assert.equal(legado.cena.conteudo.titulo,'Cripta do Rei');
+ assert.equal(legado.cena.conteudo.imersao,undefined);
+});
+test('somente o mestre humano dirige cenas e a direção é preservada entre revisões do resumo',async()=>{
+ const f=fixture();
+ const c={...cena,imersao};
+ assert.equal((await f.editar({minha:false},{conteudo:c})).status,403);
+ assert.equal((await f.editar({modo_mestre:'ia'},{conteudo:c})).status,403);
+ const r=await f.editar({},{conteudo:c});
+ assert.deepEqual(r.dados.cena.conteudo.imersao,{...imersao,personagem:'Guardiã'});
+ const atualizado=await f.editar({},{tipo:'resumo',conteudo:resumo});
+ assert.deepEqual(atualizado.dados.cena,r.dados.cena);
+ const limpo=await f.editar({},{revisao:1,conteudo:cena});
+ assert.equal(limpo.dados.cena.conteudo.imersao,undefined);
+});

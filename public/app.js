@@ -530,7 +530,7 @@ function montarNav() {
    const sair=el('button','','menu-item');sair.type='button';sair.title='Sair';sair.setAttribute('aria-label','Sair');
    const i=el('span','↪','menu-item-icone');i.setAttribute('aria-hidden','true');sair.append(i,el('span','Sair','menu-item-texto'));
    sair.onclick=async()=>{
-    await api('/api/logout','POST');soloRascunhoLimparSessao();estadoNavegacao.gravar('personagem',null);estadoNavegacao.gravar('aba-ficha',null);estadoNavegacao.gravar('tela',null);fichaAbertaId=null;
+    await api('/api/logout','POST');window.MesaImersao?.limparAudio();window.MesaImersao?.reset('solo');window.MesaImersao?.reset('campanha');soloRascunhoLimparSessao();estadoNavegacao.gravar('personagem',null);estadoNavegacao.gravar('aba-ficha',null);estadoNavegacao.gravar('tela',null);fichaAbertaId=null;
     location.replace('/');
    };nav.append(sair);
   }
@@ -1012,6 +1012,7 @@ function soloRecursos(r,art){
  if(Array.isArray(r.companheiros))soloPintarAliados(r.companheiros);
  if(r.xpAtual){soloResumoXP=r.xpAtual;pintarXP($('solo-xp'),r.xpAtual,soloResumoModo);}
  soloResumoEstado=r.recursos;soloFichaDados=r.fichaSolo??null;soloAtualizarResumo();
+ window.MesaImersao?.vida('solo',r.recursos?.pv,!!art);
  const e=r.recursos,alvo=$('solo-recursos'),sel=$('solo-uso');alvo.hidden=!e;$('solo-uso-campo').hidden=!e;alvo.replaceChildren();sel.replaceChildren(new Option('Ação livre',''));if(!e){soloPintarColecao();soloAtualizarCompositor();if(art&&r.eventosRecursos?.length)for(const ev of r.eventosRecursos)art.append(el('p',ev,'mesa-xp-recompensa'));return;}
  barraRecurso(alvo,'PV',e.pv,e.pvMax,'mesa-pv');if(e.manaMax)barraRecurso(alvo,'Mana',e.mana,e.manaMax,'mesa-mana');else if(!soloCampanhaEncerrada){const ativar=el('button','Ativar mana (regra alternativa)','guia-abrir');ativar.type='button';ativar.onclick=async()=>{if(soloOcupado||!soloCampanhaId||!confirm('Ativar mana nesta campanha? Esta escolha é permanente e não faz parte das regras padrão de D&D.'))return;const id=soloCampanhaId;ativar.disabled=true;try{await api('/api/solo/campanhas/'+id+'/mana','POST',{});await soloAbrir(id);}catch(err){soloEstado(err.message,true);}finally{ativar.disabled=false;}};alvo.append(ativar);}if(!e.dnd)alvo.append(el('p','Nível narrativo Mesa: '+e.nivel,'suave'));
  if(e.pv===0)alvo.append(el('p','Sem PV: escolha pedir socorro ou descansar.','erro'));sel.add(new Option('Pedir socorro / descansar','socorro'));
@@ -1224,7 +1225,7 @@ function soloAdicionarTeste(art,teste,numero,confirmarModificador=false){
   try{
    const r=await api('/api/solo/campanhas/'+campanha+'/turnos','POST',{tipo:'rolagem',numero,...(confirmarModificador?{modificadorConfirmado:mod}:{})});
    if(campanha!==soloCampanhaId||!caixa.isConnected){animacao.cancelar();return;}
-   const v=r.rolagem,reduz=acessibilidadeMovimentoReduzido();
+   const v=r.rolagem,reduz=acessibilidadeMovimentoReduzido();window.MesaImersao?.dado('solo',v.criticoNatural===true);
    const acompanhar=mesaTelaVisivel==='solo'&&(soloPertoDoFim()||elementoSoloVisivel(caixa));
    animacao.concluir(v.comparacao?[v.comparacao.escolhido]:v.valores);
    const resumo=soloResultadoRolagem(caixa,palco,v,formula);
@@ -1496,6 +1497,7 @@ async function soloAbrir(id,daBiblioteca=soloVeioDaBiblioteca){
   const r=await api('/api/solo/campanhas/'+encodeURIComponent(id));
   if(!atual())return;
   soloMarcarVoltaBiblioteca(daBiblioteca);soloCampanhaId=r.campanha.id;
+  window.MesaImersao?.reset('solo');window.MesaImersao?.iniciar('solo',soloCampanhaId,'ia');
   soloMostrarEncerramento(r.campanha,r.fichaFinal);
   soloPreferenciasCampanha=r.campanha.recursos?.preferencias||null;
   soloPrimeiraAcao=!r.mensagens.some(m=>m.papel==='jogador'&&m.tipo!=='ajuste');
@@ -1509,6 +1511,7 @@ async function soloAbrir(id,daBiblioteca=soloVeioDaBiblioteca){
    const teste=mestre&&!soloCampanhaEncerrada&&Number(msg.numero)===Number(r.campanha.turno_atual)?msg.teste:null;
    const art=soloMensagem(msg.papel,msg.texto,msg.tipo,teste,msg.numero,false);
    if(!mestre)continue;
+   window.MesaImersao?.narrar('solo',msg.texto,true);
    const g=r.ganhos?.find(g=>Number(g.chave)===Number(msg.numero));
    if(g)art.append(el('p','✦ +'+g.quantidade+' XP · '+g.categoria,'mesa-xp-recompensa'));
    if(Array.isArray(msg.recursos_evento))for(const ev of msg.recursos_evento)art.append(el('p',ev,'mesa-xp-recompensa'));
@@ -1593,6 +1596,7 @@ $('solo-form').onsubmit=async ev=>{
 };
 async function soloAbrirDepoisCriar(r,preferencias){
  soloCampanhaId=r.campanha.id;
+ window.MesaImersao?.reset('solo');window.MesaImersao?.iniciar('solo',soloCampanhaId,'ia');
  soloMostrarEncerramento(r.campanha);
  soloPreferenciasCampanha=preferencias;soloPrimeiraAcao=true;soloPrimeiraRolagem=true;
  $('solo-jogo-titulo').textContent=r.campanha.titulo;
@@ -3360,7 +3364,7 @@ document.addEventListener('visibilitychange',()=>{
 });
 for(const id of ['campanha-som','solo-cinema-som'])$(id).onchange=async()=>{if(!$(id).checked){cinemaPararSom();return;}try{cinemaAudio=cinemaAudio||new(window.AudioContext||window.webkitAudioContext)();await cinemaAudio.resume();aviso('Sons cinematográficos ativados.',true);}catch{$(id).checked=false;aviso('Não foi possível ativar o áudio.');}};
 function cinemaReplay(art,e){if(!art||!Object.hasOwn(cinemaDuracoes,e.efeito))return;const b=el('button','▶ Rever cena · '+cinemaTitulos[e.efeito],'solo-cinema-replay');b.type='button';b.onclick=()=>{if(!cinemaPreferencia('visual')&&!cinemaPreferencia('som')){aviso('Ative os efeitos em Som e efeitos para rever a cena.');return;}exibirCinema(e);};art.append(b);}
-function cinemaSolo(texto,art=null){if(typeof texto!=='string')return;const d=detectarCinema(texto);if(d.efeito!=='nenhum'){const e={...d,texto:d.trecho||texto};cinemaReplay(art,e);exibirCinema(e);}}
+function cinemaSolo(texto,art=null){if(typeof texto!=='string')return;window.MesaImersao?.narrar('solo',texto);const d=detectarCinema(texto);if(d.efeito!=='nenhum'){const e={...d,texto:d.trecho||texto};cinemaReplay(art,e);exibirCinema(e);}}
 function somCinema(efeito){
  if(!$(mesaTelaVisivel==='solo'?'solo-cinema-som':'campanha-som').checked||!cinemaAudio||cinemaAudio.state!=='running')return;
  const ctx=cinemaAudio,t=ctx.currentTime;
@@ -3528,7 +3532,7 @@ for(const g of GENEROS)$('campanha-genero').add(new Option(g,g));for(const t of 
 async function campanhaCarregarOrigens(){const v=campanhaVersao,sel=$('campanha-origem'),ant=sel.value;const a=await api('/api/aventuras');if(v!==campanhaVersao||mesaTelaVisivel!=='campanhas')return;campanhaOrigemDados=a;sel.replaceChildren(new Option('Criar nova jornada',''));for(const x of a)sel.add(new Option(x.conteudo?.titulo||'Aventura '+x.id,String(x.id)));if([...sel.options].some(o=>o.value===ant))sel.value=ant;}
 $('campanha-origem').onchange=()=>{const a=campanhaOrigemDados.find(x=>String(x.id)===$('campanha-origem').value);if(a){$('campanha-nome').value=String(a.conteudo?.titulo||'').slice(0,100);$('campanha-genero').value=a.genero;$('campanha-tom').value=a.tom;}};
 function campanhaPintarHUD(d){
- const p=(d.grupo||[]).find(x=>x.eu),alvo=$('campanha-hud'),hash=JSON.stringify(p||null);if(alvo.dataset.hash===hash)return;alvo.dataset.hash=hash;alvo.hidden=!p;alvo.replaceChildren();if(!p)return;
+ const p=(d.grupo||[]).find(x=>x.eu);window.MesaImersao?.vida('campanha',p?.pv,campanhaCursor!==null&&!d.encerrada);const alvo=$('campanha-hud'),hash=JSON.stringify(p||null);if(alvo.dataset.hash===hash)return;alvo.dataset.hash=hash;alvo.hidden=!p;alvo.replaceChildren();if(!p)return;
  const topo=el('div','','campanha-hud-topo'),info=el('div');info.append(el('strong',p.nome),el('small','Nível '+p.nivel+' · '+(p.classe||'Narrativo')));const exp=el('div','','campanha-hud-xp');exp.append(el('strong',Number(p.xp).toLocaleString('pt-BR')+' XP'));if(p.progresso?.proximo!=null){const b=el('progress');b.max=Math.max(1,p.progresso.proximo-p.progresso.base);b.value=Math.max(0,p.xp-p.progresso.base);b.setAttribute('aria-label','Experiência até o próximo nível');exp.append(b);}topo.append(info,exp);alvo.append(topo);
  const barra=(nome,v,max,k)=>{const bloco=el('div','','solo-hud-recurso '+k),linha=el('div','','solo-hud-valores'),p=el('progress');linha.append(el('strong',nome),el('span',v+'/'+max));p.max=max;p.value=v;p.setAttribute('aria-label',nome);if(k==='pv')bloco.dataset.vida=v/max<=.25?'critica':v/max<=.5?'baixa':'normal';bloco.append(linha,p);alvo.append(bloco);};barra('Vida (PV)',p.pv,p.pvMax,'pv');if(p.manaMax)barra('Mana (MP)',p.mana,p.manaMax,'mana');
 }
@@ -3618,6 +3622,7 @@ async function atualizarCampanha(){
  try{
  const d=await api(campanhaBase+'/'+id+'?'+mesaComunicacao.consulta(cursor));
  if(v!==campanhaVersao||mesaTelaVisivel!=='campanhas')return;
+ window.MesaImersao?.iniciar('campanha',id,d.modoMestre);
  mesaComunicacao.receber(d.conversa,d.encerrada);
  mesaDiscordVoz.mostrar({id,link:d.discordVoz,anfitriao:d.minha,encerrada:d.encerrada,salvar:link=>api(campanhaBase+'/'+id+'/discord-voz','PATCH',{link})});
  mesaQuadroPistas.sala({chave:v,humana:d.modoMestre==='humano',api:(m,b)=>api(campanhaBase+'/'+id+'/pistas',m,b)});
@@ -3651,7 +3656,7 @@ async function atualizarCampanha(){
  if(d.minha&&!m.eu&&!d.encerrada){const b=el('button','Remover');b.type='button';b.onclick=()=>acaoMembroCampanha('remover',m.apelido);linha.append(b);}membros.append(linha);}}
  const h=$('campanha-historico'),primeira=cursor===null,seguir=primeira||campanhaSeguir;const nomes={narracao:'Narração',acao:'Ação',fala:'Fala',dado:'Dado'};
  const cinema=[];
- for(const e of d.eventos){const item=el('article','','mesa-chat-bolha');item.dataset.tipo=e.tipo;item.append(el('strong',e.apelido+(e.personagem_nome?' · '+e.personagem_nome:'')+' · '+nomes[e.tipo]),el('p',e.texto),el('small',new Date(e.criado_em).toLocaleTimeString('pt-BR')));if(e.pratica){const status=el('p','Prática: '+e.pratica.nome+' · '+({pendente:'aguardando mestre',aprovada:'aprovada',recusada:'recusada',limite:'limite atingido'}[e.pratica.status]||e.pratica.status),'suave');item.append(status);if(d.minha&&!d.encerrada&&e.pratica.status==='pendente'){const controles=el('div','','item-ficha-linha');for(const aprovar of [true,false]){const b=el('button',aprovar?'Aprovar +5':'Recusar');b.type='button';b.onclick=async()=>{for(const x of controles.querySelectorAll('button'))x.disabled=true;try{const r=await api(campanhaBase+'/'+id+'/pratica','POST',{evento:e.id,aprovar});status.textContent='Prática: '+e.pratica.nome+' · '+r.status;controles.remove();campanhaStatus(r.ganho?'Proficiência concedida.':'Prática avaliada.');await atualizarCampanha();}catch(err){campanhaStatus(err.message);for(const x of controles.querySelectorAll('button'))x.disabled=false;}};controles.append(b);}item.append(controles);}}h.append(item);campanhaCursor=e.id;
+ for(const e of d.eventos){if(e.tipo==='narracao')window.MesaImersao?.narrar('campanha',e.texto,primeira);if(!primeira&&e.tipo==='dado'&&/ · 20 natural$/.test(e.texto))window.MesaImersao?.dado('campanha',true,false);const item=el('article','','mesa-chat-bolha');item.dataset.tipo=e.tipo;item.append(el('strong',e.apelido+(e.personagem_nome?' · '+e.personagem_nome:'')+' · '+nomes[e.tipo]),el('p',e.texto),el('small',new Date(e.criado_em).toLocaleTimeString('pt-BR')));if(e.pratica){const status=el('p','Prática: '+e.pratica.nome+' · '+({pendente:'aguardando mestre',aprovada:'aprovada',recusada:'recusada',limite:'limite atingido'}[e.pratica.status]||e.pratica.status),'suave');item.append(status);if(d.minha&&!d.encerrada&&e.pratica.status==='pendente'){const controles=el('div','','item-ficha-linha');for(const aprovar of [true,false]){const b=el('button',aprovar?'Aprovar +5':'Recusar');b.type='button';b.onclick=async()=>{for(const x of controles.querySelectorAll('button'))x.disabled=true;try{const r=await api(campanhaBase+'/'+id+'/pratica','POST',{evento:e.id,aprovar});status.textContent='Prática: '+e.pratica.nome+' · '+r.status;controles.remove();campanhaStatus(r.ganho?'Proficiência concedida.':'Prática avaliada.');await atualizarCampanha();}catch(err){campanhaStatus(err.message);for(const x of controles.querySelectorAll('button'))x.disabled=false;}};controles.append(b);}item.append(controles);}}h.append(item);campanhaCursor=e.id;
  for(const x of e.resultados||[])item.append(el('p',x,'mesa-xp-recompensa'));const efeito=e.narrador_ia?{...e,...detectarCinema(e.texto)}:e;if(efeito.efeito!=='nenhum'&&Object.hasOwn(cinemaDuracoes,efeito.efeito)){cinemaReplay(item,efeito);if(cursor)cinema.push(efeito);}}
  // Uma sala vazia não deve reproduzir efeitos históricos ao entrar.
  if(!campanhaCursor)campanhaCursor='0';
@@ -3675,7 +3680,7 @@ async function enviarEventoCampanha(d){
  const id=campanhaId,v=campanhaVersao,assinatura=JSON.stringify(d),status=$('campanha-evento-status');campanhaEnviando=true;
  const textoNoCompositor=d.tipo!=='dado'&&!d.passouVez;if(textoNoCompositor)status.textContent='Enviando…';
  if(!campanhaPendente||campanhaPendente.assinatura!==assinatura)campanhaPendente={assinatura,corpo:{...d,chave:crypto.randomUUID()}};
- try{await api(campanhaBase+'/'+id+'/eventos','POST',campanhaPendente.corpo);if(v!==campanhaVersao)return;campanhaPendente=null;if(d.tipo!=='dado'&&!d.passouVez&&$('campanha-texto').value.trim()===d.texto)$('campanha-texto').value='';status.textContent='';campanhaStatus('');if(d.tipo==='dado')acessibilidadeSomDado();}catch(e){if(v===campanhaVersao){if(textoNoCompositor)status.textContent=e.message;else campanhaStatus(e.message);}}finally{if(v===campanhaVersao){campanhaEnviando=false;await atualizarCampanha();}}
+ try{await api(campanhaBase+'/'+id+'/eventos','POST',campanhaPendente.corpo);if(v!==campanhaVersao)return;campanhaPendente=null;if(d.tipo!=='dado'&&!d.passouVez&&$('campanha-texto').value.trim()===d.texto)$('campanha-texto').value='';status.textContent='';campanhaStatus('');if(d.tipo==='dado'){acessibilidadeSomDado();window.MesaImersao?.dado('campanha');}}catch(e){if(v===campanhaVersao){if(textoNoCompositor)status.textContent=e.message;else campanhaStatus(e.message);}}finally{if(v===campanhaVersao){campanhaEnviando=false;await atualizarCampanha();}}
 }
 $('campanhas-criar').onsubmit=async ev=>{ev.preventDefault();const b=ev.currentTarget.querySelector('button');b.disabled=true;try{const s=await api(campanhaBase,'POST',{titulo:$('campanha-nome').value.trim(),descricao:$('campanha-desc').value.trim(),aventuraId:$('campanha-origem').value||null,genero:$('campanha-genero').value,tom:$('campanha-tom').value,modoMestre:$('campanha-mestre-modo').value,modoRecursos:$('campanha-modo-recursos').value});ev.target.reset();$('campanha-criacao').open=false;await abrirCampanha(s.id);}catch(e){campanhaStatus(e.message);}finally{b.disabled=false;}};
 $('campanha-convidar').onsubmit=ev=>{ev.preventDefault();acaoMembroCampanha('convidar',$('campanha-amigo').value);};
