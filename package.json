@@ -1,7 +1,7 @@
 {
   "name": "mesa-local",
   "version": "1.0.0",
-  "description": "Mesa: gerador de histórias para RPG (servidor local)",
+  "description": "Mesa: plataforma de RPG de mesa, fichas e campanhas",
   "main": "server.js",
   "scripts": {
     "start": "node --env-file-if-exists=.env server.js",

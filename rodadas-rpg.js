@@ -1,5 +1,5 @@
 'use strict';
-const dice=require('./public/dice-rules.js'),xp=require('./xp');
+const dice=require('./public/dice-rules.js'),xp=require('./xp'),mesa5e=require('./public/mesa-5e');
 const txt=(x,n)=>typeof x==='string'?x.trim().slice(0,n):'',id=x=>String(x);
 function rodada(membros,eventos,testes=[]){
  const por=new Map(eventos.map(e=>[id(e.autor),e])),pedidos=new Map(testes.map(t=>[id(t.usuario),t]));
@@ -14,9 +14,10 @@ function teste(t,p){
  if(!t||!p||!txt(t.nome,80)||!['teste','ataque','dano','cura'].includes(t.tipo)||![4,6,8,10,12,20,100].includes(t.dado)||!inteiro(t.quantidade,1,5)||!inteiro(t.modificador,-20,20))return null;
  const dificuldade=['ataque','teste'].includes(t.tipo)?t.dificuldade:null;if(['ataque','teste'].includes(t.tipo)&&!inteiro(dificuldade,1,100))return null;
  const atributo=['for','des','con','int','sab','car'].includes(t.atributo)?t.atributo:null;
- const base=p.dados?.atributos?.[atributo],nivel=xp.estado(p)?.nivel||1;
+ const base=mesa5e.atributosFinais(p.dados)?.[atributo],nivel=xp.estado(p)?.nivel||1;
  // D&D: se atributo especificado, derive bônus da ficha; proficiência é solicitada pela IA.
- const mod=p.dados?.edicao==='2024'&&atributo&&inteiro(base,1,30)?Math.floor((base-10)/2)+(t.proficiente===true&&['ataque','teste'].includes(t.tipo)?2+Math.floor((nivel-1)/4):0):t.modificador;
+ const verificado=t.tipo==='teste'&&t.dado===20&&t.quantidade===1?mesa5e.bonusTeste(t.nome,p.dados,nivel):null;
+ const mod=verificado!==null?verificado:p.dados?.edicao==='2024'&&atributo&&inteiro(base,1,30)?Math.floor((base-10)/2)+(t.proficiente===true&&['ataque','teste'].includes(t.tipo)?2+Math.floor((nivel-1)/4):0):t.modificador;
  const config={tipo:t.tipo,lados:t.dado,quantidade:t.quantidade,modificador:mod,extraQuantidade:t.extraQuantidade??0,extraLados:t.extraLados??4,critico:t.critico===true,vantagem:t.vantagem||'normal',alvo:dificuldade};
  if(!inteiro(config.extraQuantidade,0,5)||!['normal','vantagem','desvantagem'].includes(config.vantagem))return null;
  try{const c=dice.normalizar(config);return {usuario:id(p.usuario_id),nome:txt(t.nome,80),atributo,config:c};}catch{return null;}

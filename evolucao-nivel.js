@@ -1,17 +1,7 @@
 'use strict';
 // D&D 2024: https://www.dndbeyond.com/sources/dnd/br-2024/character-classes
-// Catálogo parcial de nomes públicos das magias de Mago, por círculo; não implementa conjuração.
-const magias=[
- ['Alarm','Burning Hands','Charm Person','Color Spray','Comprehend Languages','Detect Magic','Disguise Self','False Life','Feather Fall','Find Familiar','Fog Cloud','Grease','Identify','Jump','Longstrider','Mage Armor','Magic Missile','Shield','Silent Image','Sleep','Thunderwave','Unseen Servant'],
- ['Alter Self','Arcane Lock','Blur','Darkness','Darkvision','Detect Thoughts','Enhance Ability','Enlarge/Reduce','Hold Person','Invisibility','Knock','Levitate','Mirror Image','Misty Step','Scorching Ray','See Invisibility','Shatter','Suggestion','Web'],
- ['Blink','Counterspell','Dispel Magic','Fear','Fireball','Fly','Haste','Hypnotic Pattern','Lightning Bolt','Major Image','Sending','Slow','Water Breathing'],
- ['Arcane Eye','Banishment','Dimension Door','Fire Shield','Greater Invisibility','Ice Storm','Polymorph','Stoneskin','Wall of Fire'],
- ['Animate Objects','Cone of Cold','Dream','Hold Monster','Scrying','Telekinesis','Wall of Force','Wall of Stone'],
- ['Chain Lightning','Disintegrate','Globe of Invulnerability','Mass Suggestion','Sunbeam','True Seeing','Wall of Ice'],
- ['Etherealness','Forcecage','Plane Shift','Prismatic Spray','Reverse Gravity','Teleport'],
- ['Antimagic Field','Control Weather','Maze','Mind Blank','Power Word Stun','Sunburst'],
- ['Foresight','Gate','Meteor Swarm','Prismatic Wall','Time Stop','True Polymorph','Wish']
-].flatMap((arr,i)=>arr.map(n=>({id:'m-'+n.toLowerCase().replace(/[^a-z0-9]+/g,'-'),nome:n,circulo:i+1})));
+const regras=require('./public/mesa-5e');
+const magias=regras.catalogo.magias.filter(m=>m.circulo>0&&m.classes.includes('Mago'));
 const tecnicas=[
  ['analise','Análise tática','Observe o cenário antes de agir e proponha uma abordagem estratégica.',0],
  ['defesa','Postura defensiva','Adote uma posição defensiva apropriada; o mestre determina o resultado.',0],
@@ -44,13 +34,14 @@ const conjuradores=['Bardo','Clérigo','Druida','Feiticeiro','Mago','Paladino','
 function circulo(classe,n){if(classe==='Bruxo')return Math.min(5,Math.ceil(n/2));if(['Paladino','Patrulheiro'].includes(classe))return Math.min(5,Math.floor((n-1)/4)+1);return Math.min(9,Math.ceil(n/2));}
 function notas(classe,n){
  const a=['Confira as características da classe e da subclasse no nível '+n+'. Os PV máximos aumentam conforme a classe e Constituição.'];
+ const prog=regras.progressao(classe,n);if(prog?.caracteristicas.length)a.push('Características do nível (SRD): '+prog.caracteristicas.join(' · ')+'.');
  if([5,9,13,17].includes(n))a.push('Bônus de proficiência oficial: +'+(2+Math.floor((n-1)/4))+'. Não é o domínio de habilidades do Mesa.');
  if(n===3)a.push('Escolha a subclasse, caso ainda não tenha escolhido.');
  if([4,8,12,16].includes(n)||(classe==='Guerreiro'&&[6,14].includes(n))||(classe==='Ladino'&&n===10))a.push('Escolha um talento elegível, incluindo Melhoria de Atributo.');
  if(n===19)a.push('Escolha um talento épico elegível ou outro talento permitido.');
  if(conjuradores.includes(classe)){
   if(classe==='Mago')a.push('Adicione duas magias elegíveis ao grimório. Confira separadamente a quantidade de magias preparadas e os espaços.');
-  else a.push('Confira a tabela da classe para a quantidade de magias preparadas, trocas permitidas e espaços de magia.');
+  else a.push('Preparadas: '+(prog?.preparadas||0)+' · Truques: '+(prog?.truques||0)+' · Consulte o grimório para escolher suas magias.');
   if(circulo(classe,n)>circulo(classe,n-1))a.push('Acesso a espaços de círculo '+circulo(classe,n)+' conforme a tabela da classe.');
   if(classe==='Bruxo'&&[11,13,15,17].includes(n))a.push('Escolha um Arcano Místico de círculo '+(6+(n-11)/2)+'.');
  }else a.push('Não recebe feitiços automaticamente só por subir de nível. Verifique características ou talentos elegíveis.');

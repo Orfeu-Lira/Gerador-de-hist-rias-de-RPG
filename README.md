@@ -1,8 +1,26 @@
-# Mesa — aventuras de RPG
+# Mesa — RPG de mesa
 
-O Mesa reúne gerador de aventuras, fichas, dados, RPG solo com IA e recursos para jornadas compartilhadas. A interface mais recente está em `public/`; o backend é uma API Express que usa PostgreSQL para dados e sessões e Gemini para recursos de IA.
+O Mesa prioriza campanhas com mestre humano, fichas, regras 5e, encontros e dados. O RPG solo e os geradores de aventuras e NPCs são ferramentas opcionais de IA. A interface mais recente está em `public/`; o backend é uma API Express que usa PostgreSQL para dados e sessões e Gemini para recursos de IA.
 
 Este documento descreve a configuração presente no código. Ele não confirma a situação de nenhuma implantação ou serviço externo.
+
+## Núcleo de regras 5e
+
+- A experiência inicia em Minhas campanhas, Personagens, Compêndio e Solo. A preparação com geradores fica no menu opcional.
+- Base de referência: SRD 5.2.1 (regras revisadas em 2024), sob CC BY 4.0. O compêndio no Mesa traz resumos próprios; a fonte integral está em https://www.dndbeyond.com/srd.
+- Novos personagens podem registrar bônus de antecedente, proficiências de perícias, armadura, escudo e ajustes autorizados. O motor compartilhado calcula atributos finais, PV, CA, salvaguardas, perícias, iniciativa, percepção passiva e parâmetros mágicos.
+- A ficha guarda os campos opcionais em `dados.regras5e` (JSONB existente), sem migração SQL; valores antigos continuam válidos sem os campos novos.
+- O controlador de encontros é local e temporário: não altera os dados do banco ou da campanha compartilhada. O mestre ainda decide empates, condições, ações bônus permitidas, movimentos especiais, dano dos monstros e regras não automatizadas.
+- Catálogo local SRD 5.2.1: 12 classes × 20 níveis, 12 subclasses de referência e 342 magias com nome original, círculo, escola e categorias de componentes. O compêndio inclui busca e filtros. As tabelas são compartilhadas entre servidor e interface.
+- O grimório controla limites, truques gratuitos, círculos, espaços e Magia de Pacto nas oito classes conjuradoras de classe única; consumo no Solo e campanhas com IA, e ao enviar uma ação em mesa humana. Descansos manuais em mesa humana exigem confirmação do jogador de que o mestre aprovou. O modo mana continua uma variante opcional. O Mago conserva aprendizado via evolução.
+- Ficha opcional com 4 antecedentes e 9 espécies SRD; valida distribuição de três pontos, acrescenta perícias de origem sem acumular, iniciativa de Alert e PV extra do anão. Deslocamento base de espécie; linhagens, talentos e outras características exigem revisão do mestre.
+- Ainda não automatizados: multiclasses, efeitos de subclasses, Arcano Místico, magias sempre preparadas, trocas específicas de truques, concentração e duração, aplicação integral de efeitos, talentos, proficiências de equipamento e condições. Catálogo não contém textos integrais de feitiços.
+- Novas mesas online usam mestre humano por padrão; modo de recursos padrão 5e, mana alternativa opcional. Campanhas anteriores mantêm suas regras. Não há mudança retroativa de XP ou mana.
+- Testes de regressão: `node --test mesa-5e.test.js` e `npm test` após instalação das dependências.
+
+This work includes material from the System Reference Document 5.2.1 (“SRD 5.2.1”) by Wizards of the Coast LLC, available at https://www.dndbeyond.com/srd. The SRD 5.2.1 is licensed under the Creative Commons Attribution 4.0 International License, available at https://creativecommons.org/licenses/by/4.0/legalcode.
+
+Adaptação e tradução em português pelo Mesa.
 
 ## Antes de implantar
 

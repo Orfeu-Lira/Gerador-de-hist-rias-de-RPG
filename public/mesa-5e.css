@@ -1,0 +1,41 @@
+/* Layout do núcleo 5e: usa o contraste e os temas existentes do Mesa. */
+.mesa5e-sheet{display:grid;gap:14px;margin-block:24px;min-width:0}
+.mesa5e-sheet h3,.mesa5e-sheet h4{margin:0}
+.mesa5e-sheet details{padding:12px 0;border-top:1px solid currentColor}
+.mesa5e-sheet summary{cursor:pointer;font-weight:700;padding:10px 0}
+.mesa5e-sheet details>p{margin:8px 0 14px}
+.mesa5e-grid,.mesa5e-metrics,.mesa5e-stats,.mesa5e-rule-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:12px;align-items:start}
+.mesa5e-grid>*{min-width:0}
+.mesa5e-field{display:grid;gap:6px;font-size:.9rem;font-weight:600;min-width:0;margin:0!important}
+.mesa5e-field :is(select,input:not([type=checkbox])){width:100%;min-height:44px;margin:0!important}
+.mesa5e-field input[type=checkbox]{justify-self:start;width:20px;height:20px}
+.mesa5e-metrics{grid-template-columns:repeat(auto-fit,minmax(min(100%,110px),1fr))}
+.mesa5e-metrics>div,.mesa5e-stats>div{display:flex;flex-direction:column;gap:4px;padding:11px 10px;border-radius:10px;background:#8da69414}
+.mesa5e-metrics span,.mesa5e-stats span{font-size:.82rem;line-height:1.35}
+.mesa5e-metrics strong{font-size:1.4rem;font-variant-numeric:tabular-nums}
+.mesa5e-stats strong{font-size:1rem;font-variant-numeric:tabular-nums}
+.mesa5e-rule-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}
+.mesa5e-rule,.mesa5e-source{min-width:0;padding:18px!important;margin:0!important}
+.mesa5e-source{margin-top:20px!important;overflow-wrap:anywhere}
+.mesa5e-rule h3{margin:6px 0 8px;font-family:inherit;font-size:1.12rem}
+.mesa5e-rule p{margin:0;line-height:1.6}
+.mesa5e-actions{display:flex;flex-wrap:wrap;align-items:end;gap:8px;margin-block:12px}
+.mesa5e-actions button,.mesa5e-combat-add button{min-height:44px;white-space:normal}
+.mesa5e-actions .mesa5e-field{flex:1 1 100px}
+.mesa5e-combat-add>button{margin-top:12px;margin-inline-end:8px}
+.mesa5e-combat-list{display:grid;gap:12px}
+.mesa5e-combat-card{margin:0!important;padding:16px!important;min-width:0}
+.mesa5e-combat-card h4{margin:0}
+.mesa5e-combat-card progress{display:block;width:100%;height:12px;accent-color:#8fb39a}
+.mesa5e-turno{outline:2px solid #c99745;outline-offset:-2px}
+#v-inicio .mesa-home-modos{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:auto}
+#v-inicio .mesa-home-modos .mesa-home-destaque,#v-inicio .mesa-home-modos .mesa-home-card[data-mesa-destino=campanhas]{grid-column:1/-1;grid-row:auto;min-height:132px}
+#v-inicio .mesa-home-modos .mesa-home-card[data-mesa-destino=solo]{grid-column:auto}
+@media(max-width:560px){
+ #v-inicio .mesa-home-modos{grid-template-columns:1fr}
+ #v-inicio .mesa-home-modos .mesa-home-destaque,#v-inicio .mesa-home-modos .mesa-home-card[data-mesa-destino=campanhas]{min-height:96px}
+ .mesa5e-rule-grid,.mesa5e-grid{grid-template-columns:1fr}
+ .mesa5e-actions button{flex:1 1 130px}
+}
+@media(prefers-reduced-motion:reduce){.mesa5e-turno{transition:none}}
+body.mesa-alto-contraste .mesa5e-turno{outline-color:currentColor}
