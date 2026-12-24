@@ -31,3 +31,21 @@ test('dano, temporários, testes de morte, cura e dano maciço',()=>{
 test('avanço de iniciativa, reset no início do turno e CD de concentração',()=>{
  let p=R.participante({id:'a',nome:'A',pv:10,ca:15,iniciativa:12});let q={...p,id:'b',acao:true,reacao:true,movimento:0};let e=R.proximo({ordem:[p,q],vez:0,rodada:1});a.equal(e.vez,1);a.equal(e.ordem[1].acao,false);a.equal(e.ordem[1].movimento,30);a.equal(R.proximo(e).rodada,2);a.equal(R.concentracao(21),10);a.equal(R.concentracao(35),17);a.equal(R.concentracao(100),30);
 });
+
+test('catálogo SRD contém 12 classes, vinte níveis, uma subclasse por classe e magias únicas',()=>{
+ const R=require('./public/mesa-5e');
+ a.equal(Object.keys(R.catalogo.classes).length,12);
+ a.equal(R.catalogo.magias.length,342);
+ a.equal(new Set(R.catalogo.magias.map(m=>m.id)).size,342);
+ for(const c of Object.keys(R.classes)){
+  a.equal(R.catalogo.classes[c].niveis.length,20);
+  a.ok(R.catalogo.classes[c].subclasse.nome);
+  for(let n=1;n<=20;n++)a.equal(R.progressao(c,n).nivel,n);
+ }
+});
+test('origem estruturada restringe bônus, adiciona perícias e não duplica proficiência',()=>{
+ const R=require('./public/mesa-5e'),regras={...R.vazio(),origem:'criminoso',especie:'anao',bonus:{des:2,con:1},pericias:{furtividade:1}};
+ const d={classe:'Ladino',nivel:3,atributos:{for:10,des:15,con:13,int:10,sab:10,car:10},regras5e:regras};
+ const r=R.resumo(d);a.equal(r.iniciativa,5);a.equal(r.pericias.furtividade,5);a.equal(r.pericias.prestidigitacao,5);a.equal(r.pv,27);
+ a.equal(R.validar({...regras,bonus:{for:2,con:1}},d.classe),false);
+});

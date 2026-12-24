@@ -197,7 +197,10 @@
      const barra=node('div',undefined,'mx-row');
      const ultimo=node('p',undefined,'mx-muted');
      ultimo.hidden=true;
-     if(v.dados)barra.append(botao('Rolar '+v.dados,()=>{
+     if(v.dados)barra.append(botao('Rolar '+v.dados,async()=>{
+      const {op,expressao}=parseExpressao(v.dados);
+      if(globalThis.MesaDadosGesto&&!(await globalThis.MesaDadosGesto.preparar({faces:op.lados,quantidade:op.quantidade,rotulo:expressao,tipo:v.nome})))return;
+      if(disposed||!row.isConnected)return;
       const r=rolar(v,tipo);if(!r)return;
       ultimo.hidden=false;ultimo.textContent='Total '+r.total+' · '+resultado(r);
      },'principal'));

@@ -36,6 +36,7 @@
   <link rel="stylesheet" href="./mesa-experiencia.css?v=2">
   <link rel="stylesheet" href="./mesa-imersao.css?v=1">
 <link rel="stylesheet" href="./mesa-5e.css?v=1">
+  <link rel="stylesheet" href="./mesa-dados-gesto.css?v=2">
 </head>
 <body class="mesa-sem-sessao tela-acesso">
 <div id="mesa-abertura" class="mesa-intro" aria-hidden="true" inert>
@@ -462,6 +463,7 @@
     <div class="folha">
       <label for="qtd">Quantidade de dados</label>
       <input id="qtd" type="number" min="1" max="20" value="1" class="curto" inputmode="numeric">
+      <label class="gesto-preferencia"><input type="checkbox" data-gesto-rapido> Rolar direto (sem bandeja interativa)</label>
       <p id="dados-modo-ativo" class="suave" role="status">Modo: Livre</p>
       <div class="acoes" id="dados" role="group" aria-label="Escolha o dado para rolar"></div>
       <div class="mesa-dados-resultado">
@@ -1098,6 +1100,7 @@
       <label class="mesa-acessibilidade-check"><input type="checkbox" id="mesa-fonte-grande"> Aumentar tamanho dos textos</label>
       <label class="mesa-acessibilidade-check"><input type="checkbox" id="mesa-alto-contraste"> Alto contraste</label>
       <label class="mesa-acessibilidade-check"><input type="checkbox" id="mesa-reduzir-movimento"> Reduzir animações</label>
+      <label class="mesa-acessibilidade-check"><input type="checkbox" data-gesto-rapido> Rolar dados diretamente, sem preparar gesto</label>
       <label class="mesa-acessibilidade-check"><input type="checkbox" id="mesa-leitura-confortavel"> Espaçamento confortável para leitura</label>
       </fieldset>
       <button type="button" id="mesa-a11y-restaurar">Restaurar preferências</button>
@@ -1114,7 +1117,55 @@
     <nav class="mesa-legal-links" aria-label="Informações legais"><a href="/?tela=privacidade">Privacidade e LGPD</a><a href="/?tela=termos">Termos de uso</a><a href="/?tela=suporte">Suporte</a><a href="mailto:matheusrenner323@gmail.com">Contato por e-mail</a></nav>
   </footer>
 </main>
+<dialog id="mesa-gesto-dialog" aria-labelledby="mesa-gesto-titulo" aria-describedby="mesa-gesto-status">
+ <header><div><span class="gesto-contexto" id="mesa-gesto-contexto">Bandeja de dados</span><h2 id="mesa-gesto-titulo">Prepare sua rolagem</h2><strong id="mesa-gesto-formula"></strong></div><button type="button" id="mesa-gesto-cancelar" aria-label="Cancelar rolagem">×</button></header>
+ <div class="gesto-modos" role="group" aria-label="Como segurar os dados"><button type="button" data-gesto-modo="copo" aria-pressed="true">Copo de dados</button><button type="button" data-gesto-modo="mao" aria-pressed="false">Dados na mão</button></div>
+ <button type="button" id="mesa-gesto-palco" aria-label="Segure e deslize os dados; pressione Enter para lançar">
+  <span class="gesto-alvo" aria-hidden="true">Bandeja</span>
+  <span id="mesa-gesto-objeto" aria-hidden="true">
+   <svg class="gesto-ilustra gesto-copo gesto-copo-fundo" viewBox="0 0 130 130">
+    <defs><linearGradient id="gesto-copo-couro" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#5b3826"/><stop offset=".5" stop-color="#8a5738"/><stop offset="1" stop-color="#38261f"/></linearGradient></defs>
+    <path d="M17 36Q65 17 113 36L102 110Q65 130 28 110Z" fill="url(#gesto-copo-couro)" stroke="#d5ae70" stroke-width="2.5"/>
+    <ellipse cx="65" cy="37" rx="48" ry="18" fill="#251b16" stroke="#d5ae70" stroke-width="3"/>
+    <path d="M28 50Q65 64 102 50L93 105Q65 120 37 105Z" fill="#281f1a" opacity=".8"/>
+   </svg>
+   <svg class="gesto-ilustra gesto-mao gesto-mao-base" viewBox="0 0 130 130">
+    <defs><linearGradient id="gesto-mao-pele" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#e5bd94"/><stop offset=".6" stop-color="#bc8a68"/><stop offset="1" stop-color="#936044"/></linearGradient></defs>
+    <g fill="url(#gesto-mao-pele)" stroke="#f0d0a7" stroke-width="2" stroke-linejoin="round">
+     <path class="gesto-dedo" d="M32 66 28 24Q27 13 34 12Q42 11 44 23L50 65Z"/>
+     <path class="gesto-dedo" d="M48 61 47 13Q47 3 55 3Q63 3 64 13L65 63Z"/>
+     <path class="gesto-dedo" d="M65 62 69 17Q70 7 78 9Q85 10 84 21L80 65Z"/>
+     <path class="gesto-dedo" d="M82 66 91 30Q94 21 101 24Q108 27 105 37L96 71Z"/>
+     <path class="gesto-palma" d="M43 124 40 105Q31 94 29 77L18 62Q11 51 17 45Q24 40 32 49L41 61Q65 53 92 62Q101 76 96 90L87 107 85 124Z"/>
+     <path class="gesto-polegar" d="M42 94Q27 84 20 73L10 54Q6 45 13 41Q20 38 26 49L38 62Q49 64 53 75Z"/>
+    </g>
+    <path d="M40 82Q61 68 83 79M44 98Q65 104 80 94" fill="none" stroke="#80543c" stroke-width="2.5" stroke-linecap="round" opacity=".8"/>
+   </svg>
+   <span id="mesa-gesto-dados"></span>
+   <svg class="gesto-ilustra gesto-copo gesto-copo-frente" viewBox="0 0 130 130">
+    <path d="M17 37Q65 57 113 37L102 110Q65 130 28 110Z" fill="#bd8c58" fill-opacity=".28" stroke="#e6b97c" stroke-width="2.5"/>
+    <path d="M23 54Q65 72 107 54M29 108Q65 125 101 108" fill="none" stroke="#e0b679" stroke-width="3" opacity=".9"/>
+    <path d="M36 65 43 104M95 65 90 102" stroke="#ffdb99" stroke-width="3" opacity=".28" stroke-linecap="round"/>
+    <path d="M17 37Q65 57 113 37" fill="none" stroke="#ffdf9b" stroke-width="3" stroke-linecap="round"/>
+   </svg>
+   <svg class="gesto-ilustra gesto-mao gesto-mao-fechada" viewBox="0 0 130 130">
+    <g fill="url(#gesto-mao-pele)" stroke="#f0d0a7" stroke-width="2" stroke-linejoin="round">
+     <path d="M36 61Q32 45 42 40Q50 36 56 46Q57 33 66 34Q75 35 78 45Q83 36 92 42Q98 46 98 58L101 74Q98 94 85 105L83 123 44 123 40 102Q29 89 30 74Z"/>
+     <path d="M41 45Q42 55 44 65M56 46Q56 61 58 69M78 45Q78 60 76 70M98 58 94 73" fill="none" stroke="#89583c" stroke-linecap="round"/>
+     <path d="M31 77Q21 67 25 58Q29 51 37 55L49 67 68 66Q82 66 82 76Q82 85 68 87L47 86Z"/>
+    </g>
+    <path d="M46 95Q66 104 85 92" fill="none" stroke="#88563b" stroke-width="2.5" stroke-linecap="round"/>
+   </svg>
+  </span>
+  <span id="mesa-gesto-voo" aria-hidden="true"></span>
+ </button>
+ <p id="mesa-gesto-status" role="status" aria-live="polite"></p>
+ <div class="gesto-acoes"><button id="mesa-gesto-lancar" type="button">Lançar dados</button><button id="mesa-gesto-direto" type="button">Rolar direto</button></div>
+ <p class="gesto-observacao">O movimento é visual: a sorte e as regras são as mesmas. Você não precisa balançar o aparelho.</p>
+ <label class="gesto-preferencia"><input type="checkbox" data-gesto-rapido> Usar rolagem direta nas próximas vezes</label>
+</dialog>
 <script src="./config.js"></script>
+<script src="./mesa-dados-gesto.js?v=2"></script>
 <script src="./mesa-dice-audio.js"></script>
 <script src="./dice-rules.js"></script>
 <script src="./email-validation.js"></script>
@@ -1153,7 +1204,7 @@
   </form>
   <p id="pistas-editor-status" class="campanha-estado" role="status"></p>
 </dialog>
-<dialog id="campanha-ficha-dialog" class="solo-dialog"><div class="solo-dialog-topo"><h2>Criar ficha para a mesa</h2><button id="campanha-ficha-fechar" type="button" aria-label="Fechar">×</button></div><form id="campanha-ficha-nova" class="formulario"><label for="campanha-ficha-nome">Nome</label><input id="campanha-ficha-nome" required maxlength="100"><label for="campanha-ficha-classe">Classe D&D</label><select id="campanha-ficha-classe"></select><label for="campanha-ficha-especie">Espécie</label><input id="campanha-ficha-especie" maxlength="70"><label for="campanha-ficha-antecedente">Antecedente</label><input id="campanha-ficha-antecedente" maxlength="70"><label for="campanha-ficha-cenario">Cenário</label><select id="campanha-ficha-cenario"><option>Fantasia épica</option><option>Fantasia sombria</option></select><div id="campanha-ficha-previa"></div><p class="suave">A ficha inicial usa as sugestões de atributos e equipamentos do Mesa para a classe escolhida. Revise os itens com o mestre; personalize depois em Personagens. Outros sistemas podem usar o editor completo.</p><label><input id="campanha-ficha-publica" type="checkbox"> Compartilhar ficha nesta mesa</label><button class="principal" type="submit">Criar e vincular</button><button id="campanha-ficha-editor" type="button">Abrir editor completo de fichas</button></form></dialog><script src="./solo-recomendacoes.js?v=1"></script><script src="./campanha-conversa.js?v=1"></script><script src="./discord-voz.js?v=1"></script><script src="./campanha-mestre.js?v=2"></script><script src="./mesa-player-youtube.js?v=1"></script><script src="./mesa-improviso.js?v=1"></script><script src="./campanha-sessao.js?v=2"></script><script src="./campanha-pistas.js?v=1"></script><script src="./campanha-zonas.js?v=2"></script><script src="./mesa-extras.js?v=2"></script><script src="./mesa-retomar.js?v=1"></script><script src="./mesa-busca.js?v=1"></script><script src="./mesa-imersao.js?v=1"></script><script src="./mesa-5e.js?v=1"></script><script src="./mesa-5e-ui.js?v=1"></script><script src="./app.js?v=mesa5e1"></script><script src="./mesa-push.js?v=1"></script><script src="./mesa-experiencia.js?v=mesa5e1"></script>
+<dialog id="campanha-ficha-dialog" class="solo-dialog"><div class="solo-dialog-topo"><h2>Criar ficha para a mesa</h2><button id="campanha-ficha-fechar" type="button" aria-label="Fechar">×</button></div><form id="campanha-ficha-nova" class="formulario"><label for="campanha-ficha-nome">Nome</label><input id="campanha-ficha-nome" required maxlength="100"><label for="campanha-ficha-classe">Classe D&D</label><select id="campanha-ficha-classe"></select><label for="campanha-ficha-especie">Espécie</label><input id="campanha-ficha-especie" maxlength="70"><label for="campanha-ficha-antecedente">Antecedente</label><input id="campanha-ficha-antecedente" maxlength="70"><label for="campanha-ficha-cenario">Cenário</label><select id="campanha-ficha-cenario"><option>Fantasia épica</option><option>Fantasia sombria</option></select><div id="campanha-ficha-previa"></div><p class="suave">A ficha inicial usa as sugestões de atributos e equipamentos do Mesa para a classe escolhida. Revise os itens com o mestre; personalize depois em Personagens. Outros sistemas podem usar o editor completo.</p><label><input id="campanha-ficha-publica" type="checkbox"> Compartilhar ficha nesta mesa</label><button class="principal" type="submit">Criar e vincular</button><button id="campanha-ficha-editor" type="button">Abrir editor completo de fichas</button></form></dialog><script src="./solo-recomendacoes.js?v=1"></script><script src="./campanha-conversa.js?v=1"></script><script src="./discord-voz.js?v=1"></script><script src="./campanha-mestre.js?v=2"></script><script src="./mesa-player-youtube.js?v=1"></script><script src="./mesa-improviso.js?v=1"></script><script src="./campanha-sessao.js?v=2"></script><script src="./campanha-pistas.js?v=1"></script><script src="./campanha-zonas.js?v=2"></script><script src="./mesa-extras.js?v=3"></script><script src="./mesa-retomar.js?v=1"></script><script src="./mesa-busca.js?v=1"></script><script src="./mesa-imersao.js?v=1"></script><script src="./mesa-5e-catalogo.js?v=1"></script><script src="./mesa-5e.js?v=2"></script><script src="./mesa-5e-ui.js?v=2"></script><script src="./app.js?v=mesa5e2"></script><script src="./mesa-push.js?v=1"></script><script src="./mesa-experiencia.js?v=mesa5e1"></script>
 
 </body>
 </html>

@@ -1,0 +1,85 @@
+#mesa-gesto-dialog{box-sizing:border-box;width:min(480px,calc(100% - 24px));max-height:calc(100dvh - 24px);overflow:auto;margin:auto;padding:16px;border:0;border-radius:20px;background:#102a27;color:#f8eedb;box-shadow:0 24px 80px #0009;font:inherit}
+#mesa-gesto-dialog::backdrop{background:#051715c9;backdrop-filter:blur(3px)}
+#mesa-gesto-dialog *{box-sizing:border-box}
+#mesa-gesto-dialog header{display:flex;justify-content:space-between;align-items:start;gap:10px}
+#mesa-gesto-dialog h2{margin:3px 0 4px;color:#f8eedb;font-size:1.3rem}
+#mesa-gesto-dialog .gesto-contexto{color:#dec089;font-size:.72rem;text-transform:uppercase;letter-spacing:.12em;font-weight:700}
+#mesa-gesto-formula{display:block;font-size:1rem;color:#f5d48f;overflow-wrap:anywhere}
+#mesa-gesto-dialog button{min-height:44px;color:#f8eedb;background:#254740;border:0;border-radius:10px;padding:9px 12px;cursor:pointer;font-weight:650}
+#mesa-gesto-dialog button:focus-visible{outline:3px solid #f5d48f;outline-offset:3px}
+#mesa-gesto-dialog button[aria-pressed=true],#mesa-gesto-dialog #mesa-gesto-lancar{background:#e7c27d;color:#1b3029}
+#mesa-gesto-dialog button:disabled{opacity:.65;cursor:default}
+#mesa-gesto-cancelar{min-width:44px;font-size:1.3rem}
+.gesto-modos,.gesto-acoes{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+#mesa-gesto-dialog #mesa-gesto-palco{display:block;position:relative;width:100%;height:clamp(170px,34dvh,245px);overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;padding:0;cursor:grab;isolation:isolate;background:radial-gradient(ellipse at 50% 40%,#31584b,#193c34 65%,#152e2a);box-shadow:inset 0 0 0 5px #ad895d,inset 0 0 0 9px #3c3026,inset 0 0 28px #0a1c19;color:#f0d8ac}
+#mesa-gesto-palco[data-fase=segurando],#mesa-gesto-palco[data-fase=mira],#mesa-gesto-palco[data-fase=chacoalhando]{cursor:grabbing}
+.gesto-alvo{position:absolute;left:50%;top:15%;transform:translateX(-50%);font-size:.7rem;font-weight:700;letter-spacing:.15em;text-transform:uppercase;opacity:.82}
+.gesto-alvo:after{content:' ';display:block;width:82px;height:33px;border:1px dashed #e5cc9477;border-radius:50%;margin:6px auto}
+#mesa-gesto-objeto{position:absolute;width:130px;height:130px;bottom:9px;left:calc(50% - 65px);transform:translate(var(--dx,0px),var(--dy,0px)) rotate(var(--rot,0deg));transform-origin:50% 29%;filter:drop-shadow(0 7px 6px #0009);will-change:transform;pointer-events:none}
+#mesa-gesto-objeto.segurando{filter:drop-shadow(0 10px 7px #000b) brightness(1.08)}
+.gesto-ilustra{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.gesto-mao,#mesa-gesto-dialog[data-modo=mao] .gesto-copo{display:none}
+#mesa-gesto-dialog[data-modo=mao] .gesto-mao{display:block}
+#mesa-gesto-dados{position:absolute;inset:32px 19px 10px;clip-path:polygon(0 0,100% 0,84% 92%,50% 100%,16% 92%);pointer-events:none}
+#mesa-gesto-dados svg,#mesa-gesto-voo svg{position:absolute;width:var(--tamanho,40px);height:var(--tamanho,40px);filter:drop-shadow(0 2px 2px #0008);pointer-events:none}
+#mesa-gesto-dados svg{left:var(--x);top:var(--y);transform:rotate(var(--angulo));will-change:transform}
+:is(#mesa-gesto-dados,#mesa-gesto-voo) svg polygon{fill:#8b5137;stroke:#f4d38d;stroke-width:2}
+:is(#mesa-gesto-dados,#mesa-gesto-voo) svg path{fill:none;stroke:#f4d38d;stroke-width:1;opacity:.68}
+:is(#mesa-gesto-dados,#mesa-gesto-voo) svg text{fill:#fff4d8;font:bold 13px sans-serif;text-anchor:middle;paint-order:stroke;stroke:#63381f;stroke-width:2.5px}
+#mesa-gesto-dialog[data-modo=mao] #mesa-gesto-dados{inset:40px 29px 22px;clip-path:none}
+#mesa-gesto-dialog[data-modo=mao] #mesa-gesto-objeto{transform-origin:50% 58%}
+.gesto-mao-fechada{opacity:0;transition:opacity .13s}
+.gesto-dedo{transform-box:fill-box;transform-origin:50% 95%;transition:transform .16s cubic-bezier(.2,.8,.2,1)}
+.gesto-polegar{transform-box:fill-box;transform-origin:80% 75%;transition:transform .16s}
+#mesa-gesto-objeto.segurando .gesto-dedo{transform:scaleY(.24) rotate(-8deg)}
+#mesa-gesto-objeto.segurando .gesto-polegar{transform:rotate(-32deg);opacity:0}
+#mesa-gesto-objeto.segurando .gesto-mao-fechada{opacity:1}
+#mesa-gesto-dialog[data-modo=mao] #mesa-gesto-objeto.segurando #mesa-gesto-dados{opacity:0}
+#mesa-gesto-dialog[data-modo=copo] #mesa-gesto-objeto.segurando #mesa-gesto-dados svg{animation:gesto-dados-no-copo var(--sacode-tempo,260ms) linear infinite alternate;animation-delay:var(--atraso)}
+@keyframes gesto-dados-no-copo{
+ 0%{transform:translate(-8px,8px) rotate(var(--angulo))}
+ 35%{transform:translate(9px,-13px) rotate(calc(var(--angulo) + 132deg))}
+ 70%{transform:translate(-8px,-5px) rotate(calc(var(--angulo) + 225deg))}
+ 100%{transform:translate(7px,10px) rotate(calc(var(--angulo) + 320deg))}
+}
+#mesa-gesto-objeto.lancando{animation-duration:1.12s;animation-fill-mode:both;animation-timing-function:cubic-bezier(.3,.72,.3,1)}
+#mesa-gesto-dialog[data-modo=copo] #mesa-gesto-objeto.lancando{animation-name:gesto-virar-copo}
+#mesa-gesto-dialog[data-modo=mao] #mesa-gesto-objeto.lancando{animation-name:gesto-arremessar-mao}
+@keyframes gesto-virar-copo{
+ 0%{transform:translate(var(--dx,0px),var(--dy,0px)) rotate(var(--rot,0deg))}
+ 24%{transform:translate(var(--lanc-x),var(--lanc-y)) rotate(-20deg)}
+ 37%,69%{transform:translate(var(--lanc-x),var(--lanc-y)) rotate(155deg)}
+ 100%{transform:translate(calc(var(--lanc-x) - 9px),var(--lanc-y)) rotate(164deg)}
+}
+@keyframes gesto-arremessar-mao{
+ 0%{transform:translate(var(--dx,0px),var(--dy,0px)) rotate(var(--rot,0deg))}
+ 17%{transform:translate(calc(var(--lanc-x) * .4),15px) rotate(-28deg)}
+ 30%,42%{transform:translate(var(--lanc-x),var(--lanc-y)) rotate(24deg)}
+ 80%,100%{transform:translate(calc(var(--lanc-x) * .5),8px) rotate(2deg)}
+}
+#mesa-gesto-dialog[data-modo=copo] #mesa-gesto-objeto.lancando #mesa-gesto-dados{animation:gesto-esvaziar-copo 1.12s linear both}
+@keyframes gesto-esvaziar-copo{0%,34%{opacity:1}37%,100%{opacity:0}}
+#mesa-gesto-dialog[data-modo=mao] #mesa-gesto-objeto.lancando .gesto-dedo{animation:gesto-abrir-dedos 1.12s both}
+#mesa-gesto-dialog[data-modo=mao] #mesa-gesto-objeto.lancando .gesto-polegar{animation:gesto-abrir-polegar 1.12s both}
+#mesa-gesto-dialog[data-modo=mao] #mesa-gesto-objeto.lancando .gesto-mao-fechada{animation:gesto-abrir-mao 1.12s both}
+#mesa-gesto-dialog[data-modo=mao] #mesa-gesto-objeto.lancando #mesa-gesto-dados{opacity:0}
+@keyframes gesto-abrir-dedos{0%,15%{transform:scaleY(.24) rotate(-8deg)}30%,100%{transform:scaleY(1) rotate(0)}}
+@keyframes gesto-abrir-polegar{0%,15%{transform:rotate(-32deg);opacity:0}30%,100%{transform:rotate(0);opacity:1}}
+@keyframes gesto-abrir-mao{0%,15%{opacity:1}28%,100%{opacity:0}}
+#mesa-gesto-voo{position:absolute;inset:0;pointer-events:none;z-index:4;overflow:hidden}
+#mesa-gesto-voo svg{top:0;left:0;opacity:0;will-change:transform;filter:drop-shadow(0 4px 3px #0009)}
+#mesa-gesto-status{margin:10px 0 0;font-size:.87rem;min-height:2.6em;line-height:1.35;color:#f8eedb}
+.gesto-observacao{font-size:.76rem;line-height:1.3;color:#ceded5;margin:4px 0}
+.gesto-preferencia{display:flex;gap:8px;align-items:center;margin:10px 0;font-size:.88rem}
+#mesa-gesto-dialog .gesto-preferencia input{width:19px;height:19px;accent-color:#d9ba77;flex:none}
+body.mesa-alto-contraste #mesa-gesto-dialog{background:#000;color:#fff;border:2px solid #fff}
+body.mesa-alto-contraste #mesa-gesto-dialog button{border:2px solid #fff}
+body.mesa-alto-contraste #mesa-gesto-dialog button[aria-pressed=true],body.mesa-alto-contraste #mesa-gesto-lancar{background:#fff;color:#000}
+@media(prefers-reduced-motion:reduce){#mesa-gesto-dialog *{animation:none!important;transition:none!important}}
+/* Reuse Mesa's layered button tokens; the tray is a dedicated game surface. */
+#mesa-gesto-dialog button{--controle-fundo:#254740;--controle-tinta:#f8eedb;--controle-borda:transparent;--controle-relevo:none}
+#mesa-gesto-dialog button[aria-pressed=true]{--controle-fundo:#365c49;--controle-tinta:#fff0cf}
+#mesa-gesto-dialog #mesa-gesto-lancar{--controle-fundo:#e7c27d;--controle-tinta:#1b3029}
+#mesa-gesto-dialog #mesa-gesto-palco{--controle-fundo:radial-gradient(ellipse at 50% 40%,#31584b,#193c34 65%,#152e2a);--controle-tinta:#f0d8ac;--controle-relevo:inset 0 0 0 5px #ad895d,inset 0 0 0 9px #3c3026,inset 0 0 28px #0a1c19;--controle-borda:transparent}
+#mesa-gesto-dialog .gesto-preferencia,#v-dados .gesto-preferencia{color:inherit}
+body.mesa-alto-contraste #mesa-gesto-dialog .gesto-preferencia{color:#fff}

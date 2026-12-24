@@ -656,7 +656,15 @@ app.post('/api/comunidade/campanhas/:id/eventos',asyncHandler(async(req,res)=>{
   if(!h||e.nivel<h.nivelMin)return campanhaErro('Habilidade indisponível ou acima do nível.',409);
   pratica={id:h.id,nome:h.nome,personagemId:String(p.id),status:'pendente'};
  }
- const r=await client.query('INSERT INTO public.mesa_campanha_eventos(campanha_id,autor,chave,tipo,texto,efeito,cor,personagem_nome,pratica,uso_recurso,passou_vez,teste_resultado) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9::jsonb,$10,$11,$12::jsonb) RETURNING id::text AS id',[s.id,u.id,chave,tipo,conteudo,efeito,cor,f?.nome??null,pratica?JSON.stringify(pratica):null,s.modo_mestre==='ia'?usoRecurso:null,passouVez,JSON.stringify(testeResultado)]);return {dados:r.rows[0]};
+ if(s.modo_mestre==='humano'&&usoRecurso){
+  if(!usoRecurso.startsWith('magia:'))return campanhaErro('Selecione uma magia preparada.',400);
+  const p=(await client.query('SELECT f.id,f.nome,f.dados,f.xp,f.aquisicoes_rpg,m.recursos FROM public.mesa_campanha_membros m JOIN public.personagens_dnd f ON f.id=m.personagem_id AND f.usuario_id=m.usuario_id WHERE m.campanha_id=$1 AND m.usuario_id=$2 FOR UPDATE OF m',[s.id,u.id])).rows[0];
+  if(!p)return campanhaErro('Vincule uma ficha.',409);
+  const e=recursosRpg.estado(p,p.recursos,s.modo_recursos);
+  try{const uso=recursosRpg.preparar(e,usoRecurso,tipo);if(uso.tipo!=='magia')return campanhaErro('Magia inválida.',400);if(uso.circulo>0&&e.grimorio.modo!=='mana')e.grimorio.gastos[uso.circulo-1]++;if(uso.custo)e.mana-=uso.custo;}catch(err){return campanhaErro(err.message,409);}
+  await client.query('UPDATE public.mesa_campanha_membros SET recursos=$3::jsonb WHERE campanha_id=$1 AND usuario_id=$2',[s.id,u.id,JSON.stringify({...p.recursos,...recursosRpg.persistir(e)})]);
+ }
+ const r=await client.query('INSERT INTO public.mesa_campanha_eventos(campanha_id,autor,chave,tipo,texto,efeito,cor,personagem_nome,pratica,uso_recurso,passou_vez,teste_resultado) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9::jsonb,$10,$11,$12::jsonb) RETURNING id::text AS id',[s.id,u.id,chave,tipo,conteudo,efeito,cor,f?.nome??null,pratica?JSON.stringify(pratica):null,usoRecurso,passouVez,JSON.stringify(testeResultado)]);return {dados:r.rows[0]};
  });
 }));
 app.post('/api/comunidade/campanhas/:id/pratica',asyncHandler(async(req,res)=>{
@@ -694,11 +702,23 @@ app.post('/api/comunidade/campanhas/:id/xp',asyncHandler(async(req,res)=>{
  });
 }));
 app.post('/api/comunidade/campanhas/:id/preparar-magias',asyncHandler(async(req,res)=>{
- const ids=req.body?.magias;if(!Array.isArray(ids)||ids.length>25||ids.some(x=>typeof x!=='string'||x.length>100))return res.status(400).json({erro:'Lista inválida.'});
+ const ids=req.body?.magias;if(!Array.isArray(ids)||ids.length>40||ids.some(x=>typeof x!=='string'||x.length>100))return res.status(400).json({erro:'Lista inválida.'});
  await comCampanha(req,res,async(client,s,u,bloqueado)=>{
- if(s.estado!=='ativo'||s.encerrada||bloqueado||s.modo_mestre!=='ia'||grupoRpg.ocupado(s))return campanhaErro('Preparação indisponível.',409);
+ if(s.estado!=='ativo'||s.encerrada||bloqueado||grupoRpg.ocupado(s))return campanhaErro('Preparação indisponível.',409);
  const p=(await client.query('SELECT f.id,f.nome,f.dados,f.xp,f.aquisicoes_rpg,m.recursos FROM public.mesa_campanha_membros m JOIN public.personagens_dnd f ON f.id=m.personagem_id AND f.usuario_id=m.usuario_id WHERE m.campanha_id=$1 AND m.usuario_id=$2',[s.id,u.id])).rows[0];if(!p)return campanhaErro('Vincule uma ficha.',409);
  const e=recursosRpg.estado(p,p.recursos,s.modo_recursos);try{e.grimorio=require('./grimorio').preparar(e.grimorio,ids);}catch(e){return campanhaErro(e.message,409);}
+ await client.query('UPDATE public.mesa_campanha_membros SET recursos=$3::jsonb WHERE campanha_id=$1 AND usuario_id=$2',[s.id,u.id,JSON.stringify({...p.recursos,...recursosRpg.persistir(e)})]);return {dados:{ok:true}};
+ });
+}));
+// Controle da própria ficha em mesa humana: confirmações narrativas continuam com o mestre.
+app.post('/api/comunidade/campanhas/:id/descanso-magias',asyncHandler(async(req,res)=>{
+ const tipo=req.body?.tipo;if(!['curto','longo'].includes(tipo))return res.status(400).json({erro:'Descanso inválido.'});
+ await comCampanha(req,res,async(client,s,u,bloqueado)=>{
+ if(s.estado!=='ativo'||s.encerrada||bloqueado||s.modo_mestre!=='humano')return campanhaErro('Descanso manual indisponível.',409);
+ const p=(await client.query('SELECT f.id,f.nome,f.dados,f.xp,f.aquisicoes_rpg,m.recursos FROM public.mesa_campanha_membros m JOIN public.personagens_dnd f ON f.id=m.personagem_id AND f.usuario_id=m.usuario_id WHERE m.campanha_id=$1 AND m.usuario_id=$2 FOR UPDATE OF m',[s.id,u.id])).rows[0];
+ if(!p)return campanhaErro('Vincule uma ficha.',409);
+ const e=recursosRpg.estado(p,p.recursos,s.modo_recursos);if(!e.grimorio)return campanhaErro('Esta ficha não tem grimório.',409);
+ require('./grimorio').descanso(e.grimorio,tipo);
  await client.query('UPDATE public.mesa_campanha_membros SET recursos=$3::jsonb WHERE campanha_id=$1 AND usuario_id=$2',[s.id,u.id,JSON.stringify({...p.recursos,...recursosRpg.persistir(e)})]);return {dados:{ok:true}};
  });
 }));
@@ -1396,7 +1416,7 @@ app.post('/api/solo/campanhas/:id/turnos',asyncHandler(async(req,res)=>{
 }));
 app.post('/api/solo/campanhas/:id/preparar-magias',asyncHandler(async(req,res)=>{
  const u=await soloRequerConta(req,res);if(!u)return;const id=soloId(req.params.id),ids=req.body?.magias;
- if(!id||!Array.isArray(ids)||ids.length>25||ids.some(x=>typeof x!=='string'||x.length>100))return res.status(400).json({erro:'Lista de magias inválida.'});
+ if(!id||!Array.isArray(ids)||ids.length>40||ids.some(x=>typeof x!=='string'||x.length>100))return res.status(400).json({erro:'Lista de magias inválida.'});
  const {pool}=require('./postgres'),client=await pool.connect();
  try{
   await client.query('BEGIN');
