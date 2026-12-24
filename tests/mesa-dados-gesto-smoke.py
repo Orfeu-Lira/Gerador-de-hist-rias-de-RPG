@@ -62,12 +62,43 @@ def testar(browser,w,mobile,reduce):
     def up():
         if mobile:cdp.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]})
         else:p.mouse.up()
-    down(x,y);move(x+35,y);move(x-35,y);move(x,y);up()
+    down(x,y);move(x+35,y);move(x-35,y);move(x,y)
+    if reduce!='reduce':
+        assert p.locator('#mesa-gesto-dados svg').evaluate("e=>getComputedStyle(e).animationName")=='gesto-dados-no-copo'
+        p.wait_for_timeout(150)
+        if os.environ.get('GESTO_SCREENSHOTS') and w==390:p.screenshot(path='/tmp/gesto-copo-sacode.png')
+    up()
     expect(dialog).to_be_visible();expect(total).to_have_text('–')
+    # Pour, release copies and cancel before the real roll.
+    if reduce!='reduce':
+        p.locator('#mesa-gesto-lancar').click()
+        expect(stage).to_have_attribute('data-fase','lancando')
+        assert p.locator('#mesa-gesto-objeto').evaluate("e=>getComputedStyle(e).animationName")=='gesto-virar-copo'
+        expect(p.locator('#mesa-gesto-voo svg')).to_have_count(1)
+        assert p.locator('#mesa-gesto-voo svg').evaluate("e=>e.getAnimations().length")>=1
+        if os.environ.get('GESTO_SCREENSHOTS') and w==390:
+            p.wait_for_timeout(470);p.screenshot(path='/tmp/gesto-copo-virado.png')
+        p.locator('#mesa-gesto-cancelar').click();expect(dialog).to_be_hidden()
+        expect(total).to_have_text('–');expect(p.locator('#mesa-gesto-voo svg')).to_have_count(0)
+        roll.click();p.locator('#mesa-gesto-lancar').click();expect(dialog).to_be_hidden()
+        expect(total).to_have_text(re.compile(r'^(?:[1-9]|1[0-9]|20)$'))
+        roll.click()
+    total_before=total.inner_text()
     dialog.locator('[data-gesto-modo=mao]').click();expect(dialog).to_have_attribute('data-modo','mao')
     # Cancel without consuming a die.
-    p.locator('#mesa-gesto-cancelar').click();expect(dialog).to_be_hidden();expect(total).to_have_text('–')
-    roll.click();expect(dialog).to_have_attribute('data-modo','mao');down(x,y);move(x,y-80);up()
+    p.locator('#mesa-gesto-cancelar').click();expect(dialog).to_be_hidden();expect(total).to_have_text(total_before)
+    roll.click();expect(dialog).to_have_attribute('data-modo','mao');down(x,y)
+    if reduce!='reduce':
+        p.wait_for_timeout(180)
+        assert float(p.locator('.gesto-mao-fechada').evaluate("e=>getComputedStyle(e).opacity"))>.95
+        if os.environ.get('GESTO_SCREENSHOTS') and w==390:p.screenshot(path='/tmp/gesto-mao-fechada.png')
+    move(x,y-80);up()
+    if reduce!='reduce':
+        expect(stage).to_have_attribute('data-fase','lancando')
+        assert p.locator('#mesa-gesto-objeto').evaluate("e=>getComputedStyle(e).animationName")=='gesto-arremessar-mao'
+        expect(p.locator('#mesa-gesto-voo svg')).to_have_count(1)
+        if os.environ.get('GESTO_SCREENSHOTS') and w==390:
+            p.wait_for_timeout(400);p.screenshot(path='/tmp/gesto-mao-arremesso.png')
     expect(dialog).to_be_hidden();expect(total).to_have_text(re.compile(r'^(?:[1-9]|1[0-9]|20)$'))
     roll.click();expect(dialog).to_be_visible();p.locator('#mesa-gesto-direto').click();expect(dialog).to_be_hidden()
     p.locator('#v-dados [data-gesto-rapido]').check();roll.click();expect(dialog).to_be_hidden()
